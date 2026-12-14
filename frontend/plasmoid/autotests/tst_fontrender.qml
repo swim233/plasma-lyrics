@@ -129,6 +129,18 @@ TestCase {
 
     // ---- what the renderer draws in ----
 
+    function test_curveRenderingIncludesOutlinesAndHalos() {
+        const view = createView({ currentWords: twoWords, positionMs: 500 }, { wordBlurGlow: true });
+        const lyric = lyricOf(view);
+        // The secondary line has eight outline copies. The active word also
+        // has a separate Text in its halo, which must use the same renderer.
+        tryVerify(() => textsUnder(lyric).filter(t => t.text === "second line").length === 9);
+        tryVerify(() => textsUnder(lyric).filter(t => t.text === "ab").length === 2);
+        for (const item of textsUnder(view)) {
+            compare(item.renderType, Text.CurveRendering ?? Text.QtRendering, item.text);
+        }
+    }
+
     function test_nothingConfiguredDrawsAndMeasuresInThePlasmaFont() {
         const view = createView({ currentWords: twoWords, positionMs: 500 }, { wordBlurGlow: true });
         const plasma = Kirigami.Theme.defaultFont.family;

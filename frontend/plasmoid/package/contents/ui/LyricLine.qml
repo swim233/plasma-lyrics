@@ -6,6 +6,13 @@ import "Spring.js" as Spring
 Item {
     id: root
 
+    // New CJK glyphs can grow Qt Quick's distance-field atlas by hundreds of
+    // MiB. Use curves for every copy of the text, including outlines and halos.
+    // Qt 6.6 predates CurveRendering (DESIGN.md decision 82).
+    component LyricText: Text {
+        renderType: Text.CurveRendering ?? Text.QtRendering
+    }
+
     property string lineText: ""
     property color textColor: "white"
     property bool strokeEnabled: false
@@ -443,7 +450,7 @@ Item {
         // most of them empty at any moment.
         Repeater {
             model: root.strokeEnabled && !root.wordMode && root.lineText.length > 0 ? root.directions : []
-            delegate: Text {
+            delegate: LyricText {
                 required property var modelData
                 x: mainText.x + modelData[0]
                 y: mainText.y + modelData[1]
@@ -469,7 +476,7 @@ Item {
         // width and alignment here, so they follow.
         // Reading marqueeApplies cannot loop: under NoWrap and ElideNone the
         // implicitWidth it compares does not depend on width.
-        Text {
+        LyricText {
             id: mainText
             visible: !root.wordMode
             x: root.marqueeApplies ? root.marqueeOffset : 0
@@ -591,7 +598,7 @@ Item {
                                 anchors.fill: parent
                                 anchors.margins: -Math.round(root.wordPixelSize * 0.35)
                                 layer.enabled: true
-                                Text {
+                                LyricText {
                                     anchors.centerIn: parent
                                     text: word.modelData.text
                                     color: word.shade
@@ -611,7 +618,7 @@ Item {
                         }
                     }
 
-                    Text {
+                    LyricText {
                         id: glyph
                         // The whole-line Text and its stroke copies are Texts too,
                         // so the QML tests need something that says "this is a word
