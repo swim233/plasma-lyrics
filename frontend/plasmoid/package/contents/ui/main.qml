@@ -13,14 +13,18 @@ import "ThemePolicy.js" as ThemePolicy
 PlasmoidItem {
     id: root
 
+    // Plasma 6.8.4 marks KConfigPropertyMap as opaque in its QML type data.
+    // Keep the live map here and let tst_configschema check its dynamic keys.
+    readonly property var appletConfig: Plasmoid.configuration
+
     readonly property bool onDesktop: Plasmoid.formFactor === PlasmaCore.Types.Planar
     readonly property string activePlateMode: root.onDesktop
         ? desktopTheme.value("PlateMode")
         : panelTheme.value("PlateMode")
 
     readonly property bool activeAutoHide: root.onDesktop
-        ? Plasmoid.configuration.desktopAutoHide
-        : Plasmoid.configuration.panelAutoHide
+        ? root.appletConfig.desktopAutoHide
+        : root.appletConfig.panelAutoHide
 
     // Who draws the "ksvg" plate depends on whether auto-hide is on, because
     // the two things the plate has to do are mutually exclusive from inside an
@@ -54,8 +58,8 @@ PlasmoidItem {
     // and two places disagreeing about whether an animation is running is
     // precisely what would leave the plate stranded in the wrong hands.
     readonly property int effectiveFadeMs:
-        Plasmoid.configuration.desktopHideAnimationMs > 0 && Kirigami.Units.longDuration > 1
-            ? Plasmoid.configuration.desktopHideAnimationMs
+        root.appletConfig.desktopHideAnimationMs > 0 && Kirigami.Units.longDuration > 1
+            ? root.appletConfig.desktopHideAnimationMs
             : 0
 
     // The plate changes hands while auto-hide is on, because the shell draws a
@@ -115,7 +119,7 @@ PlasmoidItem {
     preferredRepresentation: root.onDesktop ? fullRepresentation : compactRepresentation
 
     ConfigChangeLogger {
-        configuration: Plasmoid.configuration
+        configuration: root.appletConfig
         appletId: Plasmoid.id
         form: root.onDesktop ? "desktop" : "panel"
     }
@@ -128,7 +132,7 @@ PlasmoidItem {
         // hand-edited configuration counts as the nearest end: as the applet
         // loads, it reads the value unclamped, whatever main.xml's min and
         // max say.
-        leadInMs: root.onDesktop ? Math.max(0, Math.min(5000, Plasmoid.configuration.desktopLeadInMs)) : 0
+        leadInMs: root.onDesktop ? Math.max(0, Math.min(5000, root.appletConfig.desktopLeadInMs)) : 0
     }
 
     // DESIGN.md decision 40. One instance shared by both representations,
@@ -145,14 +149,14 @@ PlasmoidItem {
         trackTitle: lyricSource.trackTitle
         lyricState: lyricSource.lyricState
         determined: lyricSource.determined
-        enabled: root.onDesktop ? Plasmoid.configuration.desktopAutoHide : Plasmoid.configuration.panelAutoHide
-        hideNonMusic: root.onDesktop ? Plasmoid.configuration.desktopHideNonMusic : Plasmoid.configuration.panelHideNonMusic
-        delayMs: (root.onDesktop ? Plasmoid.configuration.desktopHideDelaySec : Plasmoid.configuration.panelHideDelaySec) * 1000
+        enabled: root.onDesktop ? root.appletConfig.desktopAutoHide : root.appletConfig.panelAutoHide
+        hideNonMusic: root.onDesktop ? root.appletConfig.desktopHideNonMusic : root.appletConfig.panelHideNonMusic
+        delayMs: (root.onDesktop ? root.appletConfig.desktopHideDelaySec : root.appletConfig.panelHideDelaySec) * 1000
     }
 
     // DESIGN.md decision 76: the appearance set each form factor renders
     // with. Every themed key below is read as <form>Theme.value("<Suffix>"),
-    // never as Plasmoid.configuration.<form><Suffix>, which would pin the
+    // never as root.appletConfig.<form><Suffix>, which would pin the
     // dark set; tst_configschema checks that, that each view reads all of its
     // form's suffixes from its own form's theme, and the three lines each
     // theme is declared with below. At the root for the reason
@@ -161,14 +165,14 @@ PlasmoidItem {
     // activePlateMode needs one outside either representation anyway.
     AppearanceTheme {
         id: desktopTheme
-        configuration: Plasmoid.configuration
+        configuration: root.appletConfig
         formFactor: "desktop"
         styleDark: root.plasmaStyleDark
         mounted: root.parent !== null
     }
     AppearanceTheme {
         id: panelTheme
-        configuration: Plasmoid.configuration
+        configuration: root.appletConfig
         formFactor: "panel"
         styleDark: root.plasmaStyleDark
         mounted: root.parent !== null
@@ -240,8 +244,8 @@ PlasmoidItem {
     }
 
     Component.onCompleted: {
-        TextPolicy.migrateConfiguration(Plasmoid.configuration);
-        ThemePolicy.migrateConfiguration(Plasmoid.configuration);
+        TextPolicy.migrateConfiguration(root.appletConfig);
+        ThemePolicy.migrateConfiguration(root.appletConfig);
         root.updatePlateOwner();
         if (!root.onDesktop) {
             root.updateStatus();
@@ -289,7 +293,7 @@ PlasmoidItem {
         id: compactView
         source: lyricSource
         plateMode: panelTheme.value("PlateMode")
-        panelWidth: Plasmoid.configuration.panelWidth
+        panelWidth: root.appletConfig.panelWidth
         ownsPlate: root.plateSelfDrawn
         solidColor: panelTheme.value("SolidColor")
         textColor: panelTheme.value("TextColor")
@@ -340,33 +344,33 @@ PlasmoidItem {
         wordParticles: panelTheme.value("WordParticles")
         wordParticleColorEnabled: panelTheme.value("WordParticleColorEnabled")
         wordParticleColor: panelTheme.value("WordParticleColor")
-        idleText: TextPolicy.effectiveText(Plasmoid.configuration.emptyTextUseDefault,
-                                           Plasmoid.configuration.idleText,
+        idleText: TextPolicy.effectiveText(root.appletConfig.emptyTextUseDefault,
+                                           root.appletConfig.idleText,
                                            i18n("No media is playing"))
-        notFoundText: TextPolicy.effectiveText(Plasmoid.configuration.emptyTextUseDefault,
-                                               Plasmoid.configuration.notFoundText,
+        notFoundText: TextPolicy.effectiveText(root.appletConfig.emptyTextUseDefault,
+                                               root.appletConfig.notFoundText,
                                                i18n("Lyrics not found"))
-        noLyricText: TextPolicy.effectiveText(Plasmoid.configuration.emptyTextUseDefault,
-                                              Plasmoid.configuration.noLyricText,
+        noLyricText: TextPolicy.effectiveText(root.appletConfig.emptyTextUseDefault,
+                                              root.appletConfig.noLyricText,
                                               i18n("Instrumental track, enjoy the music"))
-        networkErrorText: TextPolicy.effectiveText(Plasmoid.configuration.emptyTextUseDefault,
-                                                   Plasmoid.configuration.networkErrorText,
+        networkErrorText: TextPolicy.effectiveText(root.appletConfig.emptyTextUseDefault,
+                                                   root.appletConfig.networkErrorText,
                                                    i18n("Network error, cannot fetch lyrics"))
         panelMode: true
-        showTrackInfo: Plasmoid.configuration.panelShowTrackInfo
-        trackInfoLayout: Plasmoid.configuration.panelTrackInfoLayout
+        showTrackInfo: root.appletConfig.panelShowTrackInfo
+        trackInfoLayout: root.appletConfig.panelTrackInfoLayout
         trackInfoFontFamily: FontPolicy.trackInfoFamily(FontCatalog,
-                                                         Plasmoid.configuration.panelTrackInfoFontSameAsLyrics,
-                                                         Plasmoid.configuration.panelTrackInfoFontFamily,
+                                                         root.appletConfig.panelTrackInfoFontSameAsLyrics,
+                                                         root.appletConfig.panelTrackInfoFontFamily,
                                                          compactView.fontFamily,
                                                          Kirigami.Theme.defaultFont.family)
-        trackInfoFontSize: Plasmoid.configuration.panelTrackInfoFontSize
+        trackInfoFontSize: root.appletConfig.panelTrackInfoFontSize
         trackInfoFontWeight: FontPolicy.renderWeight(FontCatalog, compactView.trackInfoFontFamily,
-                                                     Plasmoid.configuration.panelTrackInfoFontWeight)
+                                                     root.appletConfig.panelTrackInfoFontWeight)
         trackInfoColor: panelTheme.value("TrackInfoColor")
         trackInfoStrokeEnabled: panelTheme.value("TrackInfoStroke")
         trackInfoStrokeColor: panelTheme.value("TrackInfoStrokeColor")
-        trackInfoOverflow: Plasmoid.configuration.panelTrackInfoOverflow
+        trackInfoOverflow: root.appletConfig.panelTrackInfoOverflow
         // Colours fade only while the set in effect switches, never when one
         // of its own colours is edited.
         animateColors: panelTheme.transitioning
@@ -431,33 +435,33 @@ PlasmoidItem {
         wordParticles: desktopTheme.value("WordParticles")
         wordParticleColorEnabled: desktopTheme.value("WordParticleColorEnabled")
         wordParticleColor: desktopTheme.value("WordParticleColor")
-        idleText: TextPolicy.effectiveText(Plasmoid.configuration.emptyTextUseDefault,
-                                           Plasmoid.configuration.idleText,
+        idleText: TextPolicy.effectiveText(root.appletConfig.emptyTextUseDefault,
+                                           root.appletConfig.idleText,
                                            i18n("No media is playing"))
-        notFoundText: TextPolicy.effectiveText(Plasmoid.configuration.emptyTextUseDefault,
-                                               Plasmoid.configuration.notFoundText,
+        notFoundText: TextPolicy.effectiveText(root.appletConfig.emptyTextUseDefault,
+                                               root.appletConfig.notFoundText,
                                                i18n("Lyrics not found"))
-        noLyricText: TextPolicy.effectiveText(Plasmoid.configuration.emptyTextUseDefault,
-                                              Plasmoid.configuration.noLyricText,
+        noLyricText: TextPolicy.effectiveText(root.appletConfig.emptyTextUseDefault,
+                                              root.appletConfig.noLyricText,
                                               i18n("Instrumental track, enjoy the music"))
-        networkErrorText: TextPolicy.effectiveText(Plasmoid.configuration.emptyTextUseDefault,
-                                                   Plasmoid.configuration.networkErrorText,
+        networkErrorText: TextPolicy.effectiveText(root.appletConfig.emptyTextUseDefault,
+                                                   root.appletConfig.networkErrorText,
                                                    i18n("Network error, cannot fetch lyrics"))
         panelMode: false
-        showTrackInfo: Plasmoid.configuration.desktopShowTrackInfo
-        trackInfoLayout: Plasmoid.configuration.desktopTrackInfoLayout
+        showTrackInfo: root.appletConfig.desktopShowTrackInfo
+        trackInfoLayout: root.appletConfig.desktopTrackInfoLayout
         trackInfoFontFamily: FontPolicy.trackInfoFamily(FontCatalog,
-                                                         Plasmoid.configuration.desktopTrackInfoFontSameAsLyrics,
-                                                         Plasmoid.configuration.desktopTrackInfoFontFamily,
+                                                         root.appletConfig.desktopTrackInfoFontSameAsLyrics,
+                                                         root.appletConfig.desktopTrackInfoFontFamily,
                                                          fullView.fontFamily,
                                                          Kirigami.Theme.defaultFont.family)
-        trackInfoFontSize: Plasmoid.configuration.desktopTrackInfoFontSize
+        trackInfoFontSize: root.appletConfig.desktopTrackInfoFontSize
         trackInfoFontWeight: FontPolicy.renderWeight(FontCatalog, fullView.trackInfoFontFamily,
-                                                     Plasmoid.configuration.desktopTrackInfoFontWeight)
+                                                     root.appletConfig.desktopTrackInfoFontWeight)
         trackInfoColor: desktopTheme.value("TrackInfoColor")
         trackInfoStrokeEnabled: desktopTheme.value("TrackInfoStroke")
         trackInfoStrokeColor: desktopTheme.value("TrackInfoStrokeColor")
-        trackInfoOverflow: Plasmoid.configuration.desktopTrackInfoOverflow
+        trackInfoOverflow: root.appletConfig.desktopTrackInfoOverflow
         animateColors: desktopTheme.transitioning
         colorTransitionMs: desktopTheme.transitionMs
         shouldBeVisible: visibilityPolicy.shouldBeVisible

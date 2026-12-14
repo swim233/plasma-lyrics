@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-10-04 10:46+0800\n"
+"POT-Creation-Date: 2026-12-14 22:38+0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -37,8 +37,8 @@ msgid "Lyrics Service"
 msgstr ""
 
 #: frontend/plasmoid/package/contents/ui/LyricsView.qml:85
-#: frontend/plasmoid/package/contents/ui/main.qml:345
-#: frontend/plasmoid/package/contents/ui/main.qml:436
+#: frontend/plasmoid/package/contents/ui/main.qml:349
+#: frontend/plasmoid/package/contents/ui/main.qml:440
 #: frontend/plasmoid/package/contents/ui/config/ConfigText.qml:51
 msgid "No media is playing"
 msgstr ""
@@ -65,79 +65,79 @@ msgctxt "@info track info: %1 is the song title, %2 is the artist name(s)"
 msgid "%1 — %2"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/main.qml:114
-#: frontend/plasmoid/package/contents/ui/main.qml:468
+#: frontend/plasmoid/package/contents/ui/main.qml:118
+#: frontend/plasmoid/package/contents/ui/main.qml:472
 #: frontend/qmlmodule/lyricsource.cpp:607
 msgid "Desktop Lyrics"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/main.qml:348
-#: frontend/plasmoid/package/contents/ui/main.qml:439
+#: frontend/plasmoid/package/contents/ui/main.qml:352
+#: frontend/plasmoid/package/contents/ui/main.qml:443
 #: frontend/plasmoid/package/contents/ui/config/ConfigText.qml:57
 msgid "Lyrics not found"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/main.qml:351
-#: frontend/plasmoid/package/contents/ui/main.qml:442
+#: frontend/plasmoid/package/contents/ui/main.qml:355
+#: frontend/plasmoid/package/contents/ui/main.qml:446
 #: frontend/plasmoid/package/contents/ui/config/ConfigText.qml:63
 msgid "Instrumental track, enjoy the music"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/main.qml:354
-#: frontend/plasmoid/package/contents/ui/main.qml:445
+#: frontend/plasmoid/package/contents/ui/main.qml:358
+#: frontend/plasmoid/package/contents/ui/main.qml:449
 #: frontend/plasmoid/package/contents/ui/config/ConfigText.qml:69
 msgid "Network error, cannot fetch lyrics"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/main.qml:474
+#: frontend/plasmoid/package/contents/ui/main.qml:478
 msgid "Getting lyrics from %1…"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/main.qml:478
+#: frontend/plasmoid/package/contents/ui/main.qml:482
 msgid "Current lyrics: %1 (temporary fallback)"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/main.qml:480
+#: frontend/plasmoid/package/contents/ui/main.qml:484
 msgid "Current lyrics: %1"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/main.qml:482
+#: frontend/plasmoid/package/contents/ui/main.qml:486
 msgid "Current lyrics source: none"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/main.qml:487
+#: frontend/plasmoid/package/contents/ui/main.qml:491
 msgid "Lyrics source: Automatic"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/main.qml:495
+#: frontend/plasmoid/package/contents/ui/main.qml:499
 msgid "Prefer local files for this song"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/main.qml:504
+#: frontend/plasmoid/package/contents/ui/main.qml:508
 msgid "Prefer NetEase for this song"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/main.qml:513
+#: frontend/plasmoid/package/contents/ui/main.qml:517
 msgid "Prefer AMLL for this song"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/main.qml:522
+#: frontend/plasmoid/package/contents/ui/main.qml:526
 msgid "Prefer QQ Music for this song"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/main.qml:531
+#: frontend/plasmoid/package/contents/ui/main.qml:535
 msgid "Search for lyrics again"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/main.qml:540
+#: frontend/plasmoid/package/contents/ui/main.qml:544
 msgid "Lyrics 0.5 s earlier"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/main.qml:546
+#: frontend/plasmoid/package/contents/ui/main.qml:550
 msgid "Lyrics 0.5 s later"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/main.qml:552
+#: frontend/plasmoid/package/contents/ui/main.qml:556
 msgid "Reset this song's offset (%1 ms)"
 msgstr ""
 

@@ -26,6 +26,8 @@
 namespace {
 
 const QString packageDir = QStringLiteral(PLASMOID_PACKAGE_DIR);
+const QRegularExpression qmlConfigRead(
+    QStringLiteral("\\b(?:Plasmoid\\.configuration|appletConfig)\\.([A-Za-z_][A-Za-z0-9_]*)"));
 
 QString schemaPath()
 {
@@ -337,7 +339,7 @@ private Q_SLOTS:
 
     // Every key the QML side asks for has to be declared, or it reads as
     // undefined at runtime with the same silence as a truncated schema.
-    // Covers Plasmoid.configuration.<key> reads in every ui/ QML file,
+    // Covers Plasmoid.configuration.<key> and root.appletConfig.<key> in QML,
     // configuration.<key> in ui/ JS files (TextPolicy.js takes the map as a
     // parameter), and cfg_<key> property declarations in the config pages.
     // A cfg_<key>Default declaration counts as declared when <key> is: the
@@ -357,7 +359,6 @@ private Q_SLOTS:
         const QSet<QString> declared(parsed.cbegin(), parsed.cend());
 
         const QString uiDir = packageDir + QStringLiteral("/contents/ui");
-        const QRegularExpression qmlRead(QStringLiteral("\\bPlasmoid\\.configuration\\.([A-Za-z_][A-Za-z0-9_]*)"));
         const QRegularExpression jsRead(QStringLiteral("\\bconfiguration\\.([A-Za-z_][A-Za-z0-9_]*)"));
         const QRegularExpression cfgDeclaration(
             QStringLiteral("\\bproperty\\s+(?:alias\\s+)?[A-Za-z_][A-Za-z0-9_.]*\\s+cfg_([A-Za-z_][A-Za-z0-9_]*)"));
@@ -379,7 +380,7 @@ private Q_SLOTS:
             }
         };
         for (const QString &path : filesUnder(uiDir, {QStringLiteral("*.qml")})) {
-            scan(path, qmlRead, false);
+            scan(path, qmlConfigRead, false);
             scan(path, cfgDeclaration, true);
         }
         for (const QString &path : filesUnder(uiDir, {QStringLiteral("*.js")})) {
@@ -707,7 +708,7 @@ private Q_SLOTS:
         // Without its closing brace, which the last binding would take.
         const QHash<QString, QString> bindings = bindingsOf(block.chopped(1));
         QCOMPARE(compact(bindings.value(QStringLiteral("leadInMs"))),
-                 QStringLiteral("root.onDesktop?Math.max(0,Math.min(5000,Plasmoid.configuration.desktopLeadInMs)):0"));
+                 QStringLiteral("root.onDesktop?Math.max(0,Math.min(5000,root.appletConfig.desktopLeadInMs)):0"));
     }
 
     // The sixteen entries decision 78 retires stay declared, with the types
@@ -818,10 +819,15 @@ private Q_SLOTS:
         QVERIFY2(!main.isEmpty(), qPrintable(QStringLiteral("cannot read %1").arg(mainPath)));
         QStringList problems;
 
+        const QRegularExpression configBinding(
+            QStringLiteral("\\breadonly\\s+property\\s+var\\s+appletConfig:\\s*Plasmoid\\.configuration\\s*\\n"));
+        QVERIFY(configBinding.match(withoutComments(main)).hasMatch());
+        QVERIFY2(qmlConfigRead.match(main).hasMatch(), "no configuration key reads found in main.qml");
+
         const QRegularExpression themeDeclaration(QStringLiteral("\\bAppearanceTheme\\s*\\{"));
         const QRegularExpression idLine(QStringLiteral("\\bid:\\s*(\\w+)"));
         const QRegularExpression formFactorLine(QStringLiteral("\\bformFactor:\\s*\"(\\w*)\""));
-        const QRegularExpression configurationLine(QStringLiteral("\\bconfiguration:\\s*Plasmoid\\.configuration\\s*\\n"));
+        const QRegularExpression configurationLine(QStringLiteral("\\bconfiguration:\\s*root\\.appletConfig\\s*\\n"));
         const QRegularExpression styleDarkLine(QStringLiteral("\\bstyleDark:\\s*root\\.plasmaStyleDark\\s*\\n"));
         const QRegularExpression mountedLine(QStringLiteral("\\bmounted:\\s*root\\.parent\\s*!==\\s*null\\s*\\n"));
         QStringList themeIds;
@@ -833,7 +839,7 @@ private Q_SLOTS:
                 problems << QStringLiteral("AppearanceTheme id \"%1\" with formFactor \"%2\"").arg(id, form);
             }
             if (!configurationLine.match(block).hasMatch()) {
-                problems << QStringLiteral("%1: configuration is not Plasmoid.configuration").arg(id);
+                problems << QStringLiteral("%1: configuration is not root.appletConfig").arg(id);
             }
             if (!styleDarkLine.match(block).hasMatch()) {
                 problems << QStringLiteral("%1: styleDark is not root.plasmaStyleDark").arg(id);
@@ -1019,11 +1025,11 @@ private Q_SLOTS:
             }
         }
 
-        const QRegularExpression configurationRead(QStringLiteral("\\bPlasmoid\\.configuration\\.([A-Za-z_][A-Za-z0-9_]*)"));
-        for (auto it = configurationRead.globalMatch(main); it.hasNext();) {
-            const QString key = it.next().captured(1);
+        for (auto it = qmlConfigRead.globalMatch(main); it.hasNext();) {
+            const auto match = it.next();
+            const QString key = match.captured(1);
             if (themedKeys.contains(key)) {
-                problems << QStringLiteral("Plasmoid.configuration.%1: read past the theme").arg(key);
+                problems << QStringLiteral("%1: read past the theme").arg(match.captured(0));
             }
         }
 
