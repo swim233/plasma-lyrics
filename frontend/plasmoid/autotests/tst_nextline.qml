@@ -5,14 +5,14 @@ import org.kde.kirigami as Kirigami
 import io.github.swim233.lyrics
 import "../package/contents/ui" as LyricsUi
 
-// DESIGN.md decisions 28 and 80: the next line under the current one, and
-// the push up that turns it into the current line. The motion is asserted
-// on the tweens themselves -- every moving value of a block is a function
-// of AnimatedLyric's clock, and valueAt() evaluates it at any moment -- so
-// the timings are pinned without waiting on real frames. The blur itself is
-// never seen here: the offscreen platform runs the software backend, which
-// runs no shader, so what is asserted is that the effect exists and what it
-// is asked for; how that looks was calibrated under Xvfb with real GL.
+// DESIGN.md decisions 28 and 80: the next line under the current one, and the
+// push up that turns it into the current line. The motion is asserted on the
+// tweens themselves -- every moving value of a block is a function of
+// AnimatedLyric's clock, and valueAt() evaluates it at any moment -- so the
+// timings are pinned without waiting on real frames. The blur itself is never
+// seen here: the offscreen platform runs the software backend, which runs no
+// shader, so what is asserted is that the effect exists and what it is asked
+// for; how it looks takes real GL to check.
 //
 // Every top-level object below is a Component, for the load-time reason
 // tst_appearance.qml's header gives.
@@ -205,7 +205,7 @@ TestCase {
         compare(line.fontSize, lyricLineOf(current).fontSize);
         compare(line.lineHeight, lyricLineOf(current).lineHeight);
         compare(next.height, line.lineHeight);
-        // Unsung colour, its opacity times 0.6.
+        // Unsung colour, dimmed.
         const shown = wholeLineTextOf(line).color;
         verify(Qt.colorEqual(Qt.rgba(shown.r, shown.g, shown.b, 1), "#336699"));
         fuzzyCompare(shown.a, 0x80 / 255 * 0.6, 0.002);
@@ -235,7 +235,7 @@ TestCase {
     function test_theBlurFollowsItsStrengthAndTheFontSize_data() {
         return [
             { tag: "0% at 34 px", percent: 0, fontSize: 34, sigma: 0 },
-            // 1.5 px on screen at the 0.75 scale is 2 px in the block's own.
+            // sigma is in the block's own coordinates, before its scale.
             { tag: "25% at 34 px", percent: 25, fontSize: 34, sigma: 2 },
             { tag: "100% at 34 px", percent: 100, fontSize: 34, sigma: 8 },
             { tag: "25% at 68 px", percent: 25, fontSize: 68, sigma: 4 },
@@ -276,9 +276,9 @@ TestCase {
         verify(!blurLoaderOf(t.lyric.nextBlock).active);
     }
 
-    // The blur's source is the block with room on every side for the most
-    // blur any block gets -- 3 σ of the next line starting to emerge at 25%
-    // and 34 px, (1.5 + 6) / 0.64 -- and capped with the calibration at 18.
+    // The blur's source is the block with room on every side for the most blur
+    // any block gets -- 3 σ of the next line starting to emerge -- and capped
+    // with the calibration.
     function test_theBlurHasRoomAroundTheBlock() {
         const t = createView();
         compare(t.lyric.blurPadding, 36);
@@ -296,14 +296,14 @@ TestCase {
         compare(t.lyric.blurPadding, 54);
     }
 
-    // The table LyricBlock turns a standard deviation into MultiEffect's
-    // blur × blurMax with: the calibrated points themselves, linear between
-    // them, 0 for none and capped at 64.
+    // The table LyricBlock turns a standard deviation into MultiEffect's blur
+    // × blurMax with: the calibrated points themselves, linear between them, 0
+    // for none and capped at blurMax.
     function test_theBlurCalibrationIsInterpolated() {
         const t = createView();
         const block = t.lyric.nextBlock;
         compare(block.blurProduct(0), 0);
-        // 25% and 100% at the default size, 1.5 and 6 px on screen.
+        // 25% and 100% at the default size.
         compare(block.blurProduct(2), 14.5);
         compare(block.blurProduct(8), 36.5);
         compare(block.blurProduct(1.5), 9.75);
@@ -319,7 +319,7 @@ TestCase {
     }
 
     // 0% turns the resting blur off, and only that: a new next line still
-    // emerges from 6 px of blur and a sung line still leaves into 8 px.
+    // emerges from a blur and a sung line still leaves into one.
     function test_atZeroPercentTheTransitionsStillBlur() {
         const t = createView({}, { nextLineBlurPercent: 0 });
         verify(!blurLoaderOf(t.lyric.nextBlock).active);
@@ -327,7 +327,7 @@ TestCase {
         advance(t, "second line", "third line");
         const t0 = t.lyric.clockMs;
         const emerging = t.lyric.nextBlock;
-        // As it starts to emerge, at 0.64×.
+        // As it starts to emerge.
         t.lyric.clockMs = t0 + 120;
         fuzzyCompare(emerging.blurSigma, 6 / 0.64, 1e-9);
         verify(blurLoaderOf(emerging).active);
@@ -363,8 +363,8 @@ TestCase {
         fuzzyCompare(next.y, from, 1e-9);
         const t0 = lyric.clockMs;
 
-        // Position on the spring: at its first peak at 360 ms, 3% past the
-        // place, and exactly in place once settled, about 514 ms in.
+        // Position on the spring: past the place at its first peak, and
+        // exactly in place once settled.
         const slide = tweenOf(next, "slide");
         compare(slide.kind, "spring");
         fuzzyCompare(slide.from, from - lyric.currentY, 1e-9);
@@ -372,7 +372,7 @@ TestCase {
         fuzzyCompare(lyric.springSettleMs, 514, 1);
         fuzzyCompare(lyric.valueAt(slide, t0 + 360), -0.03 * slide.from, 1e-6);
         compare(lyric.valueAt(slide, t0 + lyric.springSettleMs), 0);
-        // Size and colour in 450 ms, easing out, never past the target.
+        // Size and colour ease out, never past the target.
         for (const key of ["scale", "grow"]) {
             const tween = tweenOf(next, key);
             compare(tween.kind, "out");
@@ -383,10 +383,10 @@ TestCase {
         compare(tweenOf(next, "scale").to, 1);
         compare(tweenOf(next, "grow").from, 0);
         fuzzyCompare(lyric.valueAt(tweenOf(next, "scale"), t0 + 225), 0.75 + 0.25 * (1 - 0.125), 1e-9);
-        // The resting blur clears in 200 ms.
+        // The resting blur clears sooner.
         compare(tweenOf(next, "veil").dur, 200);
         compare(lyric.valueAt(tweenOf(next, "veil"), t0 + 200), 0);
-        // The secondary lyrics from 90 ms, over 450 ms.
+        // The secondary lyrics start after the line does.
         const secondary = tweenOf(next, "secondary");
         compare(secondary.from, 0);
         compare(secondary.t0, t0 + 90);
@@ -394,8 +394,7 @@ TestCase {
         compare(lyric.valueAt(secondary, t0 + 90), 0);
 
         // The sung line: up one place on the same spring, the two keeping
-        // their distance, and shrinking to 0.88×, blurring to 8 px and
-        // fading out in 270 ms.
+        // their distance, while it shrinks, blurs and fades out.
         compare(old.role, "done");
         const exitSlide = tweenOf(old, "slide");
         compare(exitSlide.kind, "spring");
@@ -408,8 +407,8 @@ TestCase {
         compare(tweenOf(old, "fall").dur, 270);
         compare(old.releaseAtMs, t0 + 270);
 
-        // The new next line: from 120 ms, 420 ms to fade in, rise 12 px,
-        // grow from 0.64× and sharpen from its resting blur plus 6 px.
+        // The new next line: starts later, then fades in, rises, grows and
+        // sharpens to its resting blur.
         const emerging = lyric.nextBlock;
         verify(emerging !== null && emerging !== old && emerging !== next);
         compare(emerging.lyricText, "third line");
@@ -430,8 +429,8 @@ TestCase {
         fuzzyCompare(emerging.blurSigma, (1.5 + 6) / 0.64, 1e-9);
     }
 
-    // The secondary lyrics of the line taking over fade in themselves, from
-    // 90 ms over 450 ms, OutCubic.
+    // The secondary lyrics of the line taking over fade in themselves,
+    // starting after the line does, OutCubic.
     function test_theSecondaryLyricsFadeInAsTheLineRises() {
         const t = createView();
         const next = t.lyric.nextBlock;
@@ -473,7 +472,7 @@ TestCase {
     }
 
     // The words' own outline (Text.Outline) comes back from the next line's
-    // 0.6 with the colour, like the whole line's copies.
+    // dimming with the colour, like the whole line's copies.
     function test_theWordOutlineComesBackWithTheColour() {
         const words = [{ startMs: 5000, endMs: 5600, text: "second " }, { startMs: 5600, endMs: 6000, text: "line" }];
         const t = createView({ positionMs: 4990 }, { strokeEnabled: true, strokeColor: "#cc102030" });
@@ -493,24 +492,24 @@ TestCase {
         }
     }
 
-    // At 8 px on the sung line and 6 px extra on the new next line, like the
-    // resting blur, the lengths follow the font size.
+    // Like the resting blur, the blurs and the rise of the push up follow the
+    // font size.
     function test_theChoreographyScalesWithTheFontSize() {
         const t = createView({}, { fontSize: 68 });
         const old = t.lyric.currentBlock;
         advance(t, "second line", "third line");
         const emerging = t.lyric.nextBlock;
         compare(tweenOf(emerging, "slide").from, 24);
-        // 25% at 68 px is 3 px on screen, plus 12 px as it starts to emerge.
+        // Its resting blur plus the extra one it starts to emerge with.
         fuzzyCompare(emerging.blurSigma, (3 + 12) / 0.64, 1e-9);
-        // The sung line just before it is released: 16 px on screen.
+        // The sung line just before it is released.
         t.lyric.clockMs = old.releaseAtMs - 0.001;
         compare(old.role, "done");
         fuzzyCompare(old.blurSigma * old.scale, 16, 1e-6);
     }
 
-    // With the next line not on show there is nothing to promote: the new
-    // line comes up from one line box below, fading in over 324 ms, sharp.
+    // With the next line not on show there is nothing to promote: the new line
+    // comes up from one line box below, fading in, sharp.
     function test_withoutANextLineTheLineComesFromBelow_data() {
         return [
             { tag: "switched off", view: { showNextLine: false } },
@@ -542,7 +541,7 @@ TestCase {
         const t = createView();
         advance(t, "second line", "third line");
         const emerging = t.lyric.nextBlock;
-        // 300 ms into the switch: 180 ms into the emerge.
+        // Part-way through the emerge.
         t.lyric.clockMs = tweenOf(emerging, "scale").t0 + 180;
         const scale = emerging.scale;
         const y = emerging.y;
@@ -553,7 +552,7 @@ TestCase {
         verify(t.lyric.currentBlock === emerging);
         fuzzyCompare(tweenOf(emerging, "scale").from, scale, 1e-9);
         fuzzyCompare(emerging.y, y, 1e-9);
-        // Its fade-in, cut short, ends in the 200 ms the blur clears in.
+        // Its fade-in, cut short, ends as the blur clears.
         const fade = tweenOf(emerging, "opacity");
         fuzzyCompare(fade.from, opacity, 1e-9);
         compare(fade.dur, 200);
@@ -640,7 +639,7 @@ TestCase {
         s.nextText = "after elsewhere";
         t.lyric.switchLine();
         const t0 = t.lyric.clockMs;
-        // The old lines stay put and fade out in 180 ms.
+        // The old lines stay put and fade out.
         for (const block of [oldCurrent, oldNext]) {
             compare(block.role, "gone");
             compare(tweenOf(block, "opacity").to, 0);
@@ -867,7 +866,7 @@ TestCase {
         ];
     }
     function test_aLongNextLineOnlyShrinksAndElides(data) {
-        // About 1.3 times the room: shrunk, and still above the floor.
+        // Wider than the room: shrunk, and still above the floor.
         const metrics = createTemporaryObject(textMetricsComponent, this, { font: Qt.font({ pixelSize: 34 }) });
         let text = "";
         do {
@@ -897,9 +896,9 @@ TestCase {
         compare(longer.height, longer.lineHeight);
     }
 
-    // The size the words used to take, floor(fontSize × width / TextMetrics
-    // width): an estimate of what "fit" gives the whole line that is a pixel
-    // off for some widths. Here to find those widths.
+    // An estimate of the size "fit" gives the whole line, floor(fontSize ×
+    // width / TextMetrics width), that is a pixel off for some widths. Not
+    // what the words take, because of those widths; here to find them.
     function estimatedSize(line) {
         const metrics = line.resources.filter(r => r.objectName === "lineMetrics")[0];
         if (line.width <= 0 || metrics.width <= line.width) {
@@ -996,8 +995,8 @@ TestCase {
         }
     }
 
-    // The outline of a next line is dimmed with it, its opacity times 0.6,
-    // and comes back with the colour as the line becomes the current one.
+    // The outline of a next line is dimmed with it, and comes back with the
+    // colour as the line becomes the current one.
     function test_theNextLinesOutlineIsDimmedToo() {
         const t = createView({}, { strokeEnabled: true, strokeColor: "#cc102030" });
         const nextCopies = outlineCopiesOf(lyricLineOf(t.lyric.nextBlock));
@@ -1012,7 +1011,8 @@ TestCase {
         const next = t.lyric.nextBlock;
         advance(t, "second line", "third line");
         const t0 = t.lyric.clockMs;
-        // Half way through the 450 ms, OutCubic: 1/8 of the next line's look left.
+        // Half way through the growth, OutCubic: 1/8 of the next line's look
+        // left.
         t.lyric.clockMs = t0 + 225;
         const line = lyricLineOf(next);
         const expected = 0xcc / 255 * (1 - 0.4 * 0.125);
@@ -1099,11 +1099,11 @@ TestCase {
         }
     }
 
-    // The desktop form's own height, which only the popup a panel widget
-    // opens reads (decision 80): with the next line on it holds the track
-    // info, the whole group and the margins, secondary lyrics or not; with
-    // the next line off, and in a panel, it is what it always was. In a
-    // shown window, where the secondary lyrics count.
+    // The desktop form's own height, which only the popup a panel widget opens
+    // reads (decision 80): with the next line on it holds the track info, the
+    // whole group and the margins, secondary lyrics or not; with the next line
+    // off, and in a panel, it is a fixed size. In a shown window, where the
+    // secondary lyrics count.
     function test_thePopupHasRoomForTheNextLine_data() {
         return [
             { tag: "with secondary lyrics", view: { secondaryLyricSource: "translation" }, grows: true },

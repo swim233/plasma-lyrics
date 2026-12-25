@@ -5,10 +5,10 @@ import "../package/contents/ui" as LyricsUi
 
 // DESIGN.md decision 77, the QML half: which lines spawn particles, which
 // snapshots the layer keeps, the frame clock they extend and the colour they
-// take. The particles themselves are never seen here -- the offscreen
-// platform runs the software backend, which draws no custom geometry node --
-// so the maths is tested in tst_wordparticles and the drawing was checked by
-// hand under xvfb-run with real GL.
+// take. The particles themselves are never seen here -- the offscreen platform
+// runs the software backend, which draws no custom geometry node -- so the
+// maths is tested in tst_wordparticles, and the drawing takes real GL
+// (xvfb-run) to check by hand.
 //
 // Every top-level object below is a Component, for the load-time reason
 // tst_appearance.qml's header gives.
@@ -59,8 +59,8 @@ TestCase {
         }
     }
 
-    // Two words; the last starts at 1400, so the line's last particle is
-    // born in [1400, 1490) and goes out in [3450, 3540).
+    // Two words; the start of the last one bounds when the line's last
+    // particle is born and goes out.
     readonly property var lineA: [
         { startMs: 1000, endMs: 1400, text: "ab" },
         { startMs: 1400, endMs: 1800, text: "cd" }
@@ -138,9 +138,9 @@ TestCase {
         tryVerify(() => t.lyric.shownText === text);
     }
 
-    // Where particles are born, as fractions of the CJK ascent above and
-    // below the glyph top: the panel's dots from the top to 35% below it,
-    // the desktop's stars in that band moved up by 6.3%.
+    // Where particles are born, as fractions of the CJK ascent above and below
+    // the glyph top: the panel's dots from the top down, the desktop's stars
+    // in the same band moved up.
     function birthBand(panelMode) {
         return panelMode ? { above: 0, below: 0.35 } : { above: 0.063, below: 0.287 };
     }
@@ -266,8 +266,8 @@ TestCase {
     // "fit" shrinks the glyphs: the ink and ascent are measured at the size
     // they are drawn at, not at fontSize.
     function test_aShrunkLineIsMeasuredAtItsDrawnSize() {
-        // About 1.3 times the room there is, whatever this machine's font:
-        // shrunk, and still inside the 0.6 floor that keeps it word-by-word.
+        // Wider than the room there is, whatever this machine's font: shrunk,
+        // and still inside the floor that keeps it word-by-word.
         const metrics = createTemporaryObject(textMetricsComponent, this,
             { font: Qt.font({ pixelSize: 34 }) });
         const texts = [];
@@ -314,10 +314,9 @@ TestCase {
         compare(drawnMismatch(t.view, t.layer), "");
     }
 
-    // The next line turning into the current one grows from 0.75× to 1× in
-    // 450 ms (DESIGN.md decision 80), and its first words are sung meanwhile:
-    // the line is measured, and its particles born, on the glyphs at the
-    // scale they are drawn at.
+    // The next line grows as it turns into the current one (DESIGN.md decision
+    // 80), and its first words are sung meanwhile: the line is measured, and
+    // its particles born, on the glyphs at the scale they are drawn at.
     function test_aGrowingLineIsMeasuredWhereItIsDrawn() {
         const a = "粒子从每个字上飘起来".split("");
         const b = "唱到每个词时从字上飘".split("");
@@ -337,7 +336,7 @@ TestCase {
         verify(t.lyric.currentBlock === next);
         const t0 = next.motion.scale.t0;
         waitForLayout(view);
-        // 100 ms into the growth, whenever this runs.
+        // Part-way through the growth, whenever this runs.
         t.lyric.clockMs = t0 + 100;
         verify(next.scale > 0.8 && next.scale < 0.95, next.scale);
         compare(t.layer.lineScale, next.scale);
@@ -388,7 +387,7 @@ TestCase {
     }
 
     // How many times the layer took a new line over one switch to a line of
-    // `count` CJK words, and over the 100 frames after it.
+    // `count` CJK words, and over the frames after it.
     function capturesOf(t, count, at) {
         const texts = "唱到每个词时从字上飘起粒子一颗颗光点".repeat(20).split("").slice(0, count);
         let captures = 0;
@@ -407,10 +406,9 @@ TestCase {
         return { perSwitch: perSwitch, perFrames: captures };
     }
 
-    // The line is captured a handful of times per switch -- when its words
-    // or text change and once the Row has laid it out -- however many words
-    // it has, and never per frame. It used to be once per word placed. Off,
-    // never at all.
+    // The line is captured a handful of times per switch -- when its words or
+    // text change and once the Row has laid it out -- however many words it
+    // has, not once per word placed, and never per frame. Off, never at all.
     function test_aSwitchCapturesTheLineAFewTimesAndAFrameNever() {
         const t = measuredView({ panelMode: false, overflowMode: "marquee" }, latinWords("w", 3));
         const few = capturesOf(t, 10, 100000);
@@ -473,9 +471,9 @@ TestCase {
         compare(t.lyric.particlesAliveUntilMs, t.layer.particlesAliveUntilMs);
     }
 
-    // On the desktop a star lives 1800 ms: the line being sung, and once
-    // switched away from its copy, holds the frame clock until then. Each
-    // word spawns up to four.
+    // The desktop's stars live for a time of their own: the line being sung,
+    // and once switched away from its copy, holds the frame clock until the
+    // last one goes out. Each word spawns up to four.
     function test_theDesktopsStarsHoldTheClockForTheirOwnLife() {
         const t = createView({ panelMode: false });
         compare(t.layer.panelMode, false);
@@ -549,12 +547,11 @@ TestCase {
     }
 
     // Every birth point lies on a word's glyphs as laid out, mapped into the
-    // layer: across the middle 80% of that word's ink and, in a panel, in
-    // the top 35% of the line's CJK ascent; on the desktop in that band
-    // moved up by 6.3% of the ascent, a little of it above the glyph top.
-    // Measured here with the glyphs' own font, never compared against pixel
-    // values -- the CI container has no CJK font and draws boxes of whatever
-    // size its fallback has.
+    // layer: across the middle of that word's ink and within birthBand()'s
+    // share of the line's CJK ascent, which on the desktop reaches a little
+    // above the glyph top. Measured here with the glyphs' own font, never
+    // compared against pixel values -- the CI container has no CJK font and
+    // draws boxes of whatever size its fallback has.
     function test_particlesAreBornOnTheGlyphs_data() {
         return [
             { tag: "panel", panelMode: true },
@@ -691,8 +688,8 @@ TestCase {
         compare(t.view.wordClockRunning, false);
     }
 
-    // A line without words before any particle ever existed does not arm
-    // the clock: -Infinity makes the new clause false.
+    // A line without words before any particle ever existed does not arm the
+    // clock: -Infinity makes the particles' clause false.
     function test_noParticlesMeansDecision38sClock() {
         const source = createTemporaryObject(fakeSourceComponent, this,
             { currentText: "plain", currentWords: [], positionMs: -5000 });
@@ -1020,12 +1017,11 @@ TestCase {
         layer.lineChanged.disconnect(counter);
     }
 
-    // Lines overlap -- duets and backing vocals -- and the next one takes
-    // over the moment it starts, so a line can be switched away from with a
-    // word still to come ("ef" at 3000 here, the switch at 2000). That word
-    // must not rise later from where the line was, over whatever the slot
-    // shows by then, and the clock must stop within 90 + 2050 ms of the
-    // switch.
+    // Lines overlap -- duets and backing vocals -- and the next one takes over
+    // the moment it starts, so a line can be switched away from with a word
+    // still to come ("ef" here). That word must not rise later from where the
+    // line was, over whatever the slot shows by then, and the clock must stop
+    // within one birth window and one particle life of the switch.
     function test_aWordStillToComeWhenTheLineGoesNeverSpawns() {
         const overlapping = [
             { startMs: 1000, endMs: 1400, text: "ab" },
@@ -1050,10 +1046,10 @@ TestCase {
     }
 
     // QQ often ends a line before its last word ends: the slot empties while
-    // that held last note is still being sung, 50 ms into it here. The word
-    // has started, so all of its particles rise, the ones its 90 ms birth
-    // window puts after the switch included; and the clock still stops
-    // within 90 + 2050 ms of the switch.
+    // that held last note is still being sung. The word has started, so all of
+    // its particles rise, the ones its birth window puts after the switch
+    // included; and the clock still stops within one birth window and one
+    // particle life of the switch.
     function test_aHeldLastNoteKeepsAllItsParticlesWhenTheLineEnds() {
         const held = [
             { startMs: 1000, endMs: 1400, text: "ab" },
@@ -1153,10 +1149,10 @@ TestCase {
         compare(current(t.layer).startMs, 1000);
     }
 
-    // qa-2's case: the fingerprint changes while playback stays on the same
-    // line -- a track found in the cache publishes its lyrics at once, so
-    // the slot never shows "Searching…". The word in flight goes; the next
-    // word on the line still spawns.
+    // The fingerprint changes while playback stays on the same line -- a track
+    // found in the cache publishes its lyrics at once, so the slot never shows
+    // "Searching…". The word in flight goes; the next word on the line still
+    // spawns.
     function test_aTrackChangeMidLineStillSpawnsTheLinesLaterWords() {
         const t = createView();
         step(t.view, t.source, 1050);

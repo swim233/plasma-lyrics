@@ -204,13 +204,13 @@ TestCase {
         compare(configuration.themeConfigVersion, 2);
     }
 
-    // DESIGN.md decision 80's keys came after version 1 and have no version
-    // of their own. An instance that predates them reads them at their
-    // main.xml defaults, the same in both sets: KConfig returns a key's
-    // default until it is stored. At those values the pair does not make an
-    // untouched set count as customised, and whether the migration copies
-    // the desktop set or leaves it, whatever version it starts from, both
-    // sets come out with the next line on and blurred 25%.
+    // DESIGN.md decision 80's keys came after version 1 and have no version of
+    // their own. An instance that predates them reads them at their main.xml
+    // defaults, the same in both sets: KConfig returns a key's default until
+    // it is stored. At those values the pair does not make an untouched set
+    // count as customised, and whether the migration copies the desktop set or
+    // leaves it, whatever version it starts from, both sets come out at those
+    // defaults.
     function test_migrationLeavesTheNextLineAtItsDefaults_data() {
         return [
             { tag: "version 0, untouched", version: 0, customised: false, copied: false },
@@ -370,9 +370,8 @@ TestCase {
     }
 
     // An applet's Kirigami.Theme reads #000000 until Plasma parents the item,
-    // which happens in the same turn of the event loop as its creation
-    // (measured with plasmoidviewer). styleDark changing then is the style
-    // settling, not a switch.
+    // which happens in the same turn of the event loop as its creation.
+    // styleDark changing then is the style settling, not a switch.
     function test_themeStyleSettlingIsNotASwitch() {
         const harness = createTemporaryObject(themeComponent, this, { styleDark: true });
         compare(harness.theme.settled, false);

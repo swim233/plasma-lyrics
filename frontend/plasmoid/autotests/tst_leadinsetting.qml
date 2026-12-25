@@ -170,8 +170,8 @@ TestCase {
     }
 
     // Secondary copy under its row, as every description on these pages is,
-    // and capped so that it cannot widen the page (tst_appearance.qml's
-    // test_aDescriptionCannotWidenTheConfigPage has the measurements).
+    // and capped so that it cannot widen the page (see tst_appearance.qml's
+    // test_aDescriptionCannotWidenTheConfigPage).
     function test_theLeadsDescriptionIsSecondaryCopy() {
         const page = createWindowedPage(desktopPageComponent, "desktop");
         const spinBox = named(page, "leadInSpinBox");

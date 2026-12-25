@@ -7,8 +7,7 @@
 // reads undefined for those keys, the config dialog initialises their cfg_
 // properties to 0/false/"" and writes those back on Save, and nothing in
 // qmllint or the QML test suite notices because neither of them opens this
-// file. A stray "--" inside an XML comment shipped exactly that way once
-// (v0.4.0's first cut), taking every panel* key with it.
+// file. A stray "--" inside an XML comment is enough to cause it.
 //
 // The parse below mirrors ConfigLoaderHandler::parse() -- same reader, same
 // loop shape -- so what passes here is what plasmashell will see.
@@ -459,13 +458,13 @@ private Q_SLOTS:
 
     // DESIGN.md decision 76's light defaults, derived from the dark ones so
     // that a light key whose default drifts is caught -- nothing else reads
-    // them, and every other test passes with any value there. Non-colour
-    // keys match their dark key, except that brightening is off (it fades
-    // towards opaque white, which on dark text makes the sung word the
-    // palest one) and so are the particles (decision 77: dark ink particles
-    // are no light). The plate is #99ffffff and both strokes #ccffffff; every
-    // other colour is the warm near-black #1f1b16 at the dark key's alpha,
-    // opaque when the dark key has none.
+    // them, and every other test passes with any value there. Non-colour keys
+    // match their dark key, except that brightening is off (it fades towards
+    // opaque white, which on dark text makes the sung word the palest one) and
+    // so are the particles (decision 77: dark ink particles are no light). The
+    // plate and the strokes have defaults of their own; every other colour is
+    // the warm near-black at the dark key's alpha, opaque when the dark key
+    // has none.
     void lightDefaultsFollowTheDarkOnes()
     {
         const QHash<QString, SchemaEntry> entries = parsedEntries(readAll(schemaPath()));
@@ -498,13 +497,11 @@ private Q_SLOTS:
         QVERIFY2(problems.isEmpty(), qPrintable(problems.join(QStringLiteral("\n  ")).prepend(QStringLiteral("\n  "))));
     }
 
-    // DESIGN.md decision 77's twelve keys, spelled out rather than derived:
-    // the two tests above take what they expect from ThemePolicy.js's table
-    // and the dark defaults, so a key dropped from both main.xml and the
-    // table, or a default moved in both, passes them. The particles are on
-    // in both dark sets and off in both light ones, the colour switch is off
-    // everywhere, and the colour defaults to the default of the one it
-    // replaces, the current word's, at full opacity.
+    // DESIGN.md decision 77's keys, spelled out rather than derived: the two
+    // tests above take what they expect from ThemePolicy.js's table and the
+    // dark defaults, so a key dropped from both main.xml and the table, or a
+    // default moved in both, passes them. The colour defaults to the default
+    // of the one it replaces, the current word's, at full opacity.
     void wordParticleEntries()
     {
         const QHash<QString, SchemaEntry> entries = parsedEntries(readAll(schemaPath()));
@@ -546,10 +543,8 @@ private Q_SLOTS:
 
     // DESIGN.md decision 78's keys in all four sets, spelled out for the
     // reason wordParticleEntries gives. The source defaults to the old pair's
-    // default combination, translation on the desktop and none in a panel;
-    // the colour keys keep the old ones' defaults; the font is off, and its
-    // family, size and weight default to those of the main lyrics (34 px
-    // bold on the desktop, 16 px regular in a panel), light sets alike.
+    // default combination, the colour keys keep the old ones' defaults, and
+    // the font's family, size and weight default to those of the main lyrics.
     void secondaryLyricEntries()
     {
         const QHash<QString, SchemaEntry> entries = parsedEntries(readAll(schemaPath()));
@@ -600,9 +595,8 @@ private Q_SLOTS:
         QVERIFY2(problems.isEmpty(), qPrintable(problems.join(QStringLiteral("\n  ")).prepend(QStringLiteral("\n  "))));
     }
 
-    // DESIGN.md decision 80's four keys, spelled out for the reason
-    // wordParticleEntries gives: the next line is on and blurred 25% in both
-    // desktop sets. The panel has neither key in either set, and
+    // DESIGN.md decision 80's keys, spelled out for the reason
+    // wordParticleEntries gives. The panel has neither key in either set, and
     // compactRepresentation binds neither property, so a panel keeps
     // LyricsView's own showNextLine, false. mainReadsThemedKeysThroughItsTheme
     // covers fullRepresentation's two bindings.
@@ -661,19 +655,16 @@ private Q_SLOTS:
     }
 
     // DESIGN.md decision 81's key, spelled out for the reason
-    // wordParticleEntries gives: an Int of 2000 ms, declared between 0 and
-    // 5000. It is timing, not looks, so both sets share it -- no row in
-    // ThemePolicy.js's table and no desktopLight copy -- and a panel has
-    // none. main.qml gives it to its one LyricSource on the desktop alone,
-    // clamped there, because the applet reads the key unclamped as it loads.
-    // Measured with KConfig 6.30.0: a KConfigLoader built from a
-    // KConfigGroup, as libplasma builds it, returns an out of range value as
-    // stored until read() or load() is called. With libplasma 6.7.5 under
-    // plasmoidviewer, gdb saw neither called after
-    // Plasma::Applet::configScheme() built the loader; the disassembly of
-    // Plasma::Applet::configChanged() shows it calls load(), so the value is
-    // in range only once that has run. So the binding is pinned whole, clamp
-    // included.
+    // wordParticleEntries gives. It is timing, not looks, so both sets share
+    // it -- no row in ThemePolicy.js's table and no desktopLight copy -- and a
+    // panel has none. main.qml gives it to its one LyricSource on the desktop
+    // alone, clamped there, because the applet reads the key unclamped as it
+    // loads: a KConfigLoader built from a KConfigGroup, as libplasma builds
+    // it, returns an out of range value as stored until read() or load() is
+    // called (KConfig 6.30.0), and libplasma 6.7.5 calls load() from
+    // Plasma::Applet::configChanged(), not when configScheme() builds the
+    // loader, so the value is in range only once that has run. So the binding
+    // is pinned whole, clamp included.
     void leadInEntry()
     {
         const QHash<QString, SchemaEntry> entries = parsedEntries(readAll(schemaPath()));

@@ -11,37 +11,15 @@ import "../package/contents/ui/config" as LyricsConfig
 import "../package/contents/ui/TextPolicy.js" as TextPolicy
 import "../package/contents/ui/ThemePolicy.js" as ThemePolicy
 
-// A QML binding loop is never a QtTest failure: it is only a warning, so
-// this binary's own exit code is 0 and its own Totals line reports 0 failed
-// regardless of when the loop fires or whether ctest is involved at all --
-// confirmed by running the binary directly, with a runtime binding loop
-// planted in a test function, printing a QWARN line to the terminal while
-// still exiting 0. The only thing that can fail this test over a binding
-// loop is frontend/plasmoid/CMakeLists.txt's
-// FAIL_REGULAR_EXPRESSION "Binding loop", which greps ctest's captured
-// output text for that string -- it catches nothing itself, it just makes
-// ctest treat a matching line as a failure.
+// A QML binding loop is only a warning, never a QtTest failure: what fails
+// over one is ctest, through FAIL_REGULAR_EXPRESSION in
+// frontend/plasmoid/CMakeLists.txt. That scan has a blind spot, described
+// there: a loop raised while the first document QuickTest loads -- this file
+// -- is being loaded.
 //
-// That text-scan has its own blind spot: QTestLog only starts tagging
-// warnings with a QWARN prefix once the first test function begins running,
-// so a binding loop that fires while loading the FIRST QML document in this
-// file (before any test function has started) prints with no QWARN prefix
-// and goes through Qt's default handler. On a journald-enabled Qt (Arch's)
-// in a ctest run without a controlling terminal -- an agent's shell, CI's
-// Arch job -- stderr is only ctest's pipe, and that handler routes the
-// warning through sd_journal_send() instead of ctest's captured output:
-// into the real journal on a developer machine (confirmed with journalctl),
-// dropped in CI's container, which has no journal socket. The regex never
-// sees it, and this specific loop escapes even ctest, not just the bare
-// binary. Run from a terminal, the same handler writes it to stderr and
-// ctest does fail; so does CI's Debian 13 job, whose Qt has no journald
-// output at all. Warnings from documents loaded after that point are
-// tagged and are caught either way.
-//
-// This is safe today only because every top-level object below is a
-// Component (its contents are lazily instantiated, so loading them here
-// emits nothing) -- the moment a top-level object that is NOT a Component is
-// added, whatever it does at load time reopens this blind spot.
+// It stays empty only as long as every top-level object below is a Component,
+// whose contents are lazily instantiated, or a binding-free stub: anything
+// else that emits at load time reopens it.
 TestCase {
     name: "Appearance"
     when: windowShown
@@ -108,9 +86,8 @@ TestCase {
         }
     }
 
-    // DESIGN.md decision 40 split the old combined ConfigAppearance page
-    // into one tab per form factor, so what used to be "two sections on one
-    // page" is now "two separate page instances, one AppearanceSection each".
+    // One page per form factor (DESIGN.md decision 40), each carrying exactly
+    // one AppearanceSection.
     Component {
         id: configDesktopAppearanceComponent
         LyricsConfig.ConfigDesktopAppearance {}
@@ -166,12 +143,9 @@ TestCase {
     // ancestor-combined and reads false everywhere else in this suite, and
     // QQuickLayouts skips invisible items -- so outside a shown window the
     // FormLayout never lays its children out at all, Layout.maximumWidth is
-    // inert, and the width test below would pass vacuously (measured: the
-    // descriptions kept width == implicitWidth == 27349 and the page never
-    // moved, because they were not in the layout). The config pages above
-    // cannot stand in either: this suite never gives them a realistic width,
-    // so the section's implicitWidth there is a fraction of the real
-    // dialog's and the form lays out differently.
+    // inert, and the width test below would pass vacuously. The config pages
+    // above cannot stand in either: this suite never gives them a realistic
+    // width, so the form there lays out differently from the real dialog's.
     QtObject { id: stubFontSize; property int value: 34 }
     Component {
         id: windowedAppearanceSectionComponent
@@ -396,12 +370,11 @@ TestCase {
         return texts.length > 0 && texts.every(t => Math.abs(wholeLineLeft(t) - left) <= 1);
     }
 
-    // Marquee used to lay every whole line out at its own width, flush left,
-    // so a line that fits sat against the left edge while every other
-    // overflow mode, and the word path's Row, centred it. Only a line that
-    // is actually scrolling starts at the left edge. Covered from all three
-    // directions: a line that fits from the start, and a scrolling line
-    // that stops overflowing because the text changes or the line widens.
+    // Only a line that is actually scrolling starts at the left edge: one that
+    // fits is centred, as in every other overflow mode and in the word path's
+    // Row. Covered from all three directions: a line that fits from the start,
+    // and a scrolling line that stops overflowing because the text changes or
+    // the line widens.
     function test_marqueeCentresALineThatFits() {
         const longText = "A deliberately long lyric used to exercise overflow";
         const line = createTemporaryObject(lyricLineComponent, this,
@@ -433,8 +406,8 @@ TestCase {
     }
 
     // The secondary lyrics never take the word path, so on a word-timed song
-    // under marquee they were the half of the block left flush left while
-    // the lyric above them was centred. Both halves now share one centre.
+    // under marquee the two halves of the block are centred by different code;
+    // both have to share one centre.
     function test_marqueeCentresBothHalvesOfABlock() {
         const lyric = createTemporaryObject(animatedLyricComponent, this, {
             overflowMode: "marquee", animationMode: "none",
@@ -557,11 +530,10 @@ TestCase {
     }
 
     function test_sectionEditsReachTheirOwnConfigProperties() {
-        // Decision 40 put desktop and panel on separate tabs, so what used
-        // to be "two sections on one page" is now two page instances, each
-        // carrying exactly one AppearanceSection. Crossing the two only
-        // shows up as "the panel setting moved the desktop widget". Opened
-        // on the Dark tab, whose keys are the original ones (decision 76).
+        // Two page instances, one per form factor (decision 40). Crossing the
+        // two only shows up as "the panel setting moved the desktop widget".
+        // Opened on the Dark tab, whose keys are the original ones (decision
+        // 76).
         const desktopPage = createDarkPage(configDesktopAppearanceComponent, "desktop");
         const panelPage = createDarkPage(configPanelAppearanceComponent, "panel");
         verify(desktopPage !== null);
@@ -586,9 +558,8 @@ TestCase {
         panel.fontWeightEdited(Font.Light);
         compare(panelPage.cfg_panelTextColor, "#abcdef");
         compare(panelPage.cfg_panelFontWeight, Font.Light);
-        // Editing the panel page's own properties above must never reach
-        // into the desktop page -- they are two separate object instances
-        // now, not two sections sharing one.
+        // Editing the panel page's own properties above must never reach into
+        // the desktop page.
         compare(desktopPage.cfg_desktopTextColor, "#123456");
         compare(desktopPage.cfg_desktopFontWeight, Font.Black);
     }
@@ -601,15 +572,14 @@ TestCase {
         desktopPage.cfg_desktopTextColor = "#0f0f0f";
         // Background, text, outline, secondary lyrics, the three word-state
         // colours, particles, track-info text, track-info outline -- in that
-        // order down the form. The track-info section took this from 3 rows
-        // to 5, word-by-word from 5 to 9, and the particles to 10.
+        // order down the form.
         const rows = findAll(desktopSections[0], o => typeof o.edited === "function");
         compare(rows.length, 10);
         compare(rows[1].value, "#0f0f0f");
 
-        // Same crosstalk bug test_sectionEditsReachTheirOwnConfigProperties
-        // guards against, but for the new track-info keys, and now across
-        // two separate page instances rather than two sections of one page.
+        // Same crosstalk guard as
+        // test_sectionEditsReachTheirOwnConfigProperties, for the track-info
+        // keys.
         desktopPage.cfg_desktopTrackInfoColor = "#111111";
         panelPage.cfg_panelTrackInfoColor = "#222222";
         compare(desktopSections[0].trackInfoColor, "#111111");
@@ -678,11 +648,9 @@ TestCase {
 
     function test_artistLineAlphaIsDerivedFromConfiguredColor() {
         const info = createTemporaryObject(trackInfoComponent, this, { layoutMode: "double" });
-        // Alpha 0x80/255 ~= 0.502 is neither 1.0 nor 0.75, so a flat 0.75
-        // substituted for `textColor.a * 0.75` in TrackInfo.qml is
-        // distinguishable from the real derived value (~0.377) here -- an
-        // alpha of 1.0 would make the two indistinguishable and defeat the
-        // point of this test.
+        // A translucent colour, so that a flat 0.75 substituted for
+        // `textColor.a * 0.75` in TrackInfo.qml is distinguishable from the
+        // real derived value -- an alpha of 1.0 would make the two equal.
         info.textColor = "#80ffffff";
         const artistLine = info.children[1];
         const texts = textChildrenOf(artistLine);
@@ -753,28 +721,15 @@ TestCase {
         tryVerify(() => line.marqueeApplies);
         tryVerify(() => line.marqueeWanted);
         // ... and it stops wanting to the moment word timings arrive. The
-        // tryVerify calls below are load-bearing, and there are two separate
-        // reasons a naive version of this test passes for the wrong reason --
-        // both measured, and they apply at different moments:
-        //
-        //   1. A Row lays its children out on the next polish, but only when
-        //      it is asked to relayout -- so this depends on the operation,
-        //      which is why two people measuring it disagreed. Measured both:
-        //        creating the object with `words` in the initial property map
-        //          -> laid out during completion, contentWidth 5854,
-        //             marqueeApplies already true on the creating turn;
-        //        assigning `words` to an object that already exists (what this
-        //          test does) -> contentWidth 0, marqueeApplies false until a
-        //          polish runs, so the assertion at the end would hold without
-        //          `!wordMode` doing any of the work.
-        //   2. tryVerify evaluates its predicate synchronously first and
-        //      returns without pumping the event loop if it is already true.
-        //      So `tryVerify(() => line.marqueeApplies)` is useless as a
-        //      settling device on the creating turn: the 0-interval
-        //      restartPulse never fires and `restarting` stays true, which
-        //      makes marqueeWanted false for a second, unrelated reason.
-        //      Waiting on marqueeWanted above works precisely because it is
-        //      false at first and therefore does pump.
+        // tryVerify calls here are load-bearing, for two reasons:
+        //   1. Assigning `words` to an object that already exists leaves
+        //      marqueeApplies false until a polish lays the Row out, so without
+        //      waiting for that the assertion at the end would hold without
+        //      `!wordMode` doing any of the work.
+        //   2. tryVerify returns without pumping the event loop if its predicate
+        //      is already true. Waiting on marqueeWanted above, false at first,
+        //      does pump it, so the 0-interval restartPulse fires; until then
+        //      `restarting` keeps marqueeWanted false for an unrelated reason.
         for (let i = 0; i < 40; ++i) { wordTimings.push({ startMs: i*100, endMs: (i+1)*100, text: "word" + i + " " }); }
         line.words = wordTimings;
         tryVerify(() => line.wordMode);
@@ -896,11 +851,9 @@ TestCase {
         compare(line.liftHeadroom, 0);
 
         line.liftEnabled = true;
-        // The item clips, so without this the lift would simply be cut off --
-        // at fontSize 40 the 1.25 line box leaves under 2px above the glyphs,
-        // and the spring's peak sits liftOvershoot above the settled lift, so
-        // the reserve is sized for the peak: ceil(40 × 0.14 × 1.1) = 7 where
-        // the settled lift alone would round to 6 (decision 73).
+        // The item clips, so without this the lift would simply be cut off.
+        // The reserve is sized for the spring's peak, which sits liftOvershoot
+        // above the settled lift (decision 73).
         compare(line.liftHeadroom, Math.ceil(40 * line.liftEm * (1 + line.liftOvershoot)));
         compare(line.liftHeadroom, 7);
         compare(line.height, plainHeight + line.liftHeadroom);
@@ -921,37 +874,23 @@ TestCase {
         return found.length > 0 ? found[0] : null;
     }
 
-    // The bug this guards against: a font whose measured line height runs
-    // past fontSize × lineHeightFactor (Noto Sans CJK SC does, by a wide
-    // margin; the plain Sans Serif this suite actually renders with does
-    // too, at roughly 1.38em) has its descenders clipped off, because
-    // AlignVCenter splits the overflow evenly above and below the
-    // fixed-height text box and only the top half is blank space. Nothing
-    // before this test asserted "glyphs are never clipped" at all, which is
-    // how the bug shipped.
+    // The bug this guards against: a font whose measured line height runs past
+    // fontSize × lineHeightFactor (Noto Sans CJK SC does) has its descenders
+    // clipped off, because AlignVCenter splits the overflow evenly above and
+    // below the fixed-height text box and only the top half is blank space.
     //
     // Grounded in mainText.contentHeight -- Qt's own measurement of the
-    // rendered glyph box, read off the real Text item via textChildrenOf()
-    // -- rather than in LyricLine's internal FontMetrics, which is not
-    // exposed as a property. This is the stronger check: it verifies against
-    // what Qt actually rendered, not against the same measurement the
-    // implementation used to size glyphSpill, so a mismatch between the two
-    // would still be caught.
+    // rendered glyph box -- rather than in LyricLine's internal FontMetrics,
+    // the measurement glyphSpill is sized from, so a mismatch between the two
+    // is still caught.
     //
-    // qa-1 caught this test passing vacuously on unfixed HEAD's shape (no
-    // clipper at all, glyphSpill forced to 0) because the line above -- the
-    // suite's default lineText at width 320 -- is long enough that "fit"
-    // (the default overflowMode) shrinks mainText to minimumPixelSize
-    // (round(40 × 0.6) = 24) to make it fit; contentHeight shrinks right
-    // along with it, so the fixed-height box always looked roomy enough
-    // regardless of whether glyphSpill did anything. Fixed by using a short
-    // line in a box wide enough that "fit" never engages. The configured
-    // font size is checked for every factor; an additional 50% fixture
-    // proves that overflowing content is exercised even on platforms whose
-    // default font fits inside both production line heights.
+    // A short line in a box wide enough that "fit" (the default overflowMode)
+    // never engages: shrinking the text shrinks contentHeight right along with
+    // it, and the box would look roomy enough whether or not glyphSpill did
+    // anything.
     function test_glyphContentNeverClipsAtAnyLineHeight() {
-        // The deliberately tight box guarantees an overflow case even when
-        // the platform font fits naturally at 100% or 125% (e.g. Debian).
+        // The deliberately tight 0.5 guarantees an overflow case even when the
+        // platform font fits naturally at 100% or 125% (e.g. Debian).
         const factors = [0.5, 1.0, 1.25];
         for (let i = 0; i < factors.length; ++i) {
             const line = createTemporaryObject(lyricLineComponent, this,
@@ -962,17 +901,11 @@ TestCase {
             const texts = textChildrenOf(line);
             compare(texts.length, 1);
             const mainText = texts[0];
-            // "abcgy" rather than a descender-free string: self-documents
-            // what this guards (g/y have descenders), though geometrically
-            // contentHeight comes from the font/pixel size, not the specific
-            // characters, so any non-empty string at this size would do.
-            //
-            // Premise 1: the line at width 400 must not have been shrunk by
-            // "fit" -- otherwise contentHeight shrinks too and the
-            // assertions below stop testing anything (qa-1's finding).
+            // The premise above: "fit" must not have shrunk the line. Any
+            // non-empty string would do -- contentHeight comes from the font
+            // and its pixel size, not from the characters.
             compare(mainText.font.pixelSize, line.fontSize);
-            // Prove the tight fixture really exercises clipping; production
-            // line heights may legitimately need no spill on a smaller font.
+            // Prove the tight fixture really exercises clipping.
             if (factors[i] === 0.5) {
                 verify(mainText.contentHeight > mainText.height + 3);
                 verify(line.glyphSpill > 0);
@@ -992,15 +925,12 @@ TestCase {
         }
     }
 
-    // Pins the geometry contract between clipper and glyphSpill -- clipper.y
-    // and clipper.height are wired directly off root.glyphSpill, so a
-    // refactor that breaks that wiring (e.g. a stray hardcoded margin, or an
-    // off-by-one in which side gets the spill) is caught here. This does NOT
-    // by itself prove glyphSpill's formula matches real glyph ink: it
-    // compares the implementation to itself, so a wrong formula and this
-    // assertion would agree with each other and both pass.
-    // test_glyphContentNeverClipsAtAnyLineHeight is what checks the formula
-    // against Qt's own rendered measurement instead.
+    // Pins the wiring between clipper and glyphSpill: a stray hardcoded
+    // margin, or the spill applied to the wrong side, is caught here. This
+    // does NOT prove glyphSpill's formula matches real glyph ink, since it
+    // compares the implementation to itself;
+    // test_glyphContentNeverClipsAtAnyLineHeight checks that against Qt's own
+    // rendered measurement.
     function test_clipperGeometryTracksGlyphSpill() {
         const line = createTemporaryObject(lyricLineComponent, this,
             { fontSize: 40, lineHeightFactor: 0.5 });
@@ -1012,15 +942,13 @@ TestCase {
         compare(clipper.y, -line.glyphSpill);
         compare(clipper.height, line.height + 2 * line.glyphSpill);
         // A deliberately tight fixture exercises nonzero margins without
-        // assuming the platform's default font overflows a 125% line box.
-        // The content test above independently checks the rendered bounds.
+        // assuming the platform's default font overflows a production line
+        // box.
         verify(line.glyphSpill > 0);
     }
 
-    // "wrap" was called out as not needing a special case: root.height is
-    // already the natural (unclamped, or clamped to a generous 2 × lineHeight)
-    // wrapped height there, so glyphSpill's own Math.max(0, …) floor should
-    // land on 0 without any extra code -- this just confirms that.
+    // "wrap" needs no special case: root.height is already the wrapped height
+    // there, so glyphSpill's own Math.max(0, …) floor lands on 0.
     function test_wrapOverflowNeedsNoGlyphSpill() {
         const line = createTemporaryObject(lyricLineComponent, this,
             { overflowMode: "wrap", fontSize: 40 });
@@ -1028,11 +956,10 @@ TestCase {
         compare(line.glyphSpill, 0);
     }
 
-    // Regression guard for the two invariants the fix must not disturb: the
-    // widget's own outer height (which LyricBlock/LyricsView lay out around)
-    // stays exactly lineHeight, and the clipper's horizontal extent stays
-    // pinned to [0, root.width] -- the same rectangle root itself used to
-    // clip at -- so marquee/fit/elide keep their pixel-for-pixel cutoff.
+    // Two invariants glyphSpill must not disturb: the widget's own outer
+    // height (which LyricBlock/LyricsView lay out around) stays exactly
+    // lineHeight, and the clipper's horizontal extent stays pinned to [0,
+    // root.width], so marquee/fit/elide keep their pixel-for-pixel cutoff.
     function test_clipperLeavesImplicitHeightAndHorizontalClipUnchanged() {
         const line = createTemporaryObject(lyricLineComponent, this, { fontSize: 40 });
         verify(line !== null);
@@ -1144,8 +1071,7 @@ TestCase {
         const source = createTemporaryObject(fakeSourceComponent, this);
         const view = createTemporaryObject(lyricsViewComponent, this,
             { source: source, textColor: "#ff3366" });
-        // Unset, it takes the text colour at the alpha the secondary lyrics
-        // have always had, 0xad.
+        // Unset, it takes the text colour at alpha 0xad.
         fuzzyCompare(view.effectiveSecondaryLyricColor.r, 1, 0.01);
         fuzzyCompare(view.effectiveSecondaryLyricColor.a, 0.68, 0.01);
         compare(view.effectiveSecondaryLyricColor.toString(), "#adff3366");
@@ -1158,7 +1084,7 @@ TestCase {
     // The setting exists to restore DESIGN.md decision 38's wakeup profile, so
     // "off" has to mean the model is empty and the clock is stopped -- not
     // merely that nothing is visible. Anything less and the widget still wakes
-    // 60 times a second for a song it is rendering as one whole line.
+    // every frame for a song it is rendering as one whole line.
     function test_wordByWordOffEmptiesTheModelAndStopsTheClock() {
         const source = createTemporaryObject(fakeSourceComponent, this,
             { currentWords: twoWords });
@@ -1184,13 +1110,10 @@ TestCase {
         compare(view.wordClockRunning, true);
     }
 
-    // DESIGN.md's synthetic word-by-word decision: when the source has no
-    // real words for the current line and the synthetic switch is on,
-    // effectiveWords falls back to currentSyntheticWords and the fake words
-    // reach all the way down to real LyricLine.qml glyphs (objectName
-    // "lyricWord" -- the same delegate real word-by-word data renders
-    // through, since synthesis is required to reuse the render path
-    // untouched).
+    // DESIGN.md's synthetic word-by-word decision: when the source has no real
+    // words for the current line and the synthetic switch is on, the synthetic
+    // words have to reach the same LyricLine.qml glyphs (objectName
+    // "lyricWord") that real word-by-word data renders through.
     function test_syntheticWordsReachTheRendererWhenRealWordsAreAbsent() {
         const source = createTemporaryObject(fakeSourceComponent, this,
             { currentWords: [], currentSyntheticWords: twoWords });
@@ -1202,12 +1125,11 @@ TestCase {
         tryVerify(() => findAll(view, o => o.objectName === "lyricWord").length === 2);
     }
 
-    // The synthetic switch never overrides real word data: LyricSource
-    // itself already guarantees currentSyntheticWords is empty whenever the
-    // document has real words anywhere, but effectiveWords' own
-    // `currentWords.length === 0` check is what actually protects a
-    // misbehaving or test-doubled source from ever letting synthetic words
-    // hide real ones.
+    // The synthetic switch never overrides real word data: LyricSource itself
+    // already guarantees currentSyntheticWords is empty whenever the document
+    // has real words anywhere, but effectiveWords' own `currentWords.length
+    // === 0` check is what protects against a source that breaks that
+    // guarantee.
     function test_realWordsAreNeverReplacedBySyntheticOnes() {
         const threeWords = [
             { startMs: 0, endMs: 500, text: "aa" },
@@ -1224,8 +1146,7 @@ TestCase {
     }
 
     // The switch itself gates whether currentSyntheticWords is ever read at
-    // all -- off means effectiveWords stays empty even on a wordless line,
-    // exactly like before this feature existed.
+    // all -- off means effectiveWords stays empty even on a wordless line.
     function test_syntheticWordByWordOffLeavesEffectiveWordsEmpty() {
         const source = createTemporaryObject(fakeSourceComponent, this,
             { currentWords: [], currentSyntheticWords: twoWords });
@@ -1250,9 +1171,6 @@ TestCase {
         compare(view.wordClockRunning, true);
 
         source.playbackStatus = "Paused";
-        // Mutation check: deleting the playbackStatus conjunct from
-        // wordClockRunning leaves this comparing true against true, and only
-        // this test goes red.
         compare(view.wordClockRunning, false);
 
         source.playbackStatus = "Playing";
@@ -1273,9 +1191,6 @@ TestCase {
         compare(view.wordClockRunning, true);
 
         view.shouldBeVisible = false;
-        // Mutation check: deleting the (panelMode || shouldBeVisible)
-        // conjunct from wordClockRunning leaves this comparing true against
-        // true, and only this test goes red.
         compare(view.wordClockRunning, false);
 
         view.shouldBeVisible = true;
@@ -1291,18 +1206,13 @@ TestCase {
     function test_aLineTooLongToFitFallsBackToTheWholeLine() {
         const words = [];
         let text = "";
-        // Sixty, where twenty-two is already over the threshold on a machine
-        // with a CJK font installed: the fallback is decided on
-        // `metrics.width * minimumPixelSize / fontSize <= width` (LyricLine's
-        // wordMode), so at width 300 and fontSize 34 the line has to measure
-        // wider than 510px. A container with no CJK font -- which is what the
-        // Debian CI job is, it carries DejaVu and nothing else -- draws every
-        // one of these as a narrow .notdef box instead of a full-width glyph,
-        // and twenty-two of those measure ~440px, short of the threshold, so
-        // the line still fit and this test failed there and nowhere else. The
-        // count is deliberately generous rather than tuned: what is being
-        // asserted is "no pixel size can make this fit", which must not turn
-        // on which fonts the machine running the suite happens to have.
+        // Deliberately generous rather than tuned: what is being asserted is
+        // "no pixel size can make this fit", which must not turn on which
+        // fonts the machine running the suite happens to have. A container
+        // with no CJK font -- the Debian CI job carries DejaVu and nothing
+        // else -- draws every one of these as a narrow .notdef box instead of
+        // a full-width glyph, so a count just over wordMode's threshold with a
+        // CJK font still fits there.
         for (let i = 0; i < 60; ++i) {
             words.push({ startMs: i * 200, endMs: (i + 1) * 200, text: "字" });
             text += "字";
@@ -1373,9 +1283,8 @@ TestCase {
         line.positionMs = 1200;
         compare(loaders.filter(l => l.active).length, 2);
         // Back to one at endMs + liftReleaseMs: the halo's window closes
-        // there, before the glyph has settled, because the release crossed
-        // zero at ~210 ms and the clipped glow never exceeds ~1% afterwards.
-        // The glyph itself is still in flight at that point.
+        // there, before the glyph has settled, because the release has already
+        // crossed zero and the clipped glow stays imperceptible afterwards.
         line.positionMs = 1000 + line.liftReleaseMs;
         compare(loaders.filter(l => l.active).length, 1);
         verify(line.liftEnvelope(1000 + line.liftReleaseMs, 0, 1000) !== 0);
@@ -1385,9 +1294,9 @@ TestCase {
         line.positionMs = 2000 + line.liftReleaseMs;
         compare(loaders.filter(l => l.active).length, 0);
 
-        // A zero-length token never moves, so it never gets a halo either:
-        // 1.4% of real words are zero-length (trailing punctuation), and each
-        // would otherwise hold an invisible MultiEffect for the whole window.
+        // A zero-length token (trailing punctuation) never moves, so it never
+        // gets a halo either: each would otherwise hold an invisible
+        // MultiEffect for the whole window.
         line.words = [{ startMs: 0, endMs: 0, text: "…" }, { startMs: 0, endMs: 1000, text: "abc" }];
         line.positionMs = 100;
         const rebuilt = findAll(line, o => o.active !== undefined && o.sourceComponent !== undefined);
@@ -1405,22 +1314,18 @@ TestCase {
 
         line.brightnessEnabled = true;
         // Qt.lighter() would be inert here -- these colours already sit at HSV
-        // value 1.0 -- so the brightening has to move the alpha too. The
-        // target is computed, not eyeballed: at positionMs 500 the spring has
-        // settled (within 2% of 1 after about 255 ms at ζ 0.59), the envelope
-        // is clipped to 1, strength 0.6, so 0.690196 + (1 - 0.690196) × 0.6.
-        // An earlier "> 0.69" here was worthless -- 0xb0/255 = 0.690196 is
-        // already greater than it, so the assertion held with the entire
-        // brightening mechanism deleted.
+        // value 1.0 -- so the brightening has to move the alpha too. By
+        // positionMs 500 the spring has settled, so the target is
+        // activeColor's alpha moved brightnessStrength of the way to 1. Not a
+        // bare "> 0.69", because the unbrightened alpha already exceeds that.
         fuzzyCompare(texts[0].color.a, 0.876, 0.01);
-        // At the peak the envelope is 1.1 and the brightening clips it to 1.
-        // Unclipped it would read 0.690196 + 0.309804 × 0.66 = 0.8947, which
-        // the tolerance here rejects; the 500 ms probe above cannot tell the
-        // two apart because the envelope has settled to 1 there.
+        // At the peak the envelope overshoots 1 and the brightening clips it,
+        // which the tighter tolerance here checks; the 500 ms probe above
+        // cannot tell clipped from unclipped because the envelope has settled
+        // to 1 there.
         line.positionMs = line.liftArriveMs;
         fuzzyCompare(texts[0].color.a, 0.876, 0.005);
-        // Held, not a hump: still fully bright just before the word ends. The
-        // sin(p·π) envelope this replaced was back at the base colour here.
+        // Held, not a hump: still fully bright just before the word ends.
         line.positionMs = 999;
         fuzzyCompare(texts[0].color.a, 0.876, 0.01);
         // The release dips under the baseline at endMs + liftReleaseMs; the
@@ -1433,11 +1338,10 @@ TestCase {
         compare(texts[0].color.toString(), "#a0ffffff");
     }
 
-    // The bounds below are derived from the three constants, not eyeballed:
-    // 10% overshoot gives ζ ≈ 0.59, the first peak lands at liftArriveMs by
-    // construction, the system is within 2% of rest after -ln(0.02)/(ζω) ≈
-    // 255 ms, and the release reaches its lowest point -- liftOvershoot of the
-    // released height under the baseline -- liftReleaseMs after endMs.
+    // The bounds below follow from the spring's constants: the first peak
+    // lands at liftArriveMs by construction, and the release reaches its
+    // lowest point -- liftOvershoot of the released height under the baseline
+    // -- liftReleaseMs after endMs.
     function test_liftEnvelopeIsATimeBasedSpringNotAProgressCurve() {
         const line = createTemporaryObject(wordLineComponent, this, { words: twoWords });
         // Decision 73's constants, pinned directly: every other assertion in
@@ -1453,8 +1357,8 @@ TestCase {
         // Settled and held for as long as the word is sung.
         fuzzyCompare(line.liftEnvelope(500, 0, 1000), 1, 0.02);
         fuzzyCompare(line.liftEnvelope(999, 0, 1000), 1, 0.02);
-        // Time-based: the same instant reads the same on a five-second word.
-        // A progress-based curve would put 150 ms of a 5 s word at 3%.
+        // Time-based, not progress-based: the same instant reads the same on a
+        // five-second word.
         compare(line.liftEnvelope(150, 0, 5000), line.liftEnvelope(150, 0, 1000));
         // Release: lowest point liftReleaseMs after endMs, exactly 0 once
         // settled -- not merely small, because a sub-pixel y that keeps
@@ -1463,21 +1367,17 @@ TestCase {
         verify(Math.abs(line.liftEnvelope(1000 + line.liftSettleMs - 1, 0, 1000)) < 0.012);
         compare(line.liftEnvelope(1000 + line.liftSettleMs, 0, 1000), 0);
         // A word shorter than the arrive time is released part-way up, from
-        // wherever it got to, and dips by its own share of the overshoot.
-        // 50 ms into the rise the closed form gives
-        // 1 − e^(−ζω·0.05)·(cos(ω_d·0.05) + (ζ/√(1−ζ²))·sin(ω_d·0.05)) with
-        // ζ 0.5912, ω 25.97 rad/s, ω_d 20.95 rad/s, i.e. 0.4734. This is the
-        // one probe on the curve's mid-rise shape: at the peak, on the plateau
-        // and at the release's lowest point the sine term is zero or the
-        // exponential negligible, so a wrong ζ/√(1−ζ²) coefficient shows up
-        // only here (with the coefficient dropped it reads 0.530).
+        // wherever it got to, and dips by its own share of the overshoot. The
+        // expected value is the closed form 1 − e^(−ζωt)·(cos(ω_d·t) +
+        // (ζ/√(1−ζ²))·sin(ω_d·t)) at t = 50 ms. This is the one probe on the
+        // curve's mid-rise shape: at the peak, on the plateau and at the
+        // release's lowest point the sine term is zero or the exponential
+        // negligible, so a wrong ζ/√(1−ζ²) coefficient shows up only here.
         const short50 = line.liftEnvelope(50, 0, 50);
         fuzzyCompare(short50, 0.4734, 0.01);
         fuzzyCompare(line.liftEnvelope(50 + line.liftReleaseMs, 0, 50), -short50 * line.liftOvershoot, 0.005);
 
-        // And the glyph follows it: at fontSize 40, liftEm 0.14 the peak is
-        // 40 × 0.14 × 1.1 = 6.16 px up, the release's lowest point 0.56 px
-        // down, and rest is exactly 0.
+        // And the glyph follows it, coming to rest at exactly 0.
         line.liftEnabled = true;
         line.positionMs = line.liftArriveMs;
         const texts = wordTextsOf(line);
@@ -1490,14 +1390,13 @@ TestCase {
 
     function test_wholeLineStrokeIsUnchangedAndWordStrokeUsesTextOutline() {
         const whole = createTemporaryObject(wordLineComponent, this, { strokeEnabled: true });
-        // Unchanged: eight offset copies plus the line itself.
+        // Eight offset copies plus the line itself.
         tryVerify(() => textChildrenOf(whole).length === 9);
 
         const word = createTemporaryObject(wordLineComponent, this,
             { words: twoWords, positionMs: 500, strokeEnabled: true });
-        // Per word it is Text's own outline instead. Eight copies per word was
-        // measured at 9.5 ms to rebuild on a line change against 2.7 ms for
-        // this, and the spike lands exactly on the line change.
+        // Per word it is Text's own outline instead: eight copies per word are
+        // slower to rebuild, and the spike lands exactly on the line change.
         compare(textChildrenOf(word).length, 1);
         const glyphs = wordTextsOf(word);
         compare(glyphs.length, 2);
@@ -1523,13 +1422,11 @@ TestCase {
         tryVerify(() => lyric.shownWords.length === 1 && lyric.shownWords[0].startMs === 5000);
     }
 
-    // This does NOT pin the binding loop -- reverting these bindings alone
-    // does not reproduce it (the trigger is reading liftSupported in the lift
-    // row's `visible`; see the comment there). What it does pin is the thing
-    // that made the row wrong in the first place: the panel page has no lift
-    // keys at all, so every lift control there must be off and stay off. A
-    // later edit that binds wordLift to something real on this page would be
-    // storing into a key that does not exist.
+    // The panel page has no lift keys at all, so every lift control there must
+    // be off and stay off: binding wordLift to something real on this page
+    // would store into a key that does not exist. This does NOT pin the
+    // binding loop the lift rows can raise (see the comment there); reverting
+    // these bindings alone does not reproduce it.
     function test_thePanelPageDeclaresNoLift() {
         const panelPage = createTemporaryObject(configPanelAppearanceComponent, this);
         const panel = findAll(panelPage, o => typeof o.wordActiveColorEdited === "function")[0];
@@ -1818,31 +1715,21 @@ TestCase {
         compare(mainCount, 1);
     }
 
-    // DESIGN.md decision 40 names the self-drawn plate as the highest
-    // silent-regression-risk part of that refactor: LyricsView.qml now
-    // draws "ksvg" itself instead of leaving it to the shell, and folds the
-    // plate's own margins into implicit/minimum size so the on-screen
-    // footprint stays put. Two things could regress invisibly with no test
-    // here: the plate painting somewhere it should not (or not painting
-    // where it should), and the margin arithmetic double-counting or
-    // dropping the plate's contribution.
+    // The self-drawn plate (DESIGN.md decision 40) can regress invisibly in
+    // two ways: painting somewhere it should not (or not painting where it
+    // should), and LyricsView.qml double-counting or dropping the plate's
+    // margins, which it folds into implicit/minimum size so the on-screen
+    // footprint stays put.
     function test_selfDrawnPlateOnlyOnDesktopKsvg() {
         // Deliberately does not also assert on the KSvg.FrameSvgItem's own
-        // `.visible` (which is bound in LyricsView.qml as a one-line
-        // `visible: root.selfDrawnPlate`, so selfDrawnPlate's own
-        // correctness is what actually matters): Item.visible is
-        // ancestor-combined, and this TestCase's root item reads `visible
-        // === false` even once windowShown fires -- the same reason
-        // test_trackInfoStaysUpThroughBlankLyricStates below checks height
-        // rather than visible. Confirmed directly: every dynamically
-        // created item's `.visible` reads false here regardless of its own
-        // binding, so it cannot distinguish correct from broken.
+        // `.visible`, which is bound to selfDrawnPlate: Item.visible is
+        // ancestor-combined and reads false for every item here, so it cannot
+        // distinguish correct from broken.
         //
-        // ownsPlate is the third dimension and the only one that says
-        // "true" together with ksvg+desktop. main.qml hands the plate over
-        // only for the duration of a fade: on a theme that ships blurred-*
+        // ownsPlate is the third dimension: main.qml hands the plate over only
+        // for the duration of a fade, because on a theme that ships blurred-*
         // elements the shell's version blurs the wallpaper behind the frame
-        // and ours cannot, so it goes straight back once the fade is done.
+        // and ours cannot.
         const modes = ["none", "ksvg", "solid"];
         for (let m = 0; m < modes.length; ++m) {
             for (let p = 0; p < 2; ++p) {
@@ -1883,13 +1770,12 @@ TestCase {
                 const plate = view.children[view.children.length - 1];
                 const trackInfo = view.children[2].children[0];
 
-                // Reads the plate's own actual margins rather than
-                // hardcoding pixel values (theme-dependent) -- what is under
-                // test is whether the `selfDrawnPlate ? ... : 0` gating
-                // applies them at all, not their magnitude. A regression
-                // that folds them in unconditionally would still show up as
-                // a mismatch on the "none"/"solid" and panel rows below,
-                // where the gate must contribute zero.
+                // Reads the plate's own margins rather than hardcoding
+                // theme-dependent pixel values: what is under test is whether
+                // the `selfDrawnPlate ? ... : 0` gating applies them at all,
+                // not their magnitude. Folding them in unconditionally shows
+                // up on the "none"/"solid" and panel rows, where the gate must
+                // contribute zero.
                 const marginW = view.selfDrawnPlate ? plate.margins.horizontal : 0;
                 const marginH = view.selfDrawnPlate ? plate.margins.vertical : 0;
                 const baseWidth = panelMode ? Kirigami.Units.gridUnit * 14 : Kirigami.Units.gridUnit * 28;
@@ -1945,28 +1831,16 @@ TestCase {
         // The bug this locks down: a QQC2.Label with wrapMode WordWrap still
         // reports its *unwrapped* single-line width as implicitWidth, and
         // Layout.fillWidth does not cap that -- it only lets the item grow.
-        // FormLayout then sizes itself to the widest child's preferred
-        // width, so lengthening a description sentence silently widened the
-        // whole config page: measured 761 -> 914 here, and 761 -> 938 on the
-        // shipped page, when two sentences wanting 790 and 806px landed over
-        // the 653px the controls themselves need. Nothing in this suite
-        // looked at layout geometry, so a full ctest run, qmllint and two
-        // review passes all went green on it -- it was found by opening the
-        // dialog.
+        // FormLayout then sizes itself to the widest child's preferred width,
+        // so lengthening a description sentence silently widens the whole
+        // config page.
         //
-        // WHAT THIS DOES NOT DO, and why. The obvious test -- lengthen a
-        // description at runtime and assert the page does not move -- passes
-        // just as well with the bug fully present, measured: uncapped, the
-        // form sits at 846 for text repeated 1x, 40x and 720x alike. The
-        // page width is fixed at load time by the *declared* text; assigning
-        // `text` afterwards never moves it. A pixel budget is out too: every
-        // absolute width here scales with the platform font, which is what
-        // the line-height fixtures in this file had to be rewritten for.
-        // So this asserts the mechanism, with both clauses measured to
-        // discriminate: uncapped reads Infinity and takes the full content
-        // width (702 of 702), capped reads 468 and takes 468 of 702.
-        // Layout.preferredWidth: 0 does not substitute for the cap
-        // (measured: the form stays at 846).
+        // This asserts the mechanism, the cap. Not "lengthen a description at
+        // runtime and assert the page does not move", because the page width
+        // is fixed at load time by the *declared* text, so that passes with
+        // the bug fully present. Not a pixel budget, because every absolute
+        // width here scales with the platform font. Layout.preferredWidth: 0
+        // does not substitute for the cap.
         const win = createTemporaryObject(windowedAppearanceSectionComponent, this);
         verify(win !== null);
         const section = win.section;
@@ -1974,20 +1848,18 @@ TestCase {
         wait(150);
 
         const descriptions = findAll(section, o => o.objectName === "formDescription");
-        // Four today. Asserted as non-empty rather than exactly four so
-        // adding a fifth description does not fail this; only every label
-        // losing its objectName does. One label losing it just drops out of
-        // this check: test_glowAndParticleDescriptionsShowWithTheirRows
-        // fails for the glow and particle descriptions, nothing does for
-        // the other two.
+        // Asserted as non-empty rather than as an exact count so adding a
+        // description does not fail this; only every label losing its
+        // objectName does. One label losing it just drops out of this check:
+        // test_glowAndParticleDescriptionsShowWithTheirRows fails for the glow
+        // and particle descriptions, nothing does for the others.
         verify(descriptions.length > 0);
         verify(section.width > 0);
 
         for (let i = 0; i < descriptions.length; ++i) {
             const description = descriptions[i];
-            // Uncapped, this reads Infinity; the first formDescription
-            // comment in AppearanceSection.qml has the measurements behind
-            // the 26.
+            // Uncapped, this reads Infinity; the first formDescription comment
+            // in AppearanceSection.qml says why 26.
             verify(description.Layout.maximumWidth <= Kirigami.Units.gridUnit * 26);
             // And the cap has to be tight enough to matter: a description
             // allowed the whole content width is back to being what the
@@ -1997,23 +1869,19 @@ TestCase {
     }
 
     // Every description -- AppearanceSection's and the theme mode row's in
-    // ThemeTabs.qml -- is secondary copy under its row, styled as the
-    // "Record debug details" description on the Lyrics Service page is, and
-    // wraps: without WordWrap the English glow sentence stays one 604 px
-    // line, past its 468 px box and the right edge of the form (measured
-    // in this test's window, which is just wide enough to still hold it).
+    // ThemeTabs.qml -- is secondary copy under its row, styled as the "Record
+    // debug details" description on the Lyrics Service page is, and wraps:
+    // without WordWrap a long sentence stays one line, past its box and the
+    // right edge of the form.
     //
     // The font is compared with a Label given Kirigami.Theme.smallFont, not
     // with smallFont's own fields: this binary gets Kirigami's basic theme,
-    // and what a Label makes of its smallFont depends on the Kirigami
-    // version. Measured on Arch (Kirigami 6.30): smallFont reads Noto Sans
-    // 12 pt, a Label given it renders Noto Sans 9 pt -- only the family
-    // carries over -- and one without it Sans Serif 9 pt. In the Debian 13
-    // container (Kirigami 6.13): smallFont reads Sans Serif 7 pt, a Label
-    // takes it whole, and one without it renders 9 pt. A lost font shows in
-    // the family on one and in the size on the other, so all three compares
-    // are needed. Each reference sits where its descriptions inherit their
-    // font from: the window for the section, the page for the mode row.
+    // and what a Label makes of its smallFont depends on the Kirigami version.
+    // With Arch's Kirigami 6.30 only the family carries over; with the Debian
+    // 13 container's 6.13 a Label takes it whole. A lost font shows in the
+    // family on one and in the size on the other, so all three compares are
+    // needed. Each reference sits where its descriptions inherit their font
+    // from: the window for the section, the page for the mode row.
     function test_descriptionsAreStyledAsSecondaryCopy() {
         const win = createTemporaryObject(windowedAppearanceSectionComponent, this);
         verify(win !== null);
@@ -3179,9 +3047,9 @@ TestCase {
     // AppearanceSection's (see test_aDescriptionCannotWidenTheConfigPage for
     // why the cap is the mechanism to check), and has a positive preferred
     // width, which is what FormLayout then sizes the column from instead of
-    // the text. Only the mechanism can be checked here: with today's wording
-    // the preferred width changes no width in this suite (ThemeTabs.qml has
-    // the history).
+    // the text. Only the mechanism can be checked here: with the current
+    // wording the preferred width changes no width in this suite
+    // (ThemeTabs.qml says what it guards against).
     function test_theModeDescriptionCannotWidenThePage() {
         for (const form of ["desktop", "panel"]) {
             const page = createWindowedPage(form, modeProperties(form, "auto"));

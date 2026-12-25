@@ -13,9 +13,8 @@ import "../package/contents/ui/ThemePolicy.js" as ThemePolicy
 // fonts installed on the machine running the suite; only the page tests at
 // the end use the real FontCatalog, because the pages hard-wire it.
 //
-// Every top-level declaration is a Component, for the reason
-// tst_appearance.qml's header gives: an object instantiated while this file
-// loads would be outside the "Binding loop" check in CMakeLists.txt.
+// Every top-level declaration is a Component, for the load-time reason
+// tst_appearance.qml's header gives.
 TestCase {
     name: "FontPicker"
     when: windowShown
@@ -314,10 +313,8 @@ TestCase {
 
     // Waits until `item` stops moving. FormLayout lays its rows out from
     // zero-interval timers rather than synchronously, so a click right after
-    // the window is shown can land where a row was before that. Measured in
-    // the Debian 13 CI container (Qt 6.8.2): in the suite's first test the
-    // lyric picker was still at its 120 px implicit width and y 0 when
-    // clicked, where it settles 252 px wide at y 62, and the click missed.
+    // the window is shown can land where a row was before that and miss it, as
+    // it does in the Debian 13 CI container (Qt 6.8.2).
     function settle(item) {
         let last = "";
         tryVerify(() => {
@@ -1046,11 +1043,11 @@ TestCase {
     }
 
     function test_theFontControlsCannotWidenThePage() {
-        // The page sizes itself to its widest row (AppearanceSection's
-        // formDescription comment has the measurements). Neither picker
-        // nor weight row may be the one that sets it, whatever the names.
-        // The secondary lyrics' rows are shown, and in the long-named
-        // harness their family is the long one as well.
+        // The page sizes itself to its widest row (see AppearanceSection's
+        // formDescription comment). Neither picker nor weight row may be the
+        // one that sets it, whatever the names. The secondary lyrics' rows are
+        // shown, and in the long-named harness their family is the long one as
+        // well.
         const shortName = makeHarness({ fontFamily: "Alpha Sans", secondaryLyricSource: "translation",
                                         secondaryLyricFontEnabled: true, secondaryLyricFontFamily: "Alpha Sans" });
         wait(100);
@@ -1084,12 +1081,11 @@ TestCase {
         verify(closed.width <= lyric.availableWidth);
     }
 
-    // The pages are created the way the config dialog creates them: every
-    // cfg_ value an initial property. This is the arrangement in which a
-    // derived family computed inside the sections loops (see
-    // AppearanceSection's lyricEffectiveFamily), which the page tests in
-    // tst_appearance.qml, creating the pages with no properties, never
-    // exercised. A loop here fails ctest through FAIL_REGULAR_EXPRESSION,
+    // The pages are created the way the config dialog creates them: every cfg_
+    // value an initial property. This is the arrangement in which a derived
+    // family computed inside the sections loops (see AppearanceSection's
+    // lyricEffectiveFamily); a page created with no properties does not
+    // exercise it. A loop here fails ctest through FAIL_REGULAR_EXPRESSION,
     // not through an assertion.
     function test_pagesCreatedWithStoredFontKeys_data() {
         const listed = FontCatalog.families();
