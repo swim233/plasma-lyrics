@@ -66,8 +66,7 @@ QString renderMirroredLine(StderrSink sink, QtMsgType type, const QString &categ
 {
     switch (sink) {
     case StderrSink::Journald: {
-        // No timestamp, no level word: journald already stores both per
-        // entry (`journalctl -o short-precise` shows the microseconds).
+        // No timestamp, no level word: journald already stores both per entry.
         const QString body = honorEnvPattern
             ? patternedBody
             : QStringLiteral("%1 %2").arg(category, message);
@@ -94,10 +93,8 @@ QString renderMirroredLine(StderrSink sink, QtMsgType type, const QString &categ
     case StderrSink::Plain:
         return honorEnvPattern ? patternedBody : plainLine(timestamp, type, category, message);
     }
-    // All three enumerators return above; an out-of-range StderrSink value
-    // here is undefined behavior. Q_UNREACHABLE() rather than a fallback
-    // line: a fabricated plain line could pass for correct output instead
-    // of surfacing the bug.
+    // Q_UNREACHABLE() rather than a fallback line: a fabricated plain line
+    // could pass for correct output instead of surfacing the bug.
     Q_UNREACHABLE();
 }
 

@@ -243,7 +243,6 @@ void MprisPlayer::pollPosition()
     const bool playbackRound = MprisPolicy::isPlaybackRound(
         m_lastSamplePositionUs, m_lastSampleMonotonicNs, position, now,
         m_state.lengthUs, m_state.rate, m_state.playbackStatus);
-    // Only a flagged discontinuity is logged here; the poll itself stays silent.
     if (jump) {
         const qint64 expectedUs = MprisPolicy::expectedPositionUs(
             m_lastSamplePositionUs, m_lastSampleMonotonicNs, now, m_state.rate);

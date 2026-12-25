@@ -39,11 +39,9 @@ private:
     void onPlayerChanged(const QString &service, bool metadataChanged, bool anchorChanged, bool becamePlaying);
     // Logs "filtered ..." for a service only when its fingerprint differs
     // from the last one logged for that service while it has stayed
-    // non-music; a run of unchanged fingerprints logs once. selectActive()
-    // clears the remembered fingerprint as soon as the service is judged
-    // music again, so a fingerprint that is filtered, becomes music, and is
-    // later filtered again (even with the same fingerprint) logs once more.
-    // Forgotten entirely when the service vanishes.
+    // non-music. selectActive() clears the remembered fingerprint as soon as
+    // the service is judged music again, so the same fingerprint filtered
+    // later logs once more.
     void logFilteredOnce(const MprisState &state, const QString &reason);
 
     PolicyConfig m_config;

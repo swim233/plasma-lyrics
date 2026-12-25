@@ -30,15 +30,12 @@ public:
         // Resolver can reject searching/error/empty snapshots and still emit
         // a terminal failure for them.
         std::optional<ResolvedLyric> existing;
-        // What caused this request; see the trigger vocabulary in
-        // DESIGN.md's diagnostics decision. Logged verbatim on the "resolve:"
-        // head line.
+        // What caused this request, logged verbatim.
         QString trigger;
     };
 
     Resolver(LyricStore &store, QList<Provider *> providers, bool filterCredits = true,
              QObject *parent = nullptr, QString overrideDirectory = {});
-    // Convenience overload for callers that do not need force/existing.
     void resolve(const MprisState &state, QString trigger);
     void resolve(const MprisState &state, ResolveOptions options);
     void cancel();
@@ -68,10 +65,9 @@ private:
     void continueWithProvider(const std::shared_ptr<Request> &request);
     void finish(const std::shared_ptr<Request> &request, ResolvedLyric lyric);
 
-    // Builds the one-per-request "#gen state=..." trailer line without
-    // emitting it -- used both by finishTerminal() and by the log-only
-    // retained-on-exhaustion path that must not re-publish already-published
-    // content (see the "retained" contract in resolve()/continueWithProvider()).
+    // Builds the one-per-request "#gen state=..." trailer line without emitting
+    // it, because the retained-on-exhaustion path must log it without
+    // re-publishing already-published content.
     QString terminalLine(const std::shared_ptr<Request> &request, const QString &state,
                          const std::optional<TrackRef> &ref, int lines,
                          const QString &from) const;

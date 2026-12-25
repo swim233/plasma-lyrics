@@ -34,10 +34,9 @@ struct Resolver::Request {
     QSet<QString> attemptedProviderVersions;
     QString trigger;
     QElapsedTimer timer;
-    // Provider ids whose search() this request actually invoked, in order.
-    // Populated only at the searchPrepared() call site -- a provider skipped
-    // via the fresh-miss cooldown or an already-mapped cache hit never runs
-    // its search and so never appears here.
+    // Provider ids whose search() this request actually invoked, in order. A
+    // provider skipped via the fresh-miss cooldown or an already-mapped
+    // cache hit does not appear here.
     QStringList tried;
     // Set whenever this request starts showing already-known content while
     // it (re)tries a provider in the background (see logRetainedStart()).
@@ -226,11 +225,10 @@ QString Resolver::terminalLine(const std::shared_ptr<Request> &request, const QS
         }
         line += QStringLiteral(" lines=%1").arg(lines);
     }
-    // The provider that actually produced a successful source is excluded
-    // from tried -- it was searched too, but "tried" here means "searched
-    // and did not end up as the source". Every other outcome (cache/
-    // override/legacy/retained/failure) shows the full invoked list as-is:
-    // none of those providers contributed the result.
+    // "tried" here means "searched and did not end up as the source", so the
+    // provider that actually produced a successful source is excluded. Every
+    // other outcome (cache/override/legacy/retained/failure) shows the full
+    // invoked list.
     QStringList tried = request->tried;
     if (from == QStringLiteral("provider") && ref) {
         tried.removeAll(ref->provider);

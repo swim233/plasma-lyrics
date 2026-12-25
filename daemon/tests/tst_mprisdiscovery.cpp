@@ -15,10 +15,9 @@ namespace {
 constexpr auto fakeService = "org.mpris.MediaPlayer2.tstfake";
 constexpr auto fakePath = "/org/mpris/MediaPlayer2";
 
-// Mirrors tst_resolver.cpp's MessageCapture: qInstallMessageHandler receives
-// the raw, unformatted message text (the pattern from qSetMessagePattern is
-// only applied by the default handler), so this captures exactly what each
-// qCInfo/qCWarning call streamed, with no category prefix or timestamp.
+// qInstallMessageHandler receives the raw, unformatted message text (the
+// pattern from qSetMessagePattern is only applied by the default handler),
+// with no category prefix or timestamp.
 QStringList *capturedMessages = nullptr;
 
 void captureMessages(QtMsgType type, const QMessageLogContext &, const QString &message)
@@ -312,8 +311,6 @@ private Q_SLOTS:
                                      && manager.activeState()->service == nameB,
                                  5000);
 
-        // nameB (the active player) now vanishes; the original fakeService
-        // player is the only one left and must take over.
         QDBusConnection::sessionBus().unregisterService(nameB);
         QTRY_VERIFY_WITH_TIMEOUT(manager.activeState().has_value()
                                      && manager.activeState()->service == QString::fromLatin1(fakeService),
@@ -351,8 +348,8 @@ private Q_SLOTS:
         QVERIFY(player.announceRate(1.5));
         // Poll instead of a fixed sleep, so CI load can't turn this into a
         // flake; it also proves the second selectActive() pass actually
-        // observed the new rate (i.e. apply() -> onPlayerChanged() really
-        // ran) rather than the assertions below passing because nothing did.
+        // observed the new rate rather than the assertions below passing
+        // because nothing ran.
         QTRY_VERIFY_WITH_TIMEOUT(manager.activeState().has_value()
                                      && manager.activeState()->rate == 1.5,
                                  2500);

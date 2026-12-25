@@ -75,10 +75,9 @@ void mirrorMessage(QtMsgType type, const QMessageLogContext &context, const QStr
     const QString category = displayCategory(context.category);
     const QString timestamp = QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd hh:mm:ss.zzz"));
 
-    // QT_MESSAGE_PATTERN is Qt's own escape hatch for the exact rendered
-    // text. When it is set, qFormatLogMessage() below renders with it, and
-    // that result replaces the body renderMirroredLine() would otherwise
-    // build; see logmirrorformat.h for what is still layered on top.
+    // When QT_MESSAGE_PATTERN is set, qFormatLogMessage()'s result replaces
+    // the body renderMirroredLine() would otherwise build; see
+    // logmirrorformat.h for what is still layered on top.
     const bool honorEnvPattern = !qEnvironmentVariableIsEmpty("QT_MESSAGE_PATTERN");
     const QString patternedBody = honorEnvPattern ? qFormatLogMessage(type, context, message) : QString();
 
@@ -341,12 +340,9 @@ int main(int argc, char **argv)
             // back to a direct connection for the network providers.
             proxyBlocksNetworkProviders = true;
             proxySummary = QStringLiteral("invalid");
-            // redactedForLog() only ever rebuilds scheme/host/port from what
-            // QUrl recognized as the authority, so credentials cannot reach
-            // this log line wherever they ended up in the configured string.
-            // An empty result means it could not find a safe-enough
-            // authority to show at all (most commonly a missing "//"), so
-            // only the length is logged then.
+            // An empty result means there is no safe-enough authority to
+            // show at all (most commonly a missing "//"), so only the length
+            // is logged then.
             const QString redacted = ProxySpec::redactedForLog(config.proxyUrl());
             if (redacted.isEmpty()) {
                 qCWarning(lcDaemon).noquote() << QStringLiteral(
@@ -375,8 +371,6 @@ int main(int argc, char **argv)
     QList<Provider *> providers;
     QStringList enabledProviderOrder = config.enabledProviderOrder();
     if (proxyBlocksNetworkProviders) {
-        // Equivalent to the user having left netease/amll/qq unchecked in
-        // providers/enabled: the local provider is never affected.
         enabledProviderOrder.removeAll(QStringLiteral("netease"));
         enabledProviderOrder.removeAll(QStringLiteral("amll"));
         enabledProviderOrder.removeAll(QStringLiteral("qq"));
@@ -524,16 +518,11 @@ int main(int argc, char **argv)
     }
     Resolver resolver(store, providers, config.filterCredits());
     SnapshotWriter snapshots;
-    // One-time, idempotent: cleans up a leftover `@Invalid()` literal on
-    // players/blacklist, filter/musicUrlPrefixes and filter/platforms. The
-    // per-key targets are at Config::migrateLegacySettings(), the grounds
-    // in DESIGN.md decision 67.
-    //
     // Placed here, directly above config.policy()'s only call in this
-    // binary, for two independent reasons: (1) it can write the settings
-    // file, which --explain, a read-only diagnostic that has already
-    // returned above, must never do; (2) only the winner of the
-    // single-instance QLockFile gets here, so two daemons cannot race on
+    // binary, for two independent reasons (DESIGN.md decision 67): (1) it
+    // can write the settings file, which --explain, a read-only diagnostic
+    // that has already returned above, must never do; (2) only the winner of
+    // the single-instance QLockFile gets here, so two daemons cannot race on
     // it. BackendConfig::load() (frontend/qmlmodule/backendconfig.cpp) runs
     // the same migration under no lock, so a race with or between settings
     // dialogs is still possible: untested, but the migration is idempotent.

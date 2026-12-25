@@ -11,8 +11,7 @@ namespace PlasmaLyrics {
 
 const QStringList &Config::builtInProviderOrder()
 {
-    // qq goes last: it is a full source, but the existing three keep their
-    // established precedence unless the user reorders them.
+    // qq goes last, so the existing three keep their established precedence.
     static const QStringList order{QStringLiteral("local"), QStringLiteral("netease"),
                                    QStringLiteral("amll"), QStringLiteral("qq")};
     return order;
@@ -20,9 +19,7 @@ const QStringList &Config::builtInProviderOrder()
 
 namespace {
 
-// DESIGN.md decision 67. See core/config/stringlistsetting.h for why
-// "explicitly empty" needs a companion key rather than the primary key's
-// value.
+// DESIGN.md decision 67; see core/config/stringlistsetting.h.
 const StringListSetting &blacklistSetting()
 {
     static const StringListSetting setting{.key = QStringLiteral("players/blacklist"),
@@ -37,9 +34,6 @@ const StringListSetting &musicUrlPrefixesSetting()
     return setting;
 }
 
-// Unchecking both platform checkboxes saves an empty list, so this key
-// needs the same companion marker. Its migration target differs from
-// the two keys above; see migrateLegacySettings().
 const StringListSetting &platformsSetting()
 {
     static const StringListSetting setting{.key = QStringLiteral("filter/platforms"),
@@ -57,9 +51,7 @@ Config::Config()
 
 void Config::migrateLegacySettings()
 {
-    // Each key's target has its own ground (DESIGN.md decision 67). Not a
-    // comparison of how severe a wrong target would be, because that ranks
-    // filter/platforms the wrong way round.
+    // Each key's target has its own ground (DESIGN.md decision 67).
     //
     // players/blacklist goes back to "unset", restoring the built-in
     // default: there is direct evidence, for this key only, that the
@@ -118,8 +110,8 @@ QUrl Config::qqLyricBaseUrl() const
                                  QStringLiteral("https://c.y.qq.com")).toString());
 }
 
-// Its own key rather than borrowing providers/netease/timeoutMs: sharing
-// one would mean tuning one source silently retuned another.
+// Not providers/netease/timeoutMs, because tuning one source would silently
+// retune another.
 int Config::qqTimeoutMs() const
 {
     return m_settings.value(QStringLiteral("providers/qq/timeoutMs"), 4000).toInt();

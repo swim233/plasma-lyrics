@@ -18,9 +18,6 @@ private Q_SLOTS:
     {
         QCOMPARE(displayCategory("plasmalyrics.daemon"), QStringLiteral("daemon"));
         QCOMPARE(displayCategory("plasmalyrics.provider.netease"), QStringLiteral("provider.netease"));
-        // A category that does not start with the prefix is passed through
-        // unchanged rather than mangled -- this should never happen for our
-        // own categories, but the function must not assume it can't.
         QCOMPARE(displayCategory("not.plasmalyrics.daemon"), QStringLiteral("not.plasmalyrics.daemon"));
     }
 
@@ -33,8 +30,6 @@ private Q_SLOTS:
         QCOMPARE(typeName(QtFatalMsg), QLatin1String("fatal"));
     }
 
-    // Qt's own mapping, not an independently chosen scale; see
-    // syslogPriority() for why the two must agree.
     void mapsSyslogPriorities()
     {
         QCOMPARE(syslogPriority(QtDebugMsg), 7);
@@ -84,12 +79,9 @@ private Q_SLOTS:
 
     void rendersTtySinkWithoutEnvPattern()
     {
-        // info gets no color at all -- same bytes as Plain.
         QCOMPARE(renderMirroredLine(StderrSink::Tty, QtInfoMsg, QStringLiteral("daemon"),
                                      QStringLiteral("started"), kTimestamp, false, QString()),
                  QStringLiteral("[2026-09-11 12:00:00.000] info daemon started"));
-        // Every non-info severity wraps the plain line in its ANSI color
-        // and a trailing reset.
         QCOMPARE(renderMirroredLine(StderrSink::Tty, QtWarningMsg, QStringLiteral("daemon"),
                                      QStringLiteral("proxy configuration rejected"), kTimestamp, false, QString()),
                  QStringLiteral("\x1b[33m[2026-09-11 12:00:00.000] warning daemon proxy configuration rejected\x1b[0m"));
@@ -103,9 +95,8 @@ private Q_SLOTS:
 
     void rendersTtySinkWithEnvPattern()
     {
-        // The env pattern's rendering replaces the body, but the ANSI wrap
-        // is still layered on by severity -- QT_MESSAGE_PATTERN controls
-        // the text, not whether a terminal gets colored.
+        // QT_MESSAGE_PATTERN controls the text, not whether a terminal gets
+        // colored.
         const QString patterned = QStringLiteral("ENVTEST|critical|plasmalyrics.daemon|already running");
         QCOMPARE(renderMirroredLine(StderrSink::Tty, QtCriticalMsg, QStringLiteral("daemon"),
                                      QStringLiteral("already running"), kTimestamp, true, patterned),
@@ -114,7 +105,6 @@ private Q_SLOTS:
 
     void rendersJournaldSinkWithoutEnvPattern()
     {
-        // No timestamp, no level word, just "<priority>category message".
         QCOMPARE(renderMirroredLine(StderrSink::Journald, QtInfoMsg, QStringLiteral("daemon"),
                                      QStringLiteral("started"), kTimestamp, false, QString()),
                  QStringLiteral("<6>daemon started"));
@@ -134,19 +124,17 @@ private Q_SLOTS:
 
     void rendersJournaldSinkWithEnvPattern()
     {
-        // The "<N>" prefix survives QT_MESSAGE_PATTERN -- journald cannot
-        // parse pattern text, only that leading marker -- but the body
-        // after it becomes the env pattern's own rendering verbatim.
+        // The "<N>" prefix survives QT_MESSAGE_PATTERN: journald cannot
+        // parse pattern text, only that leading marker.
         const QString patterned = QStringLiteral("ENVTEST|info|plasmalyrics.daemon|started");
         QCOMPARE(renderMirroredLine(StderrSink::Journald, QtInfoMsg, QStringLiteral("daemon"),
                                      QStringLiteral("started"), kTimestamp, true, patterned),
                  QStringLiteral("<6>") + patterned);
     }
 
-    // journald splits stdout/stderr on newlines and treats each physical
-    // line as its own entry, and Qt's locale warning is one real
-    // multi-line message. Every line must carry its own "<N>" prefix, in
-    // both the default body and the QT_MESSAGE_PATTERN-rendered body.
+    // Qt's locale warning is one real multi-line message. Every line must
+    // carry its own "<N>" prefix, in both the default body and the
+    // QT_MESSAGE_PATTERN-rendered body.
     void rendersJournaldSinkMultiLineMessage()
     {
         const QString message = QStringLiteral(

@@ -24,8 +24,7 @@ public:
     static bool isMusic(const MprisState &state, const PolicyConfig &config);
     // Same verdict as isMusic, but exposes why: empty string means it is
     // music, otherwise one of "blacklist" / "platform-disabled" /
-    // "browser-non-music" / "metadata-heuristic". Callers that only need the
-    // yes/no answer should keep using isMusic.
+    // "browser-non-music" / "metadata-heuristic".
     static QString musicRejectReason(const MprisState &state, const PolicyConfig &config);
     static bool isBlacklisted(const QString &service, const PolicyConfig &config);
     // 返回平台 id（"netease" / "apple"），无法判定时返回空字符串。

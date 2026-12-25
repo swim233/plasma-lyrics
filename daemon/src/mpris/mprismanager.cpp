@@ -134,8 +134,6 @@ void MprisManager::selectActive(bool hintedTrackChange, const QString previousAc
         if (!reason.isEmpty()) {
             logFilteredOnce(state, reason);
         } else {
-            // A service judged music again must re-log if it is later
-            // filtered once more, even with the same fingerprint as before.
             m_lastFilteredFingerprint.remove(state.service);
         }
     }

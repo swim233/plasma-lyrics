@@ -45,7 +45,6 @@ private:
     qint64 m_lastSamplePositionUs = -1;
     qint64 m_lastSampleMonotonicNs = 0;
     std::function<qint64()> m_clock;
-    // Latches "position unsupported" to a single log line per player instance.
     bool m_positionUnsupportedLogged = false;
 };
 

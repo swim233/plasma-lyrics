@@ -125,10 +125,8 @@ private Q_SLOTS:
         QCOMPARE(words.at(1).toObject().value(QStringLiteral("romanization")).toString(),
                  QStringLiteral("sei"));
         // A word without romanization carries no key at all rather than an
-        // explicit null: word arrays run to hundreds of entries and almost no
-        // source fills this in.
+        // explicit null.
         QVERIFY(!words.at(2).toObject().contains(QStringLiteral("romanization")));
-        // And the whole line survives the trip back through lineFromJson.
         const auto restored = lineFromJson(line);
         QVERIFY(restored.has_value());
         QCOMPARE(*restored, document.lines.first());

@@ -35,9 +35,6 @@ void captureMessages(QtMsgType type, const QMessageLogContext &, const QString &
     }
 }
 
-// Mirrors tst_resolver.cpp's helper of the same name; extended with the
-// message's QtMsgType so tests can assert severity (info vs. warning), not
-// just text, for the Note* methods below.
 class MessageCapture
 {
 public:

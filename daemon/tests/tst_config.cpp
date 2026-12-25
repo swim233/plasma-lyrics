@@ -160,10 +160,8 @@ private Q_SLOTS:
                  QStringList({QStringLiteral("local"), QStringLiteral("netease")}));
     }
 
-    // DESIGN.md decision 67: players/blacklist and
-    // filter/musicUrlPrefixes must distinguish "unset" (-> built-in
-    // default), "explicitly emptied" (-> empty, not the default) and
-    // "populated" (-> the stored value).
+    // DESIGN.md decision 67: players/blacklist and filter/musicUrlPrefixes
+    // must distinguish "unset", "explicitly emptied" and "populated".
 
     void blacklistUnsetUsesBuiltInDefault()
     {
@@ -181,8 +179,7 @@ private Q_SLOTS:
         }
         QVERIFY(Config().policy().serviceBlacklist.isEmpty());
         // A second, independent Config -- simulating a daemon restart --
-        // must see the same explicitly-empty state, not fall back to the
-        // built-in default.
+        // must see the same explicitly-empty state.
         QVERIFY(Config().policy().serviceBlacklist.isEmpty());
     }
 
@@ -275,10 +272,6 @@ private Q_SLOTS:
         QVERIFY(!settings.contains(QStringLiteral("filter/musicUrlPrefixes")));
     }
 
-    // filter/platforms uses the same three-state marker machinery as the
-    // two keys above (DESIGN.md decision 67); its migration target
-    // differs, covered separately below.
-
     void platformsUnsetUsesBuiltInDefault()
     {
         QCOMPARE(Config().policy().enabledPlatforms,
@@ -308,11 +301,6 @@ private Q_SLOTS:
         QCOMPARE(Config().policy().enabledPlatforms, QStringList{QStringLiteral("netease")});
     }
 
-    // Unlike the two free-text keys, filter/platforms' migration target
-    // is "explicitly empty", not "unset" -- the only way this key ever
-    // holds `@Invalid()` is a user deliberately unchecking both platform
-    // checkboxes, so migration must preserve that choice rather than
-    // silently re-enabling both platforms.
     void migrationOfLeakedPlatformsInvalidLiteralPreservesExplicitEmptyNotDefault()
     {
         writeRawSettingsFileContents(QByteArrayLiteral("[filter]\nplatforms=@Invalid()\n"));
@@ -329,11 +317,9 @@ private Q_SLOTS:
         QVERIFY(again.policy().enabledPlatforms.isEmpty());
     }
 
-    // A marker key holding anything other than a real bool literal (e.g.
-    // a hand-typo'd value) reads as explicitly empty, because
-    // QVariant::toBool() treats any string other than "false"/"0" as
-    // true. Defensible: fail toward "nothing blacklisted" rather than
-    // resurrecting a filter the user tried to clear. One case per key.
+    // A marker key holding anything other than a real bool literal (e.g. a
+    // hand-typo'd value) reads as explicitly empty, because QVariant::toBool()
+    // treats any string other than "false"/"0" as true. One case per key.
 
     void garbageBlacklistMarkerValueReadsAsExplicitlyEmpty()
     {

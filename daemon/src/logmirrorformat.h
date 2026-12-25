@@ -6,10 +6,8 @@
 namespace PlasmaLyrics {
 
 // Which of mirrorMessage's three output shapes stderr gets, decided once at
-// startup by detectStderrSink() (main.cpp -- that part does real I/O via
-// isatty()/fstat() and stays there). The log-file mirror always renders
-// with StderrSink::Plain regardless of which of these stderr is actually
-// using.
+// startup by detectStderrSink() (main.cpp). The log-file mirror always
+// renders with StderrSink::Plain regardless.
 enum class StderrSink { Tty, Journald, Plain };
 
 // The real QLoggingCategory name (e.g. "plasmalyrics.resolver") is what
@@ -34,14 +32,12 @@ QLatin1String ansiColor(QtMsgType type);
 QString plainLine(const QString &timestamp, QtMsgType type, const QString &category, const QString &message);
 
 // Renders the line mirrorMessage writes for the given sink. category is
-// already display-stripped; message is the raw Qt message text. When
-// honorEnvPattern is true (QT_MESSAGE_PATTERN is set), patternedBody --
-// the caller's qFormatLogMessage(type, context, message) result, rendered
-// against the ORIGINAL, unstripped QMessageLogContext -- replaces the
-// hand-rolled body verbatim: Qt's own %{category} means the real
-// QLoggingCategory name, so this deliberately does not re-strip it.
-// journald's "<N>" prefix is still layered on separately in that case,
-// since journald cannot parse pattern text, only that leading marker.
+// already display-stripped. When honorEnvPattern is true (QT_MESSAGE_PATTERN
+// is set), patternedBody replaces the hand-rolled body verbatim. It must be
+// rendered against the ORIGINAL, unstripped QMessageLogContext: Qt's own
+// %{category} means the real QLoggingCategory name. journald's "<N>" prefix
+// is still layered on separately in that case, since journald cannot parse
+// pattern text, only that leading marker.
 QString renderMirroredLine(StderrSink sink, QtMsgType type, const QString &category,
                            const QString &message, const QString &timestamp,
                            bool honorEnvPattern, const QString &patternedBody);

@@ -13,26 +13,20 @@ class Config
 public:
     Config();
 
-    // One-time, idempotent cleanup of a leftover `@Invalid()` literal (see
-    // core/config/stringlistsetting.h): players/blacklist and
-    // filter/musicUrlPrefixes go back to "unset", filter/platforms becomes
-    // "explicitly empty". DESIGN.md decision 67 has the separate ground
-    // for each. Call once at startup, before policy(); a second call
-    // changes nothing.
+    // Cleans up leftover `@Invalid()` literals (DESIGN.md decision 67). Call
+    // once at startup, before policy().
     void migrateLegacySettings();
 
     // The fallback provider order used when providers/order is absent or
-    // empty, and (via enabledProviderOrder()'s own fallback) when
-    // providers/enabled selects nothing from it. Exposed so tests assert
-    // against this list instead of a literal copy, which silently goes
-    // stale when a provider is added.
+    // empty, and when providers/enabled selects nothing from it. Exposed so
+    // tests assert against this list instead of a literal copy, which
+    // silently goes stale when a provider is added.
     static const QStringList &builtInProviderOrder();
 
     PolicyConfig policy() const;
     QUrl neteaseBaseUrl() const;
     int networkTimeoutMs() const;
-    // Search and lyrics live on different QQ hosts, so the two are separate
-    // settings rather than one base with two paths.
+    // Search and lyrics live on different QQ hosts.
     QUrl qqSearchBaseUrl() const;
     QUrl qqLyricBaseUrl() const;
     int qqTimeoutMs() const;
@@ -50,7 +44,7 @@ public:
     bool debugLoggingEnabled() const;
     bool filterCredits() const;
     // "none", "system" or "manual"; an unknown stored value reads back as
-    // "none" (a qCWarning is logged when that happens).
+    // "none".
     QString proxyMode() const;
     QString proxyUrl() const;
 

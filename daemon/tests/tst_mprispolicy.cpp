@@ -22,9 +22,7 @@ private Q_SLOTS:
         QStandardPaths::setTestModeEnabled(true);
     }
 
-    // Only the Config::policy() tests at the end touch QSettings; every
-    // other test in this file constructs its own PolicyConfig in memory
-    // and is unaffected by this per-test reset.
+    // Only the Config::policy() tests at the end touch QSettings.
     void init()
     {
         QSettings settings(QSettings::IniFormat, QSettings::UserScope,
@@ -248,8 +246,6 @@ private Q_SLOTS:
 
     void unknownSourceIgnoresPlatformToggles()
     {
-        // An unlisted platform must keep working regardless of which checkboxes
-        // are set.
         MprisState state;
         state.service = QStringLiteral("org.mpris.MediaPlayer2.mpv");
         state.title = QStringLiteral("Some Song");
@@ -266,10 +262,8 @@ private Q_SLOTS:
 
     void ciderWildcardDoesNotMatchUnrelatedServiceSubstring()
     {
-        // "*cider*" would also match a service like ".decider" (any player
-        // whose name merely contains the substring "cider"); the dot-anchored
-        // "*.cider*" requires "cider" to start a path segment, same as
-        // "*.sidra" right next to it.
+        // "*cider*" would also match a service like ".decider"; the
+        // dot-anchored "*.cider*" requires "cider" to start a path segment.
         MprisState state;
         state.service = QStringLiteral("org.mpris.MediaPlayer2.decider");
         state.title = QStringLiteral("Some Song");
@@ -404,9 +398,7 @@ private Q_SLOTS:
     }
 
     // DESIGN.md decision 67, end to end: Config::policy() ->
-    // MprisPolicy::isBlacklisted() for a kdeconnect-forwarded service,
-    // across all three states plus the migration that recovers from the
-    // leaked state.
+    // MprisPolicy::isBlacklisted() for a kdeconnect-forwarded service.
 
     void leakedInvalidBlacklistLiteralIsMigratedAndKdeconnectStaysBlocked()
     {
