@@ -148,22 +148,16 @@ Item {
         }
     }
 
-    // MultiEffect's blur is not a Gaussian: it mixes the source with three to
-    // five successively halved copies of it, each blurred with a small
-    // kernel, with weights set by blur × blurMax (qtdeclarative v6.11.2
+    // MultiEffect's blur is not a Gaussian: it mixes the source with
+    // successively halved copies of it, each blurred with a small kernel, with
+    // weights set by blur × blurMax (qtdeclarative v6.11.2
     // src/effects/qquickmultieffect.cpp:1610-1631, :1723-1733), so neither
     // number is a radius. This table gives, for each standard deviation, the
-    // blur × blurMax (blurMax 64, five copies) that looked most like it,
-    // measured on the next line itself: 34 px Noto Sans CJK SC, drawn at
-    // 0.75× under Xvfb with real GL, at every product from 0.25 to 64 in
-    // steps of 0.25, against the same line at 0% put through ImageMagick's
-    // -gaussian-blur 0x<0.75 σ> -- the product whose frame differed least
-    // (root-mean-square, on luminance), σ being in the block's own pixels.
-    // The same sweep at 68 px picked products up to 3.5 away (σ 2: 11
-    // against 14.5; σ 16: 57 against 60.25), so the table holds exactly at
-    // the default size only. Past σ 18 there is nothing stronger: the fifth
-    // copy is as blurred as MultiEffect gets without raising blurMultiplier,
-    // which widens every copy and so moves every other point of the table.
+    // blur × blurMax that looks most like it, picked by comparing the next
+    // line with a true Gaussian blur of the same line. It holds exactly at the
+    // default font size and this blurMax only. Past its last entry there is
+    // nothing stronger without raising blurMultiplier, which widens every copy
+    // and so moves every other point of the table.
     readonly property var blurCalibration: [
         [0, 0], [0.5, 0.25], [0.75, 1.75], [1, 4.75], [1.25, 7.25], [1.5, 9.75],
         [1.75, 11.75], [2, 14.5], [2.5, 18.5], [3, 21.75], [4, 26.25], [5, 28.25],
