@@ -18,8 +18,7 @@ namespace PlasmaLyrics {
 /// included, because the renderer ignores glyph width everywhere else too.
 ///
 /// Returns an empty list when the line has no non-whitespace text or its
-/// [startMs, endMs) span is empty or inverted -- both are treated as "cannot
-/// synthesize", not an error.
+/// [startMs, endMs) span is empty or inverted.
 ///
 /// Known gap, accepted: line.text is scanned one QChar at a time, not one code
 /// point at a time, and QChar::script() on a lone surrogate never resolves to a

@@ -425,8 +425,6 @@ private Q_SLOTS:
 
     void noLeadKeepsEveryAnswerOfBefore()
     {
-        // Every millisecond across the fixture, under three offsets: with a
-        // lead of 0 all three functions answer exactly as the reference ones.
         const LyricLines lines = leadFixture();
         for (const int offsetMs : {0, 700, -700}) {
             for (qint64 position = -1000; position <= 35000; ++position) {

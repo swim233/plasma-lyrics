@@ -30,8 +30,6 @@ class StringListSettingTest : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
-    // The three states of the marker-based representation.
-
     void unsetKeyFallsBackToDefault()
     {
         QTemporaryDir directory;
@@ -67,9 +65,7 @@ private Q_SLOTS:
     }
 
     // A bare hand-written `key=` parses as a single valid empty-string element
-    // (not `@Invalid()`), so it takes the "key holds a value" branch. It must
-    // read as an empty list, not as a list containing "", which a caller
-    // matching with QString::startsWith() would take as "accept everything".
+    // (not `@Invalid()`), so it takes the "key holds a value" branch.
 
     void bareKeyWithNoValueReadsAsEmptyNotAsAnEmptyStringEntry()
     {
@@ -100,9 +96,6 @@ private Q_SLOTS:
                  QStringList({QStringLiteral("org.mpris.MediaPlayer2.foo.*"),
                               QStringLiteral("org.mpris.MediaPlayer2.bar.*")}));
     }
-
-    // Round trip stability -- store, read, store again produces the
-    // same file, for both the empty and the populated state.
 
     void explicitEmptyRoundTripIsStable()
     {
@@ -141,8 +134,6 @@ private Q_SLOTS:
         QCOMPARE(rawFileContents(iniPath(directory)), afterFirstWrite);
     }
 
-    // The write side must never produce the literal `@Invalid()`.
-
     void writingEmptyNeverProducesInvalidLiteral()
     {
         QTemporaryDir directory;
@@ -153,9 +144,6 @@ private Q_SLOTS:
         settings.sync();
         QVERIFY(!rawFileContents(iniPath(directory)).contains(QStringLiteral("@Invalid()")));
     }
-
-    // Human-editable -- a hand-written marker line is honoured
-    // without the primary key ever being present.
 
     void handWrittenMarkerWithNoPrimaryKeyReadsAsEmpty()
     {
@@ -171,9 +159,6 @@ private Q_SLOTS:
         QCOMPARE(readStringListOrEmpty(settings, setting, {QStringLiteral("default")}), QStringList());
     }
 
-    // A freshly typed value under the primary key wins over a stale marker
-    // left over from an earlier explicit-empty state (documented precedence
-    // in stringlistsetting.h).
     void freshValueUnderPrimaryKeyWinsOverStaleMarker()
     {
         QTemporaryDir directory;
@@ -209,8 +194,6 @@ private Q_SLOTS:
         QCOMPARE(readStringListOrEmpty(settings, setting, {QStringLiteral("default")}), QStringList());
     }
 
-    // A leftover `@Invalid()` must never read back as "explicitly empty" --
-    // only the marker may say that.
     void leftoverInvalidLiteralWithNoMarkerFallsBackToDefaultNotEmpty()
     {
         QTemporaryDir directory;
@@ -225,9 +208,6 @@ private Q_SLOTS:
         QCOMPARE(readStringListOrEmpty(settings, setting, {QStringLiteral("default")}),
                  QStringList{QStringLiteral("default")});
     }
-
-    // Migration removes a leftover `@Invalid()` key so the built-in
-    // default resumes applying, and is idempotent.
 
     void migrationRemovesLeftoverInvalidLiteral()
     {
@@ -284,11 +264,6 @@ private Q_SLOTS:
         QVERIFY(!settings.contains(QStringLiteral("players/blacklist")));
     }
 
-    // filter/platforms migrates a leftover `@Invalid()` to "explicitly empty"
-    // rather than "unset" -- the only way this key holds `@Invalid()` is a
-    // deliberate "uncheck both platforms" action, so migration must preserve
-    // that choice, not silently restore the built-in default.
-
     void migrationToExplicitEmptySetsMarkerAndRemovesTheInvalidKey()
     {
         QTemporaryDir directory;
@@ -340,9 +315,6 @@ private Q_SLOTS:
                  QStringList{QStringLiteral("netease")});
         QVERIFY(!settings.contains(QStringLiteral("filter/platformsEmpty")));
     }
-
-    // providers/order and providers/enabled: different empty-write
-    // substitutes, neither ever an `@Invalid()` literal.
 
     void removeKeyPolicyRemovesTheKeyOnEmptyWrite()
     {

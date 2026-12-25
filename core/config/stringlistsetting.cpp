@@ -11,8 +11,7 @@ QStringList readStringListOrEmpty(const QSettings &settings, const StringListSet
             // A bare hand-written `key=` is a single, valid, empty-string
             // element (not `@Invalid()`), so it reaches here rather than the
             // marker check below. Blank entries are dropped because a caller
-            // matching them with QString::startsWith() would accept everything;
-            // see readStringListOrEmpty() in the header.
+            // matching them with QString::startsWith() would accept everything.
             QStringList result;
             for (const auto &entry : stored.toStringList()) {
                 if (!entry.trimmed().isEmpty()) {

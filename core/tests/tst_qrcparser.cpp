@@ -19,8 +19,7 @@ QString fixture(const QString &name)
     return QString::fromUtf8(file.readAll());
 }
 
-// A minimal well-formed document, so the structural cases do not have to be
-// expressed against a 68-line recording.
+// A minimal well-formed document.
 QString wrap(const QString &body)
 {
     return QStringLiteral("<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n<QrcInfos>\r\n"

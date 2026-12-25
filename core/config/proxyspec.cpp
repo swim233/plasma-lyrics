@@ -23,8 +23,6 @@ std::optional<ProxySpec> ProxySpec::parse(const QString &url, Error *error)
     } else if (scheme == QStringLiteral("http")) {
         type = Type::Http;
     } else {
-        // https, socks4 and socks5h are all rejected here too: none of them
-        // is one of the two schemes this daemon knows how to apply.
         return fail(Error::UnsupportedScheme);
     }
 
@@ -43,9 +41,7 @@ std::optional<ProxySpec> ProxySpec::parse(const QString &url, Error *error)
         return fail(Error::MissingPort);
     }
 
-    // A bare trailing slash is how most people type an authority-only URL by
-    // habit, so it is accepted alongside the empty path; anything deeper
-    // ("/x", "//") still means the address carries an unexpected path.
+    // A bare trailing slash is how most people type an authority-only URL.
     const QString path = parsed.path();
     if ((!path.isEmpty() && path != QStringLiteral("/"))
         || parsed.hasQuery() || parsed.hasFragment()) {

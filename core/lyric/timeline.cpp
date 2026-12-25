@@ -29,8 +29,7 @@ qint64 lineEntryMs(const LyricLines &lines, qsizetype index, int leadMs)
     // `startMs - lead` moves a line in as soon as the one ahead is sung when
     // the gap between them is shorter than the lead; capping at the line's
     // own start keeps an overlapping line, whose predecessor ends after it
-    // starts, from being held back. With a lead of 0 both bounds collapse
-    // onto startMs.
+    // starts, from being held back.
     const qint64 lead = std::max(leadMs, 0);
     const qint64 startMs = lines[index].startMs;
     qsizetype first = index;

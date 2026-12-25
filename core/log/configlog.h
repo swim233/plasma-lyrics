@@ -26,8 +26,7 @@ struct ConfigChange
 
 // These render the exact line both the frontend (plasmalyrics.config) and
 // the daemon (plasmalyrics.daemon, via the Note* Control methods) log, so
-// the two copies of every event are identical by construction. Lives in
-// core/ because it depends on QString only and both sides include it.
+// the two copies of every event are identical by construction.
 inline QString configChangedLine(const ConfigChange &change)
 {
     QString line = QStringLiteral("config changed store=%1").arg(change.store);

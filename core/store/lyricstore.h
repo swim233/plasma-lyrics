@@ -23,9 +23,7 @@ struct MissRecord {
 
 /// What LyricStore::purgeWordLevelLyricsOnce() removes. A struct rather than
 /// three adjacent QString parameters so that a call site can name each value
-/// with a designator, as every current one does. That makes a mix-up visible,
-/// not impossible: positional initialization still compiles, and so does a
-/// designated one with two values swapped (DESIGN.md decision 72).
+/// with a designator (DESIGN.md decision 72).
 struct WordLevelPurge {
     /// The setting row that records the purge as done.
     QString marker;

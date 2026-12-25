@@ -128,9 +128,6 @@ private Q_SLOTS:
 
     void parseBilingualLeavesRunUntouchedWhenOnlyTheSecondLineLooksLikeACredit()
     {
-        // The guard checks either line of the pair, not just the first: an
-        // ordinary lyric followed by a shape-matched (non-JSON) credit line
-        // must not be paired as original/translation.
         const QString lrc = QStringLiteral(
             "[00:01.000]你好\n[00:01.000]作曲：某人\n[00:02.000]再见");
         int dropped = -1;
@@ -164,9 +161,7 @@ private Q_SLOTS:
     {
         // parse() appends one entry per timestamp and stable_sort only reorders
         // by startMs, so within a run the original line's entry always precedes
-        // the translation line's. Pin this: the order in which the translation
-        // line lists its own timestamps must not break which line becomes the
-        // original and which becomes the translation.
+        // the translation line's.
         const QString lrc = QStringLiteral(
             "[00:12.00][01:30.00]原文\n[01:30.00][00:12.00]译文");
         int dropped = -1;
@@ -186,8 +181,7 @@ private Q_SLOTS:
         // A negative [offset] large enough to clamp several distinct
         // timestamps to 0ms is pathological input (DESIGN.md decision 62):
         // parseBilingual does not special-case it, it just treats the
-        // resulting run like any other. Pin the resulting shape so a future
-        // change to the run-splitting logic doesn't silently alter it.
+        // resulting run like any other.
         const QString lrc = QStringLiteral(
             "[offset:-60000]\n[00:01.00]LineOne\n[00:02.00]LineTwo\n"
             "[00:03.00]LineThree\n[02:00.00]LineFour");
@@ -219,8 +213,6 @@ private Q_SLOTS:
 
     void parseBilingualDoesNotChangeParseOrMerge()
     {
-        // parse()/merge() must not be affected by parseBilingual(); re-run a
-        // couple of their regression cases directly.
         const QString lrc = QStringLiteral(
             "{\"t\":0,\"c\":[{\"tx\":\"作词: \"},{\"tx\":\"初繁言\"}]}\n"
             "{\"t\":933,\"c\":[{\"tx\":\"作曲: \"},{\"tx\":\"闹闹丶\"}]}\n"

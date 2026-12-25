@@ -214,24 +214,18 @@ bool passesAliasArtistGate(const RankedCandidate &candidate)
     return !candidate.score.titleViaAlternate || candidate.score.artists >= kAliasArtistThreshold;
 }
 
-// isAcceptableMatch's own two bars, shared with
-// nonStrippedMatchAloneIsAcceptable and candidateRejectionReason.
 constexpr double kTitleAcceptanceThreshold = 0.55;
 constexpr double kTotalAcceptanceThreshold = 0.58;
 
-// score.total's weights, shared with nonStrippedMatchAloneIsAcceptable.
 constexpr double kTitleWeight = 0.5;
 constexpr double kArtistsWeight = 0.2;
 constexpr double kAlbumWeight = 0.1;
 constexpr double kDurationWeight = 0.2;
 
 // The best tier of scoreCandidate's duration curve (decision 12), reused so
-// that the gates and the curve agree on what "close enough" means. Shared by
-// passesGlossVariantGate, passesArtistStripGate and passesCandidateGlossGate
-// (DESIGN.md decisions 65/66/70): each guards a title win that only holds
-// because a stripped variant was substituted in, so all three need the same
-// independent evidence. Not a constant or a wider window per gate; decision 70
-// rules both out.
+// that the gates and the curve agree on what "close enough" means. One window
+// for all three stripped-variant gates (DESIGN.md decisions 65/66/70), not a
+// constant or a wider window per gate; decision 70 rules both out.
 constexpr qint64 kStrippedVariantDurationWindowMs = 2000;
 
 // Whether the plain, non-stripped title match clears both isAcceptableMatch
@@ -303,10 +297,9 @@ bool passesStrippedVariantDurationGate(const ScoreBreakdown &score)
 
 // DESIGN.md decision 65: a gloss-stripped query variant is a shortened title,
 // which a different track by the same artist (an Intro, Outro or Skit) can
-// match as exactly as the translated song does. Duration is the only
-// independent evidence left to tell the two apart, so a win that depends on the
-// strip needs a close one. An unknown duration is not enough either: such
-// collisions are common, and decision 45 prefers no lyrics over wrong lyrics.
+// match as exactly as the translated song does, so a win that depends on the
+// strip needs a close duration. An unknown duration is not enough either:
+// decision 45 prefers no lyrics over wrong lyrics.
 bool passesGlossVariantGate(const RankedCandidate &candidate)
 {
     return !candidate.score.titleViaGlossVariant
@@ -329,14 +322,11 @@ bool passesArtistStripGate(const RankedCandidate &candidate)
 //
 // Unlike the query-side gates, this one also has an artist floor. A backing
 // track's "Gunjou (Originally Performed by YOASOBI)" strips to an exact title
-// match, and its duration can be close by coincidence, so duration alone cannot
-// tell another artist's recording from the same song. The concern is
-// passesAliasArtistGate's, so the bar is too.
+// match, and its duration can be close by coincidence.
 //
-// Not extended to the query-side gates, because the direction matters. Someone
-// playing a backing track has a query artist that does not match, and the
-// original's lyrics are what they want; a candidate artist that does not match
-// is another artist's recording passed off as the requested one.
+// Not extended to the query-side gates: someone playing a backing track has a
+// query artist that does not match, and the original's lyrics are what they
+// want.
 bool passesCandidateGlossGate(const RankedCandidate &candidate)
 {
     return !candidate.score.titleViaCandidateGloss
@@ -439,9 +429,6 @@ QStringList artistStrippedTitleVariants(const QString &title, const QStringList 
     return remainders;
 }
 
-// Scores one candidate against query-side variants the caller has already
-// normalized, so that rankCandidates computes them once for the whole pool (see
-// normalizedQueryTitleVariants).
 ScoreBreakdown scoreCandidateWithVariants(const TrackQuery &query, const Candidate &candidate, MatchPolicy policy,
                                          const QList<QueryTitleVariant> &normalizedQueryVariants)
 {
@@ -452,7 +439,6 @@ ScoreBreakdown scoreCandidateWithVariants(const TrackQuery &query, const Candida
     score.versionTier = policy == MatchPolicy::PreserveVersions
         ? classifyCandidateVersions(query.title, candidateTitles)
         : VersionTier::Normal;
-    // Also used for score.artists below, so the regex pass runs only once.
     const QStringList cleanedCandidateArtists = cleanArtists(candidate.artists);
     // The artist-stripped variants need the candidate's own artist list
     // (DESIGN.md decision 66), so unlike normalizedQueryVariants they cannot be
@@ -460,8 +446,6 @@ ScoreBreakdown scoreCandidateWithVariants(const TrackQuery &query, const Candida
     QList<QueryTitleVariant> variants = normalizedQueryVariants;
     for (const auto &remainder :
          artistStrippedTitleVariants(titleForPolicy(query.title, policy), cleanedCandidateArtists)) {
-        // Designated initializers, so that swapping the two flags takes a wrong
-        // name and not just two reordered bools.
         variants.append({.text = normalizeSearchText(remainder), .isGlossStripped = false, .isArtistStripped = true});
     }
     // The best title score with no stripping on either side (decisions 66 and
@@ -470,9 +454,8 @@ ScoreBreakdown scoreCandidateWithVariants(const TrackQuery &query, const Candida
     double titleWithoutStrip = 0;
     bool titleWithoutStripViaAlternate = false;
     auto considerTitle = [&](const QString &title, bool alternate) {
-        // DESIGN.md decision 70: some providers (QQ) append a translation to
-        // the candidate's own title, so each candidate-side title is tried both
-        // as it is and with its trailing gloss stripped.
+        // DESIGN.md decision 70: each candidate-side title is tried both as it
+        // is and with its trailing gloss stripped.
         struct CandidateTitleForm {
             QString text;
             bool isCandidateGlossStripped = false;
@@ -519,8 +502,7 @@ ScoreBreakdown scoreCandidateWithVariants(const TrackQuery &query, const Candida
     };
     considerTitle(candidate.title, false);
     // Alternate titles (e.g. netease transNames) are extra evidence, not a
-    // lowered bar: they can only raise score.title, by the same textSimilarity
-    // used for the primary title, and only the best of all of them counts.
+    // lowered bar: they can only raise score.title.
     for (const auto &alternate : candidate.alternateTitles) {
         considerTitle(alternate, true);
     }
@@ -639,9 +621,7 @@ QStringList cleanArtists(const QStringList &artists)
 QString searchKeywords(const TrackQuery &query)
 {
     // A bracketed localized gloss isn't part of the recording's own title, so
-    // leaving it in the search string can drag in unrelated results. This is a
-    // secondary cleanup; what rescues the bilingual title match itself is
-    // scoreCandidate's query variants.
+    // leaving it in the search string can drag in unrelated results.
     QString main;
     QString title = query.title;
     if (splitTrailingGloss(query.title, &main) && !main.isEmpty()) {
@@ -669,8 +649,6 @@ ScoreBreakdown scoreCandidate(const TrackQuery &query, const Candidate &candidat
 QList<RankedCandidate> rankCandidates(const TrackQuery &query, const QList<Candidate> &candidates,
                                       MatchPolicy policy)
 {
-    // Computed once for the whole candidate pool, not once per candidate
-    // via scoreCandidate -- see normalizedQueryTitleVariants.
     const auto normalizedQueryVariants = normalizedQueryTitleVariants(query.title, policy);
     QList<RankedCandidate> ranked;
     ranked.reserve(candidates.size());
@@ -802,7 +780,6 @@ QString candidateRejectionReason(const RankedCandidate &candidate)
             : QStringLiteral("gloss-duration-unknown");
     }
     if (!passesArtistStripGate(candidate)) {
-        // Same split as the gloss gate above (DESIGN.md decision 66).
         return candidate.score.durationComparable
             ? QStringLiteral("artist-strip-duration-threshold")
             : QStringLiteral("artist-strip-duration-unknown");
@@ -829,8 +806,8 @@ QString explainMatch(const TrackQuery &query, const QList<Candidate> &candidates
     // Every query-side title actually tried, not just cleanTitle's output, so
     // that the diagnostic cannot disagree with what was scored (DESIGN.md
     // decision 46). The artist-stripped (decision 66) and candidate-side gloss
-    // variants (decision 70) depend on a specific candidate, so they cannot be
-    // listed once per query; they show up as titleVia= on the ranked line.
+    // variants (decision 70) depend on a specific candidate; they show up as
+    // titleVia= on the ranked line.
     QStringList titleVariantTexts;
     for (const auto &variant : queryTitleVariants(query.title, policy)) {
         titleVariantTexts.append(variant.text);
@@ -845,8 +822,7 @@ QString explainMatch(const TrackQuery &query, const QList<Candidate> &candidates
     // Three independent axes, in any combination: which candidate-side title
     // won, which query-side variant won (gloss and artist-strip exclude each
     // other), and whether the winning candidate-side title was itself
-    // gloss-stripped (DESIGN.md decision 70). Joined from the parts that apply,
-    // because enumerating the combinations multiplies with every axis.
+    // gloss-stripped (DESIGN.md decision 70).
     auto titleViaLabel = [](const ScoreBreakdown &score) {
         QStringList parts;
         if (score.titleViaAlternate) {
@@ -909,9 +885,6 @@ QString explainMatch(const TrackQuery &query, const QList<Candidate> &candidates
                        ? QStringLiteral("normal")
                        : item.score.versionTier == VersionTier::OneSided
                            ? QStringLiteral("one-sided") : QStringLiteral("conflict"));
-        // Single source of truth for the classification, shared with
-        // Resolver's "search ... rejected=" log field -- keeps the two from
-        // drifting apart (see candidateRejectionReason()).
         const QString rejectionReason = candidateRejectionReason(item);
         if (!rejectionReason.isEmpty()) {
             stream << " rejected=" << rejectionReason;

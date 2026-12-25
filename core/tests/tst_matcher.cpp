@@ -18,10 +18,7 @@ private Q_SLOTS:
 
     void splitsTrailingNativeScriptAlias()
     {
-        // netease stores some performers as "primary name (native-script
-        // alias)", e.g. the literal string "BTS (防弹少年团)" -- both halves
-        // name the same group, so this must become two entries, not one
-        // merged blob that matches neither name well (DESIGN.md decision 44).
+        // Both halves name the same group (DESIGN.md decision 44).
         const auto artists = cleanArtists({QStringLiteral("BTS (防弹少年团)")});
         QCOMPARE(artists.size(), 2);
         QVERIFY(artists.contains(QStringLiteral("bts")));
@@ -47,9 +44,7 @@ private Q_SLOTS:
     {
         // One concrete instance, NOT a general monotonicity guarantee: there is
         // none, because cleanArtists replaces a merged token rather than only
-        // adding to it (DESIGN.md decision 44). The shape is Resolver's real
-        // one: a bare query artist against a candidate that carries the same
-        // name plus a native-script alias.
+        // adding to it (DESIGN.md decision 44).
         const TrackQuery query{QStringLiteral("Spring Day"), {QStringLiteral("BTS")}, QString(), 0};
         const Candidate plain{QStringLiteral("1"), QStringLiteral("Spring Day"), {QStringLiteral("BTS")}, QString(), 0};
         const Candidate withAlias{QStringLiteral("2"), QStringLiteral("Spring Day"),
@@ -98,8 +93,6 @@ private Q_SLOTS:
 
     void emptyAlternateTitlesScoreIdenticallyToBeforeTheFeature()
     {
-        // A candidate with no alternateTitles must score exactly as if the
-        // feature did not exist.
         const TrackQuery query{QStringLiteral("魔法厨娘"), {QStringLiteral("洛天依")}, QString(), 286100};
         const Candidate candidate{QStringLiteral("423776453"), QStringLiteral("魔法厨娘"),
                                   {QStringLiteral("洛天依")}, QString(), 286066};
@@ -114,8 +107,6 @@ private Q_SLOTS:
 
     void unrelatedAlternateTitleDoesNotInflateScore()
     {
-        // An alternate title that doesn't match the query must not add any
-        // score, and must not pull an unrelated candidate over the threshold.
         const TrackQuery query{QStringLiteral("偶像"), {QStringLiteral("YOASOBI")}, QString(), 213234};
         const Candidate candidate{QStringLiteral("9999999"), QStringLiteral("完全不相关的歌名"),
                                   {QStringLiteral("某人")}, QString(), 213233,
@@ -163,8 +154,8 @@ private Q_SLOTS:
     void localizedTitleStillCaughtByPrimaryPath()
     {
         // Same 偶像/アイドル pair, through chooseMatch with the full real
-        // candidate pool: the primary path must win outright through
-        // transNames, without needing the fallback at all.
+        // candidate pool: the primary path must win through transNames, with
+        // the fallback disabled.
         const TrackQuery query{QStringLiteral("偶像"), {QStringLiteral("YOASOBI")}, QString(), 213234};
         const QList<Candidate> candidates{
             {QStringLiteral("2034742057"), QStringLiteral("アイドル"), {QStringLiteral("YOASOBI")}, QString(), 213233,
@@ -186,8 +177,6 @@ private Q_SLOTS:
         const auto ranked = rankCandidates(query, candidates);
         QVERIFY(isAcceptableMatch(ranked.first()));
         QCOMPARE(ranked.first().candidate.trackId, QStringLiteral("2034742057"));
-        // Prove it's the primary path, not the fallback, that wins: disabling
-        // the fallback must not change the outcome.
         const auto chosen = chooseMatch(ranked, false);
         QVERIFY(chosen.has_value());
         QCOMPARE(chosen->candidate.trackId, QStringLiteral("2034742057"));
@@ -219,8 +208,6 @@ private Q_SLOTS:
         QCOMPARE(ranked.first().score.total, 1.0);
         // This win depends on the gloss strip, so passesGlossVariantGate must
         // let it through on the matching durations.
-        // glossVariantDurationGateRejectsATooShortSameArtistTrack is the same
-        // shape with durations far apart, and must reject.
         QVERIFY(ranked.first().score.titleViaGlossVariant);
         QVERIFY(isAcceptableMatch(ranked.first()));
 
@@ -293,8 +280,6 @@ private Q_SLOTS:
 
     void splitTrailingGlossNeverStripsCleanTitleOnlyMarkers()
     {
-        // Markers only cleanTitle's regex knows, not versionEvidence()'s table:
-        // the guard must be the union of both.
         QString main;
         QVERIFY(!splitTrailingGloss(QStringLiteral("歌名 (2024版)"), &main));
         QVERIFY(!splitTrailingGloss(QStringLiteral("Song (Ver. 2)"), &main));
@@ -456,10 +441,9 @@ private Q_SLOTS:
     void glossVariantDurationGateRejectsWhenEitherSideDurationIsUnknown()
     {
         // An unknown duration cannot pass this gate: erring toward rejection
-        // only costs a not-found (DESIGN.md decision 45). It has its own reason,
-        // because unlike a known duration outside the window it is actionable. A
-        // missing candidate length is what a local .lrc with no [length:] tag
-        // gives; a missing query length hits the same path.
+        // only costs a not-found (DESIGN.md decision 45). A missing candidate
+        // length is what a local .lrc with no [length:] tag gives; a missing
+        // query length hits the same path.
         const TrackQuery queryWithDuration{QStringLiteral("Song (Alt Title)"),
                                            {QStringLiteral("Artist")}, QString(), 200000};
         const Candidate candidateNoDuration{QStringLiteral("no-duration"), QStringLiteral("Song"),
@@ -486,9 +470,7 @@ private Q_SLOTS:
     void dedupeGuardTreatsSameSongUnderDifferentIdsAsOne()
     {
         // netease commonly lists the same song under several track ids
-        // (decision 45); the fallback's uniqueness check must dedupe by
-        // (title, artists) before counting, or a genuine match gets rejected
-        // as ambiguous against itself.
+        // (decision 45).
         const TrackQuery query{QStringLiteral("Gunjou"), {QStringLiteral("YOASOBI")}, QString(), 248444};
         const QList<Candidate> candidates{
             {QStringLiteral("1472480890"), QStringLiteral("群青"), {QStringLiteral("YOASOBI")}, QString(), 248444},
@@ -509,8 +491,7 @@ private Q_SLOTS:
     void genuineAmbiguityIsRejected()
     {
         // Same artist, two genuinely different songs both inside the
-        // fallback's duration window (DESIGN.md decision 45) -- this must stay
-        // rejected, not just deduped away.
+        // fallback's duration window (DESIGN.md decision 45).
         const TrackQuery query{QStringLiteral("Gunjou"), {QStringLiteral("YOASOBI")}, QString(), 248444};
         const QList<Candidate> candidates{
             {QStringLiteral("A1"), QStringLiteral("群青"), {QStringLiteral("YOASOBI")}, QString(), 248444},
@@ -528,8 +509,7 @@ private Q_SLOTS:
         // doesn't mean "unique among candidates", and with a wider window the
         // wrong song would pass every fallback check (artists, duration, pool
         // size, uniqueness). The narrow window (DESIGN.md decision 45) filters
-        // both out, so chooseMatch must return nullopt rather than confidently
-        // pick the wrong one.
+        // both out.
         const TrackQuery query{QStringLiteral("Gunjou"), {QStringLiteral("YOASOBI")}, QString(), 200000};
         const QList<Candidate> candidates{
             {QStringLiteral("real"), QStringLiteral("群青"), {QStringLiteral("YOASOBI")}, QString(), 210500},
@@ -543,9 +523,8 @@ private Q_SLOTS:
     void dedupeKeyUsesNormalizedTitleAndArtists()
     {
         // Decision 45's dedupe key must be built from normalized fields: rows
-        // for the same song that merely differ in case or whitespace, both
-        // realistic netease noise, must merge into one group and not be rejected
-        // as a false ambiguity.
+        // for the same song that merely differ in case or whitespace are
+        // realistic netease noise.
         const TrackQuery query{QStringLiteral("Gunjou"), {QStringLiteral("YOASOBI")}, QString(), 248444};
         const QList<Candidate> candidates{
             {QStringLiteral("1"), QStringLiteral("群青"), {QStringLiteral("YOASOBI")}, QString(), 248444},
@@ -560,9 +539,9 @@ private Q_SLOTS:
 
     void fallbackRequiresPlatformFlag()
     {
-        // Same romanized-title input as romanizedTitleRescuedByLocalizedFallback,
-        // but without the fallback, which Resolver only allows for the apple
-        // platform -- must come back empty.
+        // Same romanized-title input as
+        // romanizedTitleRescuedByLocalizedFallback, but without the fallback,
+        // which Resolver only allows for the apple platform.
         const TrackQuery query{QStringLiteral("Gunjou"), {QStringLiteral("YOASOBI")}, QString(), 248444};
         const QList<Candidate> candidates{
             {QStringLiteral("1875383422"), QStringLiteral("Gunjou (Yoasobi)"), {QStringLiteral("Vangakuz")}, QString(), 243941},
@@ -640,8 +619,6 @@ private Q_SLOTS:
 
     void aliasArtistGateDoesNotRejectTheRealSong()
     {
-        // Same alternate-title mechanism, but the real song: artists=1.0
-        // must still be accepted through the decision 45 gate.
         const TrackQuery query{QStringLiteral("偶像"), {QStringLiteral("YOASOBI")}, QString(), 213234};
         const Candidate candidate{QStringLiteral("2034742057"), QStringLiteral("アイドル"),
                                   {QStringLiteral("YOASOBI")}, QString(), 213233, {QStringLiteral("偶像")}};
@@ -718,9 +695,7 @@ private Q_SLOTS:
     {
         // The primary title, visited first, matches only via the gloss-stripped
         // variant, while an alternateTitle equals the unmodified query. The tie
-        // must go to the plain path: passesGlossVariantGate's premise is "this
-        // match only holds because a bracket got stripped", which is not true
-        // once an equally good plain path exists.
+        // must go to the plain path.
         const TrackQuery query{QStringLiteral("Song (Alt Title)"), {QStringLiteral("Artist")}, QString(), 0};
         const Candidate candidate{QStringLiteral("id"), QStringLiteral("Song"),
                                   {QStringLiteral("Artist")}, QString(), 0,
@@ -926,9 +901,7 @@ private Q_SLOTS:
 
     void explainListsEveryQueryTitleVariantActuallyScored()
     {
-        // The diagnostic must list every query-side title variant that was
-        // scored (see queryTitleVariants), not just cleanTitle's output. Both
-        // lengths are unknown on purpose: the rejection reason and the
+        // Both lengths are unknown on purpose: the rejection reason and the
         // --length-ms hint must show up too.
         const TrackQuery query{QStringLiteral("青さは止んだ (青春已逝)"),
                                {QStringLiteral("ナナツカゼ")}, QString(), 0};
@@ -962,10 +935,8 @@ private Q_SLOTS:
         QVERIFY(score.titleViaAlternate);
     }
 
-    // candidateRejectionReason mirrors explainMatch's per-candidate listing
-    // classification (used by Resolver's "search ... rejected=" log field);
-    // these fixtures drive it directly through ScoreBreakdown rather than a
-    // full search so each threshold is isolated.
+    // These fixtures drive candidateRejectionReason directly through
+    // ScoreBreakdown rather than a full search so each threshold is isolated.
     void rejectionReasonReportsVersionConflictFromScore()
     {
         RankedCandidate candidate;
@@ -1011,9 +982,7 @@ private Q_SLOTS:
     }
 
     // The player concatenates an artist name onto the title field; the titles
-    // and artists come from a real report. Driven through
-    // rankCandidates/chooseMatch/explainMatch, the path a resolver takes, not
-    // scoreCandidate alone.
+    // and artists come from a real report.
     void artistAppendedToTitleIsStrippedAndAccepted()
     {
         const TrackQuery query{QStringLiteral("浴火者 被遗忘者的哀伤"), {QStringLiteral("北山薇")}, QString(), 200000};
@@ -1039,9 +1008,7 @@ private Q_SLOTS:
 
     void artistAppendedToTitleRejectedWhenDurationUnknown()
     {
-        // Same pair, but neither side has a known length. A candidate that only
-        // matches through this strip needs independent duration evidence, so it
-        // must not pass.
+        // Same pair, but neither side has a known length.
         const TrackQuery query{QStringLiteral("浴火者 被遗忘者的哀伤"), {QStringLiteral("北山薇")}, QString(), 0};
         const Candidate candidate{QStringLiteral("real"), QStringLiteral("浴火者"),
                                   {QStringLiteral("被遗忘者的哀伤"), QStringLiteral("北山薇")}, QString(), 0};
@@ -1133,8 +1100,7 @@ private Q_SLOTS:
 
     void artistStripDiscardsAnEmptyRemainder()
     {
-        // The query title is nothing but the artist name itself: stripping it
-        // would leave an empty title, so the variant must be discarded.
+        // The query title is nothing but the artist name itself.
         const TrackQuery query{QStringLiteral("被遗忘者的哀伤"), {QStringLiteral("北山薇")}, QString(), 0};
         const Candidate candidate{QStringLiteral("wrong"), QStringLiteral("浴火者"),
                                   {QStringLiteral("被遗忘者的哀伤"), QStringLiteral("北山薇")}, QString(), 0};
@@ -1161,9 +1127,9 @@ private Q_SLOTS:
 
     void artistStripTieBreakPrefersThePlainMatchOverAnEquallyGoodStrip()
     {
-        // Mirrors considerTitlePrefersNonGlossVariantOnATie: the primary title
-        // matches only via the artist strip, an alternateTitle equals the
-        // unmodified query, and the tie must go to the plain path.
+        // The primary title matches only via the artist strip, an
+        // alternateTitle equals the unmodified query, and the tie must go to
+        // the plain path.
         const TrackQuery query{QStringLiteral("Song Artist Name"), {QStringLiteral("Artist Name")}, QString(), 0};
         const Candidate candidate{QStringLiteral("id"), QStringLiteral("Song"),
                                   {QStringLiteral("Artist Name")}, QString(), 0,
@@ -1178,12 +1144,9 @@ private Q_SLOTS:
 
     void chooseMatchSkipsArtistStripGateFailureToTheNextAcceptableCandidate()
     {
-        // Mirrors
-        // defaultPolicyChooseMatchSkipsADisqualifiedTopRankToTheNextAcceptable
-        // for this gate: "top" wins only via the artist strip and has no known
-        // duration, so passesArtistStripGate rejects it, but its artist and
-        // album rank it above "second", the real song with no album and a looser
-        // duration.
+        // "top" wins only via the artist strip and has no known duration, so
+        // passesArtistStripGate rejects it, but its artist and album rank it
+        // above "second", the real song with no album and a looser duration.
         const TrackQuery query{QStringLiteral("Song Artist Name"), {QStringLiteral("Real Artist")},
                                QStringLiteral("Album"), 200000};
         const Candidate top{QStringLiteral("top-unknown-duration"), QStringLiteral("Song"),
@@ -1206,11 +1169,8 @@ private Q_SLOTS:
         QCOMPARE(chosen->candidate.trackId, QStringLiteral("second-ok"));
     }
 
-    // Decision 66: the duration gates must bind only when a stripped variant is
-    // the reason a candidate cleared the acceptance bars *at all*, not merely
-    // the reason it scored highest. The tests below cover both halves for each
-    // strip kind: a plain match that already clears both bars bypasses the gate,
-    // an insufficient one does not.
+    // Decision 66, for each strip kind: a plain match that already clears both
+    // acceptance bars bypasses the duration gate, an insufficient one does not.
 
     void nonStrippedGlossVariantAlreadyAcceptableBypassesTheDurationGate()
     {
@@ -1281,10 +1241,6 @@ private Q_SLOTS:
 
     void nonStrippedGlossVariantInsufficientStillEntersTheDurationGate()
     {
-        // Contrast case: the plain variant does NOT clear the bars. The duration
-        // is known here, so the gate rejects on it;
-        // glossVariantDurationGateRejectsWhenEitherSideDurationIsUnknown covers
-        // the unknown one.
         const TrackQuery query{QStringLiteral("心跳 (跳动的心)"), {QStringLiteral("歌手A")}, QString(), 200000};
         const Candidate candidate{QStringLiteral("wrong"), QStringLiteral("心跳"),
                                   {QStringLiteral("歌手A")}, QString(), 15000};
@@ -1299,7 +1255,6 @@ private Q_SLOTS:
 
     void nonStrippedArtistStripVariantInsufficientStillEntersTheDurationGate()
     {
-        // Same contrast, for the artist-strip kind, but with an unknown duration.
         const TrackQuery query{QStringLiteral("浴火者 被遗忘者的哀伤"), {QStringLiteral("北山薇")}, QString(), 0};
         const Candidate candidate{QStringLiteral("real"), QStringLiteral("浴火者"),
                                   {QStringLiteral("被遗忘者的哀伤"), QStringLiteral("北山薇")}, QString(), 0};
@@ -1343,7 +1298,6 @@ private Q_SLOTS:
 
     void glossEscapeHatchDoesNotResurrectAWrongArtistAlternateTitleCover()
     {
-        // Same fixture and reasoning as above, through the bracket gloss.
         const TrackQuery query{QStringLiteral("Song (Artist Name)"), {QStringLiteral("Nobody")},
                                QStringLiteral("Album"), 0};
         const Candidate candidate{QStringLiteral("cover"), QStringLiteral("Song"),
@@ -1363,9 +1317,6 @@ private Q_SLOTS:
         QVERIFY(!chooseMatch(ranked, false).has_value());
     }
 
-    // Decision 66: without plainTitle=/durationGate=, an accepted
-    // "titleVia=artist-strip" line gives no visible reason why an unknown
-    // duration didn't block it, which is the kind of gap decision 46 rules out.
     void explainShowsWhyTheDurationGateDidNotBindWhenTheStripWasNotNeeded()
     {
         const TrackQuery query{QStringLiteral("Bohemian Rhapsody Queen"), {QStringLiteral("Queen")}, QString(), 0};
@@ -1392,8 +1343,6 @@ private Q_SLOTS:
 
     void explainOmitsPlainTitleAndDurationGateForOrdinaryTitleMatches()
     {
-        // The two fields say nothing about an ordinary, unstripped match, so
-        // its line must not carry them.
         const TrackQuery query{QStringLiteral("Spring Day"), {QStringLiteral("BTS")}, QString(), 0};
         const Candidate candidate{QStringLiteral("plain"), QStringLiteral("Spring Day"),
                                   {QStringLiteral("BTS")}, QString(), 0};
@@ -1405,12 +1354,11 @@ private Q_SLOTS:
         QVERIFY(!explanation.contains(QStringLiteral("durationGate=")));
     }
 
-    // Decision 66: the escape hatch is for an unknown duration only. A known one
-    // decisively outside the window is evidence against the match and must reject
-    // regardless of how good the plain match is. In both fixtures the plain
-    // variant clears both bars even with the duration score at zero, so a hatch
-    // that ignored the known duration would accept them. The gloss one comes from
-    // a real log; its candidate is an instrumental with no lyrics.
+    // Decision 66: the escape hatch is for an unknown duration only. In both
+    // fixtures the plain variant clears both bars even with the duration score
+    // at zero, so a hatch that ignored the known duration would accept them.
+    // The gloss one comes from a real log; its candidate is an instrumental
+    // with no lyrics.
     void arcRaidersShapeGlossRejectsAKnownFarApartDurationDespiteAnAcceptablePlainMatch()
     {
         const TrackQuery query{QStringLiteral("ARC Raiders (II)"), {QStringLiteral("Embark")}, QString(), 170567};
@@ -1422,8 +1370,6 @@ private Q_SLOTS:
         QCOMPARE(score.title, 1.0);
         QVERIFY(score.durationComparable);
         QCOMPARE(score.durationDifferenceMs, qint64(27911));
-        // Pin that this is the regression shape: the plain variant alone clears
-        // both bars, so only the known duration can reject it.
         QCOMPARE(score.titleWithoutStrip, 11.0 / 14.0);
         QCOMPARE(score.duration, 0.0);
         const double totalWithoutStripUnderTheOldHatch = score.titleWithoutStrip * 0.5 + score.artists * 0.2
@@ -1477,8 +1423,6 @@ private Q_SLOTS:
 
     void explainShowsWithinWindowForAKnownCloseDuration()
     {
-        // Contrast: a known duration inside the window passes the gate on
-        // duration itself, not through the escape hatch.
         const TrackQuery query{QStringLiteral("浴火者 被遗忘者的哀伤"), {QStringLiteral("北山薇")}, QString(), 207369};
         const Candidate candidate{QStringLiteral("real"), QStringLiteral("浴火者"),
                                   {QStringLiteral("被遗忘者的哀伤"), QStringLiteral("北山薇")}, QString(), 207369};
@@ -1654,8 +1598,6 @@ private Q_SLOTS:
         QVERIFY(isAcceptableMatch({candidate, score}));
     }
 
-    // Decision 70's path through `--explain` (decision 46): titleVia=,
-    // plainTitle= and durationGate= must all appear and be correct.
     void explainShowsCandidateGlossWithinWindowForTheHoshiloopSample()
     {
         const TrackQuery query{QStringLiteral("惑星ループ"), {QStringLiteral("Eve")}, QString(), 207504};
@@ -1669,7 +1611,6 @@ private Q_SLOTS:
         QVERIFY(explanation.contains(QStringLiteral("selected: qq-hoshiloop")));
     }
 
-    // The rejection side: the reason must name the artist floor.
     void explainShowsCandidateGlossArtistThresholdForTheGunjouBackingTrack()
     {
         const TrackQuery query{QStringLiteral("Gunjou"), {QStringLiteral("YOASOBI")}, QString(), 248444};
@@ -1745,8 +1686,7 @@ private Q_SLOTS:
         QCOMPARE(candidateRejectionReason({candidate, score}), QStringLiteral("candidate-gloss-duration-unknown"));
     }
 
-    // titleViaLabel joins whichever axes apply. This pins a combined label: an
-    // alternateTitle that only matches through its OWN gloss strip.
+    // An alternateTitle that only matches through its OWN gloss strip.
     void explainShowsAliasPlusCandidateGlossCombinedLabel()
     {
         const TrackQuery query{QStringLiteral("Song"), {QStringLiteral("Artist")}, QString(), 200000};

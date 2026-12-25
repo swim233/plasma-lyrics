@@ -31,41 +31,27 @@ struct StringListSetting {
 // The marker is stickier than `key` itself: hand-deleting `key` alone does not
 // restore the default while explicitEmptyKey == true. That takes deleting the
 // `xxxEmpty` line.
-//
-// A bare hand-written `key=` is NOT the sanctioned way to write "nothing
-// configured": it parses as one valid empty-string element, which a caller
-// matching with QString::startsWith() would treat as matching every string.
-// Dropping blank entries makes it read as empty anyway, and the next save
-// through this module normalizes it to the marker form.
 QStringList readStringListOrEmpty(const QSettings &settings, const StringListSetting &setting,
                                    const QStringList &defaultValue);
 
-// Persists `value` for the read semantics above. A non-empty list is
-// written normally and the marker cleared; an empty list removes the
-// primary key -- never writing the literal `@Invalid()` -- and sets the
-// marker so a later read reports "explicitly empty" rather than "unset".
+// An empty list removes the key, never writing the literal `@Invalid()`, and
+// sets the marker.
 void writeStringListOrEmpty(QSettings &settings, const StringListSetting &setting,
                              const QStringList &value);
 
-// One-time, idempotent cleanup: a key still holding the literal `@Invalid()`
-// (written by versions that saved an empty QStringList directly) is removed so
-// the built-in default resumes applying. Not a general truth about every
-// leftover `@Invalid()`: for players/blacklist the user asked for the default
-// back, for filter/musicUrlPrefixes the choice is unobservable (DESIGN.md
-// decision 67); see migrateLegacyInvalidEntryToExplicitEmpty() for the other
-// case. A key holding any valid value, or already absent, is left untouched.
-// Returns true if the file was changed.
+// Removes a key that still holds the literal `@Invalid()` (written by versions
+// that saved an empty QStringList directly), so the built-in default resumes
+// applying. Not a general truth about every leftover `@Invalid()`: for
+// players/blacklist the user asked for the default back, for
+// filter/musicUrlPrefixes the choice is unobservable (DESIGN.md decision 67);
+// see migrateLegacyInvalidEntryToExplicitEmpty() for the other case. Returns
+// true if the file was changed.
 bool migrateLegacyInvalidEntry(QSettings &settings, const QString &key);
 
 // Same trigger as migrateLegacyInvalidEntry(), but migrates to "explicitly
-// empty" instead of "unset". Used for filter/platforms, where `@Invalid()` comes
-// from the user unchecking both platforms and so records a real choice (DESIGN.md
-// decision 67). Not because of the widget type: read with a plain
-// .value(key, default), `@Invalid()` gives an empty list that any unrelated save
-// writes back, for a checkbox pair exactly as for a text field. Removes the key
-// and sets setting.explicitEmptyKey to true. A key holding any valid value, or
-// already absent, is left untouched, including the marker. Returns true if the
-// file was changed. Idempotent.
+// empty" instead of "unset". Used for filter/platforms, where `@Invalid()`
+// comes from the user unchecking both platforms and so records a real choice
+// (DESIGN.md decision 67).
 bool migrateLegacyInvalidEntryToExplicitEmpty(QSettings &settings, const StringListSetting &setting);
 
 // providers/order and providers/enabled treat empty as "use the built-in

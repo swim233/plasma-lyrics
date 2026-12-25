@@ -65,8 +65,6 @@ private Q_SLOTS:
 
     void rejectsOutOfRangePortAsInvalidUrl()
     {
-        // QUrl::StrictMode already refuses to parse a port above 65535, so
-        // this never reaches the explicit 1-65535 range check.
         ProxySpec::Error error = ProxySpec::Error::None;
         const auto spec = ProxySpec::parse(QStringLiteral("http://host:99999"), &error);
         QVERIFY(!spec.has_value());
@@ -103,9 +101,6 @@ private Q_SLOTS:
         const auto spec = ProxySpec::parse(QStringLiteral("http://127.0.0.1:7890/"), &error);
         QVERIFY(spec.has_value());
         QCOMPARE(error, ProxySpec::Error::None);
-        // display() never carries a path component regardless of what the
-        // input's path was, so this also covers "no trailing slash leaks
-        // through here".
         QCOMPARE(spec->display(), QStringLiteral("http://127.0.0.1:7890"));
     }
 
@@ -194,8 +189,6 @@ private Q_SLOTS:
 
     void redactedForLogShowsHostPortWhenCredentialedAndWellFormed()
     {
-        // A well-formed, credentialed address is still safe to summarize --
-        // only the credentials themselves are the problem, not the address.
         QCOMPARE(ProxySpec::redactedForLog(QStringLiteral("socks5://alice:hunter2@h:1080")),
                  QStringLiteral("socks5://h:1080"));
     }

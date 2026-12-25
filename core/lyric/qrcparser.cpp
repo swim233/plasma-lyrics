@@ -140,12 +140,9 @@ QList<LyricWord> parseWords(const QString &payload, qint64 lineStartMs, qint64 l
     return words;
 }
 
-// The last word whose start is not after timeMs -- deliberately not an
-// "is timeMs inside [start, end)" test, since a time falling in a gap
-// between two words must still resolve to the preceding one rather than to
-// nothing. Durations are not consulted and are not passed in; which time the
-// caller hands over is the caller's decision, and applyRomanization explains
-// why it hands over a midpoint.
+// The last word whose start is not after timeMs -- deliberately not an "is
+// timeMs inside [start, end)" test, since a time falling in a gap between
+// two words must still resolve to the preceding one rather than to nothing.
 qsizetype wordIndexForTime(const QList<LyricWord> &words, qint64 timeMs)
 {
     if (words.isEmpty()) {
@@ -204,8 +201,6 @@ void applyRomanization(LyricLines &lines, const LyricLines &romanized)
             (*line.words)[index].romanization = word;
             lineParts.append(word);
         }
-        // Built from the same per-word strings that were just stored, so the
-        // line and its words can never disagree.
         if (!lineParts.isEmpty()) {
             line.romanization = lineParts.join(QLatin1Char(' '));
         }
@@ -239,13 +234,12 @@ void applyTranslation(LyricLines &lines, QStringView translation)
 
 // QQ opens a lyric with the track's own "<title> - <artist>" line and then
 // its production credits, all as ordinary timed body lines. The title line is
-// flagged from the document's own [ti]/[ar] tags, which is proof rather than
-// a guess. The credit lines that follow it are flagged by shape, but only
-// while still inside the leading run -- looksLikeCredit cannot catch them on
-// its own because QQ writes "Lyrics by：MSR Studio", whose head carries a
-// space and exceeds the twelve characters DESIGN.md 6.1 allows. Widening that
-// shared heuristic would change what every other provider filters, so the
-// looser rule is kept here, where the format is known and the run is bounded.
+// flagged from the document's own [ti]/[ar] tags. The credit lines that
+// follow it are flagged by shape, but only while still inside the leading run
+// -- looksLikeCredit cannot catch them on its own because QQ writes "Lyrics
+// by：MSR Studio", whose head carries a space and exceeds the twelve
+// characters DESIGN.md 6.1 allows. Widening that shared heuristic would
+// change what every other provider filters, so the looser rule is kept here.
 bool isTitleLine(const QString &text, const ParsedQrc &parsed)
 {
     if (parsed.artists.isEmpty()) {
@@ -281,20 +275,14 @@ bool isTitleLine(const QString &text, const ParsedQrc &parsed)
 
 void markLeadingCredits(ParsedQrc &parsed)
 {
-    // Deliberately looser than looksLikeCredit -- it admits a longer head that
-    // may carry spaces, because QQ writes "Lyrics by：MSR Studio". The accepted
-    // cost: a SUNG line containing a colon ("And then he said：don't go"),
-    // reached while the run is still going, is flagged and then dropped by
-    // filterLeadingCredits, which is on by default.
-    //
-    // The bounds that do hold are the leading run and filterLeadingCredits'
-    // intro window. The title line does NOT bound anything -- it starts the run
-    // rather than ending it, since isTitleLine flags it and the loop continues
-    // past it.
+    // Deliberately looser than looksLikeCredit. The accepted cost: a SUNG line
+    // containing a colon ("And then he said：don't go"), reached while the run
+    // is still going, is flagged and then dropped by filterLeadingCredits.
     //
     // Accepted because the run ends at the first line matching neither rule,
-    // normally the first sung line, and because tightening the pattern would put
-    // QQ's real credit lines back into the lyrics.
+    // normally the first sung line, because filterLeadingCredits' intro window
+    // bounds it too, and because tightening the pattern would put QQ's real
+    // credit lines back into the lyrics.
     static const QRegularExpression creditShape(QStringLiteral(R"(^[^：:]{1,24}[：:]\s*\S.*$)"));
     for (auto &line : parsed.lines) {
         const QString text = line.text.simplified();
@@ -414,7 +402,7 @@ LyricDocument QrcParser::assemble(QStringView content, QStringView romanization,
                                       });
     // The embedded [offset:] tag has already been applied to the line and
     // word times by parse(). offsetMs stays reserved for the user's own
-    // per-track adjustment, the same reservation LrcParser::merge documents.
+    // per-track adjustment.
     return {.lines = parsed.lines, .offsetMs = 0, .hasWords = hasWords, .metadata = {}};
 }
 

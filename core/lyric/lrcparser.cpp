@@ -214,8 +214,6 @@ LyricDocument LrcParser::parseBilingual(QStringView source, int *droppedLines)
                     line.translation = second.text;
                 }
                 result.append(std::move(line));
-                // second is always dropped; anything past it in the run is
-                // discarded too (guarded runs above are returned whole).
                 dropped += static_cast<int>(runLength - 1);
             }
         }
@@ -225,8 +223,7 @@ LyricDocument LrcParser::parseBilingual(QStringView source, int *droppedLines)
     if (droppedLines) {
         *droppedLines = dropped;
     }
-    // Same reservation as merge(): offsetMs stays with the user's per-track
-    // adjustment, not anything embedded in the file.
+    // As in merge(), offsetMs is reserved for the user's per-track adjustment.
     return {.lines = result, .offsetMs = 0, .hasWords = false, .metadata = {}};
 }
 

@@ -58,7 +58,6 @@ private Q_SLOTS:
     void cjkAndLatinMixInOneLine()
     {
         const auto words = synthesizeWords(makeLine(QStringLiteral("我 love 你"), 0, 700));
-        // "我 " (2 chars) + "love " (5) + "你" (1) = 8 total weight, 3 tokens.
         QCOMPARE(words.size(), 3);
         QCOMPARE(words.at(0).text, QStringLiteral("我 "));
         QCOMPARE(words.at(1).text, QStringLiteral("love "));
@@ -72,10 +71,8 @@ private Q_SLOTS:
         for (const auto &word : words) {
             texts << word.text;
         }
-        // "up!" and "mean?" keep their trailing punctuation glued to the same
-        // token instead of splitting the exclamation/question mark off on
-        // its own -- there is no whitespace between the letter and the mark
-        // to trigger a boundary.
+        // No whitespace between the letter and the mark, so nothing triggers
+        // a boundary.
         QVERIFY(texts.contains(QStringLiteral("up! ")));
         QVERIFY(texts.contains(QStringLiteral("mean?")));
     }
@@ -107,8 +104,7 @@ private Q_SLOTS:
     void fullwidthIdeographicSpaceNeverBecomesItsOwnToken()
     {
         // Every character here is CJK and so is its own token; the point is
-        // that U+3000 never becomes a *fifth*, standalone token -- it is
-        // folded onto "好"'s tail instead.
+        // that U+3000 never becomes a *fifth*, standalone token.
         const QString text = QStringLiteral("你好　世界");
         const auto words = synthesizeWords(makeLine(text, 0, 400));
         QCOMPARE(words.size(), 4);

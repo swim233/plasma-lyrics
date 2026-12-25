@@ -61,8 +61,7 @@ struct ScoreBreakdown {
     // true when the winning query-side title had a trailing run of tokens
     // removed that exactly names one of the candidate's own artists (DESIGN.md
     // decision 66), e.g. "Song Artist Name" against title "Song" with artists
-    // ["Artist Name"]. Unlike titleViaGlossVariant it depends on the candidate,
-    // not on the query alone. See passesArtistStripGate.
+    // ["Artist Name"]. See passesArtistStripGate.
     bool titleViaArtistStrip = false;
     // What score.title would be with no stripping on either side, whichever
     // variant actually won. Tells "this candidate only cleared the acceptance
@@ -70,11 +69,9 @@ struct ScoreBreakdown {
     // scored higher, but the plain match would have cleared them anyway" (not
     // required) -- see DESIGN.md decision 66.
     double titleWithoutStrip = 0;
-    // Whether titleWithoutStrip came from an alternateTitle. Tracked separately
-    // from titleViaAlternate, which describes the winner: a strip on the
-    // *primary* title can win while the only qualifying plain path went through
-    // an alternateTitle, and passesAliasArtistGate's bar (decision 45) still has
-    // to apply to that path.
+    // Whether titleWithoutStrip came from an alternateTitle, so that
+    // passesAliasArtistGate's bar (decision 45) still applies to that path.
+    // Tracked separately from titleViaAlternate, which describes the winner.
     bool titleWithoutStripViaAlternate = false;
     // true when the winning match came from stripping a trailing gloss off the
     // CANDIDATE's own title or alternateTitle, e.g. "惑星ループ (行星循环)" against
@@ -131,18 +128,14 @@ QString explainMatch(const TrackQuery &query, const QList<Candidate> &candidates
 //     candidate-gloss-duration-threshold / -unknown
 //                                             (passesCandidateGlossGate)
 //
-//   Acceptance-threshold failures -- chooseMatch's loop does `break`: the
-//   ranking is by total, so once the best remaining candidate misses one of
-//   these, no lower-ranked one can be a better answer. `break`, not
-//   `return`, because the localized fallback (decision 45) is judged separately.
+//   Acceptance-threshold failures -- chooseMatch's loop does `break`, which
+//   leaves only the localized fallback (decision 45):
 //     title-threshold, total-threshold
 //
 // The -unknown reasons mean "a duration was not available", which is the
 // common case on AMLL and on .lrc files without a [length:] tag; the paired
 // -threshold reason means the durations were known and far apart. Empty means
-// the candidate would actually be accepted. Callers that only need "why
-// didn't the top-ranked candidate win" (e.g. a resolver log line) can call
-// this on ranked.first() instead of formatting/parsing explainMatch's text.
+// the candidate would actually be accepted.
 QString candidateRejectionReason(const RankedCandidate &candidate);
 
 } // namespace PlasmaLyrics

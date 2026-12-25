@@ -29,19 +29,12 @@ QList<LyricWord> synthesizeWords(const LyricLine &line)
         return result;
     }
 
-    // Token boundaries are decided here; timing is a second, independent pass
-    // below over the finished token texts, so the two concerns (what counts
-    // as a word, how long each gets) never tangle.
     QList<QString> tokens;
-    // Whitespace seen before any token exists: the rule is "attach to the
-    // previous token", and there is none yet. Held here and folded onto the
-    // head of the first token once one appears, rather than ever becoming a
-    // token of its own.
+    // Whitespace seen before any token exists: there is no previous token to
+    // attach it to, so it is folded onto the head of the first one.
     QString leadingWhitespace;
-    // True while the last entry in `tokens` is a still-open Latin/digit/
-    // punctuation run that the next non-whitespace, non-CJK character should
-    // extend rather than start a new token for. A CJK character or a run of
-    // whitespace always closes it.
+    // True while the last entry in `tokens` is a Latin/digit/punctuation run
+    // that the next such character extends.
     bool runOpen = false;
 
     for (const QChar ch : line.text) {
@@ -73,9 +66,8 @@ QList<LyricWord> synthesizeWords(const LyricLine &line)
         }
     }
     if (tokens.isEmpty()) {
-        // Defensive only: line.text.trimmed() being non-empty guarantees at
-        // least one non-whitespace character was seen above, which always
-        // opens a token.
+        // Defensive only: a non-blank line.text always opens at least one
+        // token.
         return result;
     }
 

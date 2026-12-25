@@ -606,7 +606,6 @@ private Q_SLOTS:
         QCOMPARE(sql(path, QStringLiteral("SELECT count(*) FROM provider_miss")),
                  QStringList({QStringLiteral("1")}));
 
-        // A different marker is a different purge.
         const auto other = store.purgeWordLevelLyricsOnce(
             {.marker = QStringLiteral("migration/test-purge-2"), .provider = QStringLiteral("qq"),
              .emptyMissReason = QStringLiteral("empty")});
