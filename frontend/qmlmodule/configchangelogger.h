@@ -10,25 +10,19 @@
 
 namespace PlasmaLyrics {
 
-// Observes one plasmoid instance's kcfg-backed configuration and reports
-// every change as store="applet" (DESIGN.md decision 75 / configlog.h).
+// Observes one plasmoid instance's kcfg-backed configuration and reports every
+// change as store="applet" (DESIGN.md decision 75 / configlog.h).
 //
-// This lives in the applet rather than in each individual settings page
-// because Plasmoid.configuration is shared by all three config pages and
-// both form factors, and because TextPolicy.migrateConfiguration() (run
-// from main.qml's Component.onCompleted) can also write keys
-// programmatically -- one hook on the property map itself catches every
-// write regardless of which page, which form factor, or which code path
-// produced it, without each page having to instrument its own controls.
+// One hook on the property map rather than one per settings page:
+// Plasmoid.configuration is shared by all the config pages and both form
+// factors, and TextPolicy.migrateConfiguration() (run from main.qml's
+// Component.onCompleted) writes keys programmatically.
 //
 // Plasmoid.configuration is a KConfigPropertyMap (KF6 KConfigQml), a
-// QQmlPropertyMap subclass whose valueChanged(key, value) signal carries
-// only the new value -- there is no old value to compare against. The
-// snapshot below is what makes "read the current value once when the map is
-// attached, then diff against that on every signal" possible: it is filled
-// from configuration->keys() the moment configuration is set, and kept in
-// sync as each valueChanged fires, so every change can be reported as an
-// (old, new) pair even though the signal itself never carries one.
+// QQmlPropertyMap subclass whose valueChanged(key, value) signal carries only
+// the new value. The snapshot below supplies the old one: it is filled from
+// configuration->keys() when configuration is set and updated on every
+// valueChanged.
 class ConfigChangeLogger : public QObject
 {
     Q_OBJECT
@@ -59,21 +53,16 @@ Q_SIGNALS:
 private:
     void onValueChanged(const QString &key, const QVariant &value);
 
-    // QPointer rather than a raw pointer: nothing in main.qml destroys the
-    // map before this object today (Plasmoid.configuration outlives the
-    // applet), but there is no language guarantee of that, and a dangling
-    // pointer here would make setConfiguration() disconnect from -- or a
-    // still-pending signal deliver to -- freed memory. QPointer reads back
-    // as null once the map is destroyed, so that path degrades to "no
-    // configuration" instead of undefined behaviour.
+    // QPointer rather than a raw pointer: Plasmoid.configuration outlives the
+    // applet today, but no ownership contract guarantees it. Once the map is
+    // destroyed this reads back as null, i.e. "no configuration", instead of
+    // dangling.
     QPointer<QQmlPropertyMap> m_configuration;
     uint m_appletId = 0;
     QString m_form;
-    // Keyed by config key, value is the already-rendered string
-    // (renderConfigValue()), never the raw QVariant -- comparing rendered
-    // text is what "identical re-assignments produce nothing" needs, since
-    // two QVariants that render the same text (e.g. int 34 vs QString "34")
-    // must not be treated as a change.
+    // Config key -> already-rendered value (renderConfigValue()), never the
+    // raw QVariant: two QVariants that render the same text (e.g. int 34 vs
+    // QString "34") must not be treated as a change.
     QHash<QString, QString> m_snapshot;
 };
 

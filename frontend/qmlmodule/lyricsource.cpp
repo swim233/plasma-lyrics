@@ -232,11 +232,9 @@ QVariantList LyricSource::currentWords() const
 
 QVariantList LyricSource::currentSyntheticWords() const
 {
-    // Document-level gate: as long as any line in the whole document carries
-    // real words, every line -- including this one, even if it happens to
-    // have none itself (a purely instrumental line, say) -- stays on the
-    // real (empty) currentWords() path. Synthesis only ever kicks in for a
-    // document that has no word timings anywhere.
+    // Document-level gate (DESIGN.md decision 74): real words on any line keep
+    // every line on the currentWords() path, including one that has none
+    // itself (a purely instrumental line, say).
     if (m_documentHasWords || m_currentLine < 0 || m_currentLine >= m_lines.size()) {
         return {};
     }
@@ -328,27 +326,20 @@ void LyricSource::updateServiceHealth()
 void LyricSource::reload()
 {
     reloadImpl();
-    // "Determined" means "at least one reload has run to completion",
-    // success or failure alike. Wrapping reloadImpl() rather than sprinkling
-    // a call at each of its several return points keeps that guarantee
-    // structural -- a future new early return in reloadImpl() cannot
-    // silently forget it, the way it would if this lived inline.
+    // "Determined" means "at least one reload has run to completion", success
+    // or failure alike. Set here rather than in reloadImpl(), where an early
+    // return could forget it.
     setDetermined(true);
 }
 
 void LyricSource::setDetermined(bool value)
 {
-    // Deliberately its own signal rather than folding into statusChanged():
-    // on the cold-start-with-a-dead-daemon path, setUnavailable(false) runs
-    // with m_serviceAvailable and m_stale already sitting at their false
-    // initial values, so its own `changed` check comes out false and it
-    // never emits statusChanged() at all (see setUnavailable() below).
-    // determined has to fire regardless of that -- it is the only signal
-    // telling VisibilityPolicy (DESIGN.md decision 40) that the "maybe still
-    // loading" undetermined state is over, one way or the other. Reusing
-    // statusChanged would leave a bound VisibilityPolicy hidden forever, with
-    // no diagnostic text either, on exactly the daemon-down path where
-    // decision 40 says never to hide (service unavailable or stale).
+    // Its own signal rather than statusChanged(): on a cold start with the
+    // daemon down, setUnavailable(false) finds m_serviceAvailable and m_stale
+    // already at their initial values and never emits statusChanged(). A
+    // VisibilityPolicy bound to that would stay undetermined and hide the
+    // widget forever, diagnostic text included, on exactly the path where
+    // DESIGN.md decision 40 says never to hide.
     if (m_determined == value) {
         return;
     }
@@ -444,9 +435,7 @@ void LyricSource::reloadImpl()
             m_lines.append(*line);
         }
     }
-    // Document-level, not line-level (see currentSyntheticWords()): a track
-    // with even one real-worded line never gets synthetic words on any of
-    // its other lines.
+    // Document-level, not line-level: see currentSyntheticWords().
     m_documentHasWords = std::any_of(m_lines.cbegin(), m_lines.cend(), [](const LyricLine &line) {
         return line.words && !line.words->isEmpty();
     });
@@ -477,11 +466,9 @@ void LyricSource::reloadImpl()
     if (oldOffsetMs != m_offsetMs || oldTrackOffsetMs != m_trackOffsetMs) Q_EMIT offsetChanged();
     if (oldFingerprint != m_fingerprint) Q_EMIT canControlProviderChanged();
     // The line *index* is not enough to decide whether the current line
-    // changed: a new song whose position lands on the same index as the old
-    // one leaves it untouched, and every QML binding over currentText /
-    // currentTranslation / currentRomanization / currentWords would then go on
-    // showing the previous song. The getters already return the new content,
-    // which is why polling a getter in a test never caught this.
+    // changed: a new song's position can land on the same index, and every QML
+    // binding over currentText / currentTranslation / currentRomanization /
+    // currentWords would then go on showing the previous song.
     updateCurrentLine(oldLines != m_lines);
 }
 

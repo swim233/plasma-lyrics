@@ -211,12 +211,9 @@ private Q_SLOTS:
         logger.setForm(QStringLiteral("desktop"));
         logger.setConfiguration(heapMap);
 
-        // Nothing in main.qml destroys the map out from under the logger
-        // today, but the property is a plain pointer with no ownership
-        // contract, so this must not crash: the QPointer inside the logger
-        // is expected to read back as null once the map is gone, rather
-        // than leaving a dangling QQmlPropertyMap* for setConfiguration()
-        // to disconnect from or dereference.
+        // The property is a plain pointer with no ownership contract, so a map
+        // destroyed under the logger must not crash it: the QPointer inside is
+        // expected to read back as null.
         delete heapMap;
 
         // Clearing the configuration must not touch the freed map either.

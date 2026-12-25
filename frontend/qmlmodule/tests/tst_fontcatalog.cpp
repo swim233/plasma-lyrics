@@ -490,7 +490,7 @@ private Q_SLOTS:
         QCOMPARE(score("", ""), 0);
     }
 
-    // The constants documented in fontmatching.h, spelled out once.
+    // The scoring constants of fontmatching.cpp, spelled out once.
     void fuzzyScoreValues()
     {
         QCOMPARE(score("a", "a"), 16 + 2 * 10);
@@ -639,11 +639,10 @@ private Q_SLOTS:
         }
     }
 
-    // One family's two lists spelled out, so the catalog's choice between
-    // its upright and its slanted faces is checked against known data. The
-    // Debian CI container has DejaVu Sans Mono with exactly these four faces
-    // (fc-list there: Book, Bold, Oblique, Bold Oblique), so it runs there
-    // too.
+    // One family's two lists spelled out, so the catalog's choice between its
+    // upright and its slanted faces is checked against known data. The Debian
+    // CI container has DejaVu Sans Mono with exactly these four faces, so it
+    // runs there too.
     void installedDejaVuSansMonoItalics()
     {
         const FontCatalog catalog;

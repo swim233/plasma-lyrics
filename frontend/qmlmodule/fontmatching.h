@@ -62,17 +62,19 @@ struct NameIndex
 NameIndex buildNameIndex(const QList<QList<FamilyName>> &patterns, const QStringList &listed);
 
 // fzf-style score of `query` against one name, or nullopt when the query's
-// characters do not all appear in it in order. Case-insensitive; whitespace
-// in the query is ignored, and an empty query scores 0. Each matched
-// character scores 16 plus a bonus for where it sits: 10 at the start of the
-// name, 8 at a word start (after a space, '-', '_' or any other
-// non-alphanumeric character, or on either side of a CJK character, so each
-// CJK character is a word of its own), 7 at a lowercase-to-uppercase or
-// letter-to-digit step. The first query character's bonus counts twice, and
-// a character continuing a run of consecutive matches gets at least the
-// run's first bonus, and at least 4. Skipped characters between two matches
-// cost 3 for the first and 1 for each further one; characters before the
-// first match and after the last are free. The best alignment is taken.
+// characters do not all appear in it in order. Case-insensitive; whitespace in
+// the query is ignored, and an empty query scores 0. Each matched character
+// scores ScoreMatch plus a bonus for where it sits: BonusStart at the start of
+// the name, BonusBoundary at a word start (after a space, '-', '_' or any
+// other non-alphanumeric character, or on either side of a CJK character, so
+// each CJK character is a word of its own), BonusCamel at a
+// lowercase-to-uppercase or letter-to-digit step. The first query character's
+// bonus is multiplied by FirstCharMultiplier, and a character continuing a run
+// of consecutive matches gets at least the run's first bonus, and at least
+// BonusConsecutive. Skipped characters between two matches cost GapStart for
+// the first and GapExtension for each further one; characters before the first
+// match and after the last are free. The best alignment is taken. The
+// constants are fontmatching.cpp's.
 std::optional<int> fuzzyScore(QStringView query, QStringView candidate);
 
 // Indices into `candidates` of the entries matching `query`, best score

@@ -6,10 +6,9 @@
 #include <QTemporaryDir>
 #include <QTest>
 
-// DESIGN.md decision 76: the config pages' reading of whether the Plasma
-// style is dark. The colours below are the Window backgrounds of the styles
-// plasmoidviewer was checked against: breeze-dark's own colors file, and
-// BreezeLight's colour scheme, which "default" follows.
+// DESIGN.md decision 76: the config pages' reading of whether the Plasma style
+// is dark. The colours below are real Window backgrounds: breeze-dark's own
+// colors file, and BreezeLight's colour scheme, which "default" follows.
 class PlasmaStyleTest : public QObject
 {
     Q_OBJECT

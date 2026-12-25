@@ -78,10 +78,9 @@ bool GlobalConfig::save()
         PlasmaLyrics::reportSaveFailed(QStringLiteral("db"), QStringLiteral("db-write-failed"));
         return false;
     }
-    // Reflects the storage layer's own clamping rather than assuming it
-    // matches what was just sent -- setOffsetMs() above already clamps, so
-    // this is a no-op in practice, but it keeps the two invariants (QML-side
-    // and storage-side) from silently drifting apart if either changes.
+    // Read back rather than assumed: setOffsetMs() above already clamps, so
+    // this is a no-op unless the storage layer's own clamping ever differs
+    // from it.
     m_offsetMs = store.globalOffsetMs();
     if (m_unsavedChanges) {
         m_unsavedChanges = false;

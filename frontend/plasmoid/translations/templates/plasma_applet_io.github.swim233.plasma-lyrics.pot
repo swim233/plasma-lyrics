@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 22:38+0800\n"
+"POT-Creation-Date: 2026-12-26 07:32+0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -59,15 +59,9 @@ msgid ""
 "systemctl --user enable --now plasma-lyricsd"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/TrackInfo.qml:39
-#: frontend/plasmoid/package/contents/ui/config/TrackOffsetEditor.qml:66
-msgctxt "@info track info: %1 is the song title, %2 is the artist name(s)"
-msgid "%1 — %2"
-msgstr ""
-
 #: frontend/plasmoid/package/contents/ui/main.qml:118
 #: frontend/plasmoid/package/contents/ui/main.qml:472
-#: frontend/qmlmodule/lyricsource.cpp:607
+#: frontend/qmlmodule/lyricsource.cpp:594
 msgid "Desktop Lyrics"
 msgstr ""
 
@@ -139,6 +133,12 @@ msgstr ""
 
 #: frontend/plasmoid/package/contents/ui/main.qml:556
 msgid "Reset this song's offset (%1 ms)"
+msgstr ""
+
+#: frontend/plasmoid/package/contents/ui/TrackInfo.qml:39
+#: frontend/plasmoid/package/contents/ui/config/TrackOffsetEditor.qml:66
+msgctxt "@info track info: %1 is the song title, %2 is the artist name(s)"
+msgid "%1 — %2"
 msgstr ""
 
 #: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:267
@@ -1039,22 +1039,22 @@ msgstr ""
 msgid "Other lyrics source (%1)"
 msgstr ""
 
-#: frontend/qmlmodule/backendconfig.cpp:255
+#: frontend/qmlmodule/backendconfig.cpp:252
 msgid "Could not parse the address."
 msgstr ""
 
-#: frontend/qmlmodule/backendconfig.cpp:257
+#: frontend/qmlmodule/backendconfig.cpp:254
 msgid "Unsupported protocol. Only socks5 and http are supported."
 msgstr ""
 
-#: frontend/qmlmodule/backendconfig.cpp:259
+#: frontend/qmlmodule/backendconfig.cpp:256
 msgid "The address is missing a host."
 msgstr ""
 
-#: frontend/qmlmodule/backendconfig.cpp:261
+#: frontend/qmlmodule/backendconfig.cpp:258
 msgid "The address is missing a port."
 msgstr ""
 
-#: frontend/qmlmodule/backendconfig.cpp:263
+#: frontend/qmlmodule/backendconfig.cpp:260
 msgid "The address must not include a path or query."
 msgstr ""

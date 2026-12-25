@@ -37,11 +37,10 @@ bool VisibilityPolicy::idle() const
 {
     // Same underlying condition LyricsView.qml's effectiveText falls back to
     // idleText on: a title can go empty before playbackStatus catches up to
-    // Stopped, and the two must not disagree about whether there is "a
-    // song" on screen. Not a claim that the two are exact mirrors, though --
-    // LyricsView tests lyricState for searching/not-found/no-lyric *before*
-    // this condition, so a state crossing one of those with Stopped could in
-    // principle still show text while this already calls it hide-worthy.
+    // Stopped, and the two must agree on it. Not an exact mirror: LyricsView
+    // tests lyricState for searching/not-found/no-lyric *before* this
+    // condition, so one of those states combined with Stopped could still show
+    // text while this already calls it hide-worthy.
     return m_playbackStatus == QStringLiteral("Stopped") || m_trackTitle.isEmpty();
 }
 
@@ -96,10 +95,9 @@ void VisibilityPolicy::setDetermined(bool value)
     const bool becameDetermined = value && !m_determined;
     m_determined = value;
     Q_EMIT determinedChanged();
-    // The undetermined -> determined transition happens exactly once, ever
-    // (LyricSource::determined never goes back to false), and it is the one
-    // case that must bypass the buffer entirely: see evaluateColdStart().
-    // Every other property change funnels through the ordinary evaluate().
+    // Happens at most once (LyricSource::determined never goes back to false),
+    // and is the one change that must bypass the buffer: see
+    // evaluateColdStart().
     if (becameDetermined) {
         evaluateColdStart();
     } else {
@@ -146,26 +144,18 @@ void VisibilityPolicy::stopHideTimer()
 
 void VisibilityPolicy::evaluateColdStart()
 {
-    // The very first determination must land instantly in whichever
-    // direction it goes: there is no "elapsed so far" to weigh against the
-    // buffer yet, and applying the buffer here would mean every login (or
-    // every daemon restart) fades in before it is allowed to fade back out.
-    // DESIGN.md decision 40: a cold start that is already hide-worthy lands
-    // straight at hidden, with no fade. QML gates the fade animation itself
-    // on having passed this first determination (see main.qml); here it just
-    // means: no timer, ever, for this one call.
+    // DESIGN.md decision 40: the first determination lands at once in
+    // whichever direction it goes, with no timer. Applying the buffer here
+    // would show the widget on every login or daemon restart only to fade it
+    // out again. QML gates the fade animation itself on having passed this
+    // first determination (see main.qml).
     stopHideTimer();
-    // Tracking m_hideWorthySinceMs happens regardless of m_enabled below --
-    // this is the one moment real data first arrives, and a later toggle of
-    // the master switch (see evaluate()'s comment) needs this baseline to
-    // already be there even if auto-hide was off when it was established.
+    // Tracked even with auto-hide off: a later toggle of the master switch
+    // measures the buffer from this baseline (see evaluate()).
     const bool rawHideWorthy = m_serviceAvailable && !m_stale && (idle() || filtered());
     m_hideWorthySinceMs = rawHideWorthy ? m_clock() : -1;
 
-    // Checked before anything else, output-wise: with the feature off there
-    // is nothing for the "undetermined behaves as hidden" landing state to
-    // protect (see evaluate()'s matching check for the full rationale). This
-    // mirrors evaluate()'s precedence exactly, on purpose.
+    // The first output check, as in evaluate(), which explains why.
     if (!m_enabled) {
         setShouldBeVisible(true);
         return;
@@ -176,19 +166,11 @@ void VisibilityPolicy::evaluateColdStart()
 
 void VisibilityPolicy::evaluate()
 {
-    // Bookkeeping first, unconditionally -- independent of m_enabled *and*
-    // of what happens below. m_hideWorthySinceMs's own header comment
-    // promises this, and evaluateColdStart() already keeps that promise;
-    // this used to gate it behind the m_enabled check below too, which
-    // broke the promise for exactly one path: idle (or filtered) becoming
-    // true *after* cold start while auto-hide is still off. With no
-    // timestamp recorded, re-enabling later would treat "now" as the start
-    // of a fresh buffer instead of immediately recognising the buffer had
-    // long since run out -- decision 40's "缓冲计的是判据成立至今多久"
-    // requires the former to be tracked regardless of whether the latter
-    // is even switched on. Folding m_determined into rawHideWorthy here
-    // means an undetermined instance still resets the timestamp exactly as
-    // before: none of the tracked properties carry real information yet.
+    // Tracked independently of m_enabled and m_hideNonMusic: decision 40's
+    // buffer counts the time since the hide condition became true, so
+    // switching either on after a long wait must hide at once rather than
+    // start a fresh buffer. An undetermined instance resets the timestamp:
+    // none of the tracked properties carry real information yet.
     const bool rawHideWorthy = m_determined
         && m_serviceAvailable && !m_stale && (idle() || filtered());
     if (rawHideWorthy) {
@@ -199,18 +181,12 @@ void VisibilityPolicy::evaluate()
         m_hideWorthySinceMs = -1;
     }
 
-    // Auto-hide switched off suppresses nothing -- not even the
-    // "undetermined behaves as hidden" state below. That state exists only
-    // to stop the *feature* from flashing content it is about to fade out;
-    // with the feature off there is nothing to suppress, and the widget must
-    // look exactly as it did before this feature existed. This has to be
-    // the very first *output* check: decision 40 ships auto-hide default OFF
-    // specifically so existing users see zero behaviour change, and most
-    // properties bound from QML land on values that equal their C++
-    // defaults at construction time (see m_shouldBeVisible's comment in the
-    // header) -- so a check placed *after* the undetermined branch would
-    // still let a disabled instance flash HiddenStatus for the one
-    // event-loop turn before LyricSource's first reload() completes.
+    // Has to be the first *output* check, ahead of the undetermined branch:
+    // "undetermined behaves as hidden" exists only to stop the *feature* from
+    // flashing content it is about to fade out. With auto-hide off (the
+    // default, decision 40) a check placed after it would let the instance
+    // flash HiddenStatus for the one event-loop turn before LyricSource's
+    // first reload() completes.
     if (!m_enabled) {
         stopHideTimer();
         setShouldBeVisible(true);
@@ -218,21 +194,14 @@ void VisibilityPolicy::evaluate()
     }
 
     if (!m_determined) {
-        // Same five values as a confirmed-unavailable daemon (see
-        // LyricSource::setDetermined's comment) -- undetermined behaves like
-        // hidden, full stop, no timer running underneath it.
+        // Behaves as hidden, with no timer running. The other five inputs
+        // cannot tell this state from a confirmed-unavailable daemon, which
+        // must never hide (see LyricSource::setDetermined()'s comment).
         stopHideTimer();
         setShouldBeVisible(false);
         return;
     }
 
-    // Whether we are anywhere in "no song" territory, independent of
-    // hideNonMusic (m_enabled and m_determined are both already known true
-    // above). DESIGN.md decision 40, "缓冲计的是判据成立至今多久，不是配置
-    // 变更至今多久" -- ticking the master switch on after being idle for an
-    // hour must fade out right away, not restart a fresh delay. See
-    // evaluateColdStart() for the mirror-image rule that applies to the very
-    // first determination instead.
     if (!rawHideWorthy) {
         stopHideTimer();
         setShouldBeVisible(true);
@@ -258,14 +227,10 @@ void VisibilityPolicy::evaluate()
         setShouldBeVisible(false);
         return;
     }
-    // Re-arm only when the deadline itself actually moved -- e.g. delayMs
-    // changed mid-buffer. Something going hide-worthy-adjacent again while
-    // already buffering with nothing else changed (idle -> filtered,
-    // decision 40's "filtered 走同一个缓冲键", or an unrelated property like
-    // hideNonMusic notifying while the current reason is idle) must not
-    // perturb an already-correct countdown: restarting unconditionally on
-    // every evaluate() call is the same mistake as never restarting at all,
-    // just aimed the other way (see tst_visibilitypolicy.cpp).
+    // Re-arm only when the deadline itself moved, e.g. delayMs changed
+    // mid-buffer. Any other change while buffering (idle -> filtered, which
+    // share one buffer per decision 40, or hideNonMusic notifying while the
+    // reason is idle) must not restart an already-correct countdown.
     if (!m_hideTimer.isActive() || m_armedDeadlineMs != deadlineMs) {
         m_hideTimer.start(static_cast<int>(remainingMs));
         m_armedDeadlineMs = deadlineMs;

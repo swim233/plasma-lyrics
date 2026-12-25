@@ -15,14 +15,12 @@
 namespace {
 
 // GlobalConfig() always opens LyricStore at its default path (DESIGN.md
-// decision 41 -- unlike BackendConfig's tests, there is no per-test
-// QTemporaryDir override), and no other test binary in this repo touches
-// that path (it carries no RESOURCE_LOCK, unlike the shared ini file). That
-// makes it safe to substitute a directory for the database file for the
-// lifetime of one test: replaces any file there with an empty directory on
-// construction (so LyricStore::open()'s QSqlDatabase::open() fails) and
-// puts the path back to a clean slate on destruction, so later tests in
-// this binary see a fresh database again.
+// decision 41), with no per-test override. No other test binary touches that
+// path (hence no RESOURCE_LOCK, unlike the shared ini file), so it is safe to
+// substitute an empty directory for the database file for the lifetime of one
+// test, which makes LyricStore::open()'s QSqlDatabase::open() fail. The
+// destructor puts the path back to a clean slate, so later tests in this
+// binary see a fresh database again.
 class ScopedDatabasePathIsADirectory
 {
 public:
@@ -44,8 +42,8 @@ private:
 };
 
 // Mirrors daemon/tests/tst_controlservice.cpp's helper of the same shape,
-// extended to also record severity (tst_backendconfig.cpp keeps its own
-// copy too -- one per test file is the existing practice here).
+// extended to also record severity. One copy per test file is the practice
+// here.
 QList<QPair<QtMsgType, QString>> *capturedMessages = nullptr;
 
 void captureMessages(QtMsgType type, const QMessageLogContext &, const QString &message)

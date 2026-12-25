@@ -13,10 +13,8 @@
 // QSGGeometryNode with Qt's own QSGVertexColorMaterial -- no shader of our
 // own. AnimatedLyric feeds it the line being sung and calls detach() on every
 // line switch; the particles themselves are WordParticles' pure functions of
-// positionMs, so pausing freezes them and every line the layer still holds
-// lands, after a seek, where playing would have put it. No other line comes
-// back: not one a seek jumped over, which was never captured, nor one
-// already pruned, such as the line before the target of a backward seek.
+// positionMs, so pausing freezes them and a seek needs no handling here
+// (wordparticles.h says which lines can come back).
 //
 // The node exists only while some particle is visible: with nothing to draw
 // the node is deleted, and the next visible particle gets a fresh one. A node
@@ -25,9 +23,10 @@
 // fills up again -- such a node stays invisible until something unrelated
 // changes the scene's structure.
 //
-// The software backend (QT_QUICK_BACKEND=software, and QT_QPA_PLATFORM=
-// offscreen, which the QML suite runs on) draws no custom geometry node at
-// all: there the particles are simply not seen, and nothing else changes.
+// The software backend (QT_QUICK_BACKEND=software, and
+// QT_QPA_PLATFORM=offscreen, which the QML suite runs on) draws no custom
+// geometry node at all: there the particles are simply not seen, and nothing
+// else changes.
 class WordParticleLayer : public QQuickItem
 {
     Q_OBJECT
@@ -47,7 +46,7 @@ class WordParticleLayer : public QQuickItem
     // can carry on with the very same line.
     Q_PROPERTY(QString fingerprint READ fingerprint WRITE setFingerprint NOTIFY fingerprintChanged)
     Q_PROPERTY(qreal positionMs READ positionMs WRITE setPositionMs NOTIFY positionMsChanged)
-    // Motion is defined at 34 px and scales by x = fontSize / 34, the
+    // Motion scales by x = fontSize / WordParticles::kReferencePixelSize, the
     // particles' size by g(x) (WordParticles::sizeScale).
     Q_PROPERTY(int fontSize READ fontSize WRITE setFontSize NOTIFY fontSizeChanged)
     // Only the RGB is used; the brightness envelope stands in for alpha.

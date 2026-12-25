@@ -87,33 +87,19 @@ private:
     bool m_hideNonMusic = true;
     int m_delayMs = 5000;
 
-    // Visible by default. This is not just "a sensible starting guess" --
-    // QML applies every declarative property binding (including `enabled:`)
-    // during construction, and a setter that receives the same value the
-    // member already holds returns early without calling evaluate() (see
-    // e.g. setEnabled()). Auto-hide ships default OFF (decision 40), so on
-    // a fresh install every one of the six inputs' and three config
-    // properties' bound initial value coincides with its C++ default here,
-    // and NOTHING calls evaluate() before main.qml's Component.onCompleted
-    // reads shouldBeVisible for the first time. That first read has to look
-    // like auto-hide was never touched -- true -- not like the "undetermined
-    // behaves as hidden" rule from decision 40, which exists only to stop
-    // the *feature* from flashing content it's about to fade out and has
-    // nothing to say when the feature is off. Whenever a bound property
-    // *does* differ from its default, the corresponding setter runs
-    // evaluate()/evaluateColdStart() for real and overwrites this with the
-    // correct answer before anything ever reads it.
+    // Visible until something evaluates. A setter that receives the value its
+    // member already holds returns without calling evaluate(), and with
+    // auto-hide off (the default, decision 40) every value QML binds during
+    // construction may equal its C++ default, so NOTHING may have evaluated
+    // when main.qml's Component.onCompleted first reads shouldBeVisible. That
+    // read has to look as if auto-hide did not exist, not like "undetermined
+    // behaves as hidden".
     bool m_shouldBeVisible = true;
     // Monotonic timestamp of when serviceAvailable && !stale && (idle ||
-    // filtered) last became true, independent of `enabled`/`hideNonMusic` --
-    // see evaluate()'s comment for why the buffer has to be measured against
-    // this rather than against whichever config flip most recently made
-    // hiding actually apply.
+    // filtered) last became true, -1 while it is false. Independent of
+    // `enabled`/`hideNonMusic`: see evaluate().
     qint64 m_hideWorthySinceMs = -1;
-    // The absolute deadline (monotonic ms) the running m_hideTimer is
-    // currently armed to fire at, or -1 if it isn't armed. Lets evaluate()
-    // tell "still counting down to the same moment" apart from "the
-    // deadline moved" -- e.g. delayMs changed mid-buffer -- so it restarts
-    // the timer exactly when it needs to and never otherwise.
+    // The absolute deadline (monotonic ms) m_hideTimer is armed to fire at, or
+    // -1 if it isn't armed. Lets evaluate() re-arm only when it moves.
     qint64 m_armedDeadlineMs = -1;
 };

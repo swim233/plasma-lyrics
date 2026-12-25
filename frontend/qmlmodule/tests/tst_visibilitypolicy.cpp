@@ -3,22 +3,17 @@
 #include <QTest>
 #include <vector>
 
-// DESIGN.md decision 40. Every scenario below sets `delayMs` large enough
-// (or, for the cold-start rows, doesn't matter at all) that if a test
-// wrongly took the buffered path instead of the bypass it means to exercise,
-// the assertion would fail rather than pass by accident because the buffer
-// happened to be short.
+// DESIGN.md decision 40. Where a scenario means to exercise the bypass,
+// `delayMs` is large enough that wrongly taking the buffered path fails the
+// assertion instead of passing by accident.
 class VisibilityPolicyTest : public QObject
 {
     Q_OBJECT
 
 private Q_SLOTS:
     // The six-input truth table, including the "undetermined" row and the
-    // service-unavailable exception. Every row goes through
-    // evaluateColdStart() (determined is set last, after the other five),
-    // which is deliberately how a freshly-constructed policy always starts
-    // out -- so this doubles as coverage that the bypass applies uniformly,
-    // not just to a hand-picked idle case.
+    // service-unavailable exception. determined is set last, after the other
+    // five, so every row goes through evaluateColdStart().
     void truthTable()
     {
         struct Row
@@ -85,18 +80,12 @@ private Q_SLOTS:
         }
     }
 
-    // DESIGN.md decision 40 ships auto-hide default OFF specifically so
-    // nothing changes for anyone who has never touched it. QML applies every
-    // declarative property binding by calling the matching setter during
-    // construction, and a setter that receives the same value the member
-    // already defaults to returns early without calling evaluate() at all
-    // (see setEnabled() et al.) -- so on a fresh install, where every one of
-    // main.qml's bound properties happens to equal its own C++ default here,
-    // evaluate() never runs before anything first reads shouldBeVisible.
-    // That first read (main.qml's Component.onCompleted, ahead of
-    // LyricSource's deferred first reload()) has to see "visible", matching
-    // pre-feature behaviour -- not "hidden" from the undetermined rule below,
-    // which exists to protect a feature that here is not even switched on.
+    // With auto-hide off (the default, DESIGN.md decision 40) every property
+    // main.qml binds may equal its C++ default, so each setter returns early
+    // and evaluate() has not run when main.qml's Component.onCompleted first
+    // reads shouldBeVisible, ahead of LyricSource's deferred first reload().
+    // That read has to see "visible", not "hidden" from the undetermined rule
+    // below, which protects a feature that here is not even switched on.
     void staysVisibleBeforeAnythingIsEverSet()
     {
         VisibilityPolicy policy;
@@ -118,7 +107,7 @@ private Q_SLOTS:
 
         policy.setDetermined(true);
         // No QTest::qWait anywhere in this test: the assertion below has to
-        // hold synchronously, proving the 5s delay was never applied.
+        // hold synchronously, proving the delay was never applied.
         QVERIFY(!policy.shouldBeVisible());
     }
 
@@ -144,22 +133,16 @@ private Q_SLOTS:
         policy.setPlaybackStatus(QStringLiteral("Playing"));
         QVERIFY(policy.shouldBeVisible());
 
-        // Wait past where the original timer would have fired. If the timer
-        // had merely been outrun rather than actually stopped, this would
-        // catch a stale, spurious hide.
+        // Past where the original timer would have fired: a timer merely
+        // outrun rather than actually stopped would hide here.
         QTest::qWait(120);
         QVERIFY(policy.shouldBeVisible());
     }
 
-    // Re-arming the hide timer has to react to delayMs changing mid-buffer,
-    // but only by exactly the right amount: neither ignoring the change (the
-    // deadline stays at the stale original mark) nor recomputing it as a
-    // fresh full delayMs counted from *now* (which would double-count the
-    // time already elapsed). Confirmed by trying both of those broken
-    // shapes against this test before landing the fix: the stale variant
-    // (drop the `m_armedDeadlineMs != deadlineMs` check and never re-arm)
-    // still shows visible at the check below, and so does a "restart with
-    // m_delayMs" variant that forgets to subtract elapsed time.
+    // Re-arming the hide timer has to react to delayMs changing mid-buffer by
+    // exactly the right amount: neither keeping the original deadline nor
+    // counting a fresh full delayMs from *now*, which would double-count the
+    // time already elapsed.
     void adjustsTheHideDeadlineWhenDelayChangesMidBuffer()
     {
         VisibilityPolicy policy;
@@ -178,25 +161,19 @@ private Q_SLOTS:
         QTest::qWait(50);
         QVERIFY(policy.shouldBeVisible());
 
-        // Shortened to 100ms while ~50ms of it has already elapsed: the new
-        // deadline is ~100ms after idle *began* (t=100), i.e. ~50ms from
-        // this call -- not the untouched stale mark (t=400), and not a
-        // fresh 100ms counted from this instant either (that would be
-        // t=150).
+        // The new deadline counts from when idle *began*, so part of it has
+        // already elapsed at this call.
         policy.setDelayMs(100);
 
-        QTest::qWait(75); // ~125ms since idle began: past t=100, short of
-                          // both t=150 and t=400
+        QTest::qWait(75); // past the new deadline, short of both wrong ones
         QVERIFY(!policy.shouldBeVisible());
     }
 
     // Companion to the test above: a property that does not change *why* we
     // are hide-worthy (idle here, so hideNonMusic is irrelevant) still
-    // re-evaluates and must leave the deadline exactly where it was --
-    // neither stale nor pushed out. A variant that restarts the timer with
-    // a fresh m_delayMs on every evaluate() call, forgetting to account for
-    // time already elapsed, extends the deadline here and fails the check
-    // below; confirmed by trying that variant before landing the fix.
+    // re-evaluates and must leave the deadline exactly where it was.
+    // Restarting the timer with a fresh m_delayMs on every evaluate() call
+    // would push it out.
     void irrelevantPropertyChangeMidBufferDoesNotMoveTheDeadline()
     {
         VisibilityPolicy policy;
@@ -248,17 +225,12 @@ private Q_SLOTS:
         QVERIFY(policy.shouldBeVisible());
     }
 
-    // QA regression: idle beginning *after* cold start, while auto-hide is
-    // still off, must be tracked exactly like idle-already-true-at-cold-start
-    // is. Cold start here is *playing* (not hide-worthy, so
-    // evaluateColdStart() records nothing), then playback stops while the
-    // switch is still off, then a long wait, then the switch flips on --
-    // must hide immediately, not restart a fresh buffer from the moment of
-    // enabling. This is the gap the previous fix for the "toggled on after a
-    // long idle" scenario below left open: gating m_hideWorthySinceMs's own
-    // bookkeeping behind m_enabled (rather than only the output) meant a
-    // hide-worthy transition that happens *after* cold start while disabled
-    // was never timestamped at all.
+    // Idle beginning *after* cold start, while auto-hide is still off, must be
+    // tracked exactly like idle-already-true-at-cold-start is: cold start here
+    // is *playing*, so evaluateColdStart() records nothing, and flipping the
+    // switch on later must hide immediately rather than start a fresh buffer.
+    // Guards against gating m_hideWorthySinceMs's own bookkeeping behind
+    // m_enabled.
     void tracksIdleStartEvenWhileDisabledSoEnablingLaterHidesImmediately()
     {
         qint64 now = 0;
@@ -277,25 +249,17 @@ private Q_SLOTS:
         policy.setPlaybackStatus(QStringLiteral("Stopped")); // idle begins, still disabled
         QVERIFY(policy.shouldBeVisible());
 
-        now += 20000; // idle 20s while still disabled -- far past the 5s delay
+        now += 20000; // far past the 5s delay, still disabled
         policy.setEnabled(true);
-        // Hides right away: idle's start time was tracked the whole time,
-        // even though nothing was watching it while the switch was off.
+        // Hides right away: idle's start was tracked while the switch was off.
         QVERIFY(!policy.shouldBeVisible());
     }
 
-    // QA2: rawHideWorthy's `filtered()` and `!m_stale` conjuncts
-    // (visibilitypolicy.cpp's evaluate(), not evaluateColdStart()) had zero
-    // coverage on the evaluate() path -- every filtered/stale row in
-    // truthTable() calls setDetermined(true) *last*, so they only ever
-    // exercise evaluateColdStart()'s copy of the same logic. This test
-    // reaches "filtered" via a setter call *after* setDetermined(true) has
-    // already run, landing on evaluate() instead: cold start is
-    // Playing+titled (not hide-worthy), then lyricState flips to "filtered"
-    // afterwards. Dropping `|| filtered()` from evaluate()'s rawHideWorthy
-    // means a video starting mid-session, after the widget has already
-    // settled, would silently never be tracked as hide-worthy again for the
-    // rest of that session.
+    // The `filtered()` conjunct of evaluate()'s rawHideWorthy. truthTable()
+    // only reaches evaluateColdStart()'s copy of that logic, because it calls
+    // setDetermined(true) *last*; here "filtered" arrives after it. Without
+    // the conjunct a video starting mid-session, after the widget has settled,
+    // would never hide it.
     void filteredBecomingTruePostDeterminationHidesAfterTheBuffer()
     {
         VisibilityPolicy policy;
@@ -315,15 +279,12 @@ private Q_SLOTS:
         QTRY_VERIFY(!policy.shouldBeVisible()); // buffer elapses for real
     }
 
-    // QA2's other half: `!m_stale` on the evaluate() path. Cold start is
-    // again not hide-worthy (playing + titled), then both stale and idle
-    // arrive together via setters. Decision 40 pins "!serviceAvailable ||
-    // stale 时绝不隐藏，且不可配置" -- the one surface (LyricsView.qml's
-    // Loader) telling the user the daemon crashed must never be the thing
-    // auto-hide fades out from under them. Dropping `!m_stale` from
-    // evaluate()'s rawHideWorthy would let a daemon crash mid-session (which
-    // typically also makes the last-known playback state look idle) hide the
-    // widget instead of leaving that diagnostic surface up.
+    // The `!m_stale` conjunct on the same evaluate() path: stale and idle
+    // arrive together after cold start. Decision 40: never hide while
+    // !serviceAvailable || stale, and no setting changes that. A daemon crash
+    // mid-session typically also makes the last-known playback state look
+    // idle, and would otherwise hide LyricsView.qml's Loader, the one surface
+    // telling the user about the crash.
     void staleBecomingTruePostDeterminationStaysVisibleWithNoTimerArmed()
     {
         VisibilityPolicy policy;
@@ -342,19 +303,15 @@ private Q_SLOTS:
         policy.setPlaybackStatus(QStringLiteral("Stopped")); // ...and now idle too
         QVERIFY(policy.shouldBeVisible());
 
-        // If a timer had been (wrongly) armed despite staleness, it would
-        // have fired well within this wait -- staying visible here proves
-        // none was armed, not just that this check outran it.
+        // A timer (wrongly) armed despite staleness would have fired well
+        // within this wait.
         QTest::qWait(60);
         QVERIFY(policy.shouldBeVisible());
     }
 
     // DESIGN.md decision 40: the buffer counts time since the hide condition
-    // became true, not time since the configuration changed. Not one of the
-    // four tests the lead's checklist names explicitly, but a direct spec
-    // point (decision 40, consensus doc §2 #38) that the simpler "arm a timer
-    // on the hide-worthy transition" design would get wrong, so it earns its
-    // own case.
+    // became true, not time since the configuration changed. A design that
+    // only arms a timer on the hide-worthy transition would get this wrong.
     void hidesImmediatelyWhenEnabledIsToggledOnAfterALongIdle()
     {
         qint64 now = 0;

@@ -51,10 +51,9 @@ if(BUILD_TESTING)
         backendconfig.cpp
         frontendlogging.cpp
         settingslog.cpp
-        # Q24 / DESIGN.md decision 67 coverage needs the daemon's own
-        # Config reading the same ini file BackendConfig::save() just
-        # wrote, to prove the two sides agree on providers/order and
-        # providers/enabled's post-migration behaviour.
+        # DESIGN.md decision 67 coverage needs the daemon's own Config reading
+        # the same ini file BackendConfig::save() just wrote, to prove the two
+        # sides agree.
         ${CMAKE_SOURCE_DIR}/daemon/src/config.cpp
         ${CMAKE_SOURCE_DIR}/daemon/src/logging.cpp
     )

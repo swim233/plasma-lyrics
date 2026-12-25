@@ -368,13 +368,12 @@ void Field::setLiveFollow(double offsetX, double offsetY, double opacity)
 void Field::detach(double positionMs)
 {
     // Only the words started by now, each with all of its particles. Lines
-    // overlap -- duets and backing vocals in AMLL, some QRC -- and the next
-    // one takes over the moment it starts, so a line can be switched away
-    // from with words still to come; born later, those would rise from where
-    // the line was, over whatever the slot shows by then. A word that has
-    // just started is being sung, though, and keeps the particles its 90 ms
-    // birth window still holds: most often it is a QQ line's held last
-    // note, whose line ends before the word does.
+    // overlap -- duets and backing vocals in AMLL, some QRC -- so a line can
+    // be switched away from with words still to come; born later, those would
+    // rise from where the line was, over whatever the slot shows by then. Not
+    // cut by birth time instead: a word that has just started is being sung,
+    // most often a QQ line's held last note, whose line ends before the word
+    // does, and would lose the particles its birth window still holds.
     Snapshot kept = m_live;
     kept.particles.removeIf([positionMs](const Particle &p) { return p.wordStartMs > positionMs; });
     if (!kept.particles.isEmpty()) {
@@ -481,8 +480,8 @@ double sizeScale(double scale)
     if (scale <= 1) {
         return scale;
     }
-    // The same 0.5 as the headroom and the e-folding, so that the slope at
-    // 34 px is 1 and the curve leaves the straight line without a kink.
+    // The headroom is the e-folding too, so that the slope at the reference
+    // size is 1 and the curve leaves the straight line without a kink.
     return 1 + kSizeHeadroom * (1 - std::exp(-(scale - 1) / kSizeHeadroom));
 }
 

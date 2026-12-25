@@ -92,10 +92,10 @@ private:
     static void writeWordSnapshot(const QString &path, int seq, const QList<LyricWord> &words)
     {
         QDir().mkpath(QFileInfo(path).absolutePath());
-        // Named assignment rather than aggregate braces: LyricLine has gained
-        // two optional members already, and every positional site warned each
-        // time. This one cannot warn and cannot silently shift meaning when
-        // the next field lands between two identically typed neighbours.
+        // Named assignment rather than aggregate braces: a member added to
+        // LyricLine makes every positional site warn, and silently shifts the
+        // values' meaning when it lands between two identically typed
+        // neighbours. GCC warns on designated initialisers as well.
         LyricLine line;
         line.startMs = 1000;
         line.endMs = 2000;
@@ -128,9 +128,8 @@ private:
 
     // Writes an arbitrary multi-line document, positioned so `positionMs`
     // (relative to the anchor below) lands inside whichever line the caller
-    // wants current. Used for the document-level (not line-level) synthetic
-    // word gate and for the next line, which writeSnapshot()/writeWordSnapshot()
-    // above -- both single-line -- cannot exercise.
+    // wants current; writeSnapshot()/writeWordSnapshot() above are both
+    // single-line.
     static void writeDocumentSnapshot(const QString &path, int seq, const LyricLines &lines,
                                       qint64 positionMs = 1000, int offsetMs = 0,
                                       const QString &state = QStringLiteral("ok"),
@@ -175,10 +174,10 @@ private:
         return line;
     }
 
-    // DESIGN.md decision 81. "two" starts 2150 ms after "one" ends, more
-    // than a lead of 2000 ms, so that lead moves it in at 1050 ms, 50 ms past
-    // the anchored position of 1000 ms; "three" starts 500 ms after "two"
-    // ends and moves in as soon as "two" ends.
+    // DESIGN.md decision 81. With a lead of 2000 ms, "two" is further from the
+    // end of "one" than the lead, so it moves in just past the anchored
+    // position; "three" is closer to the end of "two" than that, so it moves
+    // in as soon as "two" ends.
     static LyricLines leadDocument()
     {
         return {plainLine(500, 900, QStringLiteral("one")), plainLine(3050, 4000, QStringLiteral("two")),
@@ -204,11 +203,11 @@ private:
     }
 
 private Q_SLOTS:
-    // providerDisplayName() goes through i18nd(), so the expected strings below
-    // are only stable when the catalogue lookup is pinned to the source
+    // providerDisplayName() goes through i18nd(), so the expected strings
+    // below are only stable when the catalogue lookup is pinned to the source
     // language. Without this the suite fails on any machine whose session
     // locale has an installed translation -- including this project's own
-    // plasma-lyrics-git install, which puts zh_CN into /usr/share/locale.
+    // plasma-lyrics-git install.
     void initTestCase()
     {
         KLocalizedString::setLanguages({QStringLiteral("en_US")});
@@ -233,8 +232,8 @@ private Q_SLOTS:
         QTemporaryDir directory;
         const QString path = directory.filePath(QStringLiteral("runtime/state.json"));
         qint64 now = 1000000000;
-        // The line ends 50 ms past the anchored position. Nothing polls any more,
-        // so the source only clears it if it armed a timer on that boundary.
+        // The line ends just past the anchored position. Nothing polls, so the
+        // source only clears it if it armed a timer on that boundary.
         writeSnapshot(path, 1, now, QStringLiteral("first"), QCoreApplication::applicationPid(), 1050);
         LyricSource source([&now] { return now; });
         source.setSnapshotPath(path);
@@ -245,11 +244,10 @@ private Q_SLOTS:
 
     void aSongChangeLandingOnTheSameLineIndexStillNotifies()
     {
-        // The line *index* is not enough to decide the current line changed.
-        // Both snapshots below sit on index 0, so advance() used to leave
-        // m_currentLine alone and emit nothing -- while currentText() already
-        // returned the new song. Polling a getter therefore never caught it;
-        // only a QML binding did, by going on showing the previous song.
+        // Both snapshots below sit on index 0, so the line *index* does not
+        // tell that the current line changed. The signal is what counts:
+        // currentText() returns the new song either way, and only a QML
+        // binding would go on showing the previous one.
         QTemporaryDir directory;
         const QString path = directory.filePath(QStringLiteral("runtime/state.json"));
         writeSnapshot(path, 1, 1000000000, QStringLiteral("first"));
@@ -521,8 +519,8 @@ private Q_SLOTS:
 
     void wakesUpAtTheEntry()
     {
-        // The start of "two" is 2050 ms away, past the timeout below: only a
-        // timer armed on its entry, 50 ms away, gets there in time.
+        // The start of "two" is past the timeout below: only a timer armed on
+        // its entry gets there in time.
         QTemporaryDir directory;
         const QString path = directory.filePath(QStringLiteral("runtime/state.json"));
         qint64 now = 1000000000;
@@ -551,7 +549,7 @@ private Q_SLOTS:
         recordLineSignals(source, log);
         QSignalSpy lead(&source, &LyricSource::leadInMsChanged);
 
-        // 2100 ms puts the entry of "two" at 950 ms, already passed: the
+        // This lead puts the entry of "two" before the current position: the
         // lines change within the call, in sequence.
         source.setLeadInMs(2100);
         QCOMPARE(lead.size(), 1);
@@ -572,8 +570,8 @@ private Q_SLOTS:
             QStringLiteral("currentLineChanged -> current -1 [], next 1 [two]"),
             QStringLiteral("nextLineChanged -> current -1 [], next 1 [two]")}));
 
-        // An entry still ahead changes no line yet, but the timer is armed
-        // on it: 50 ms rather than the 2050 ms to the start.
+        // An entry still ahead changes no line yet, but the timer is armed on
+        // it rather than on the start.
         log.clear();
         source.setLeadInMs(2000);
         QVERIFY(log.isEmpty());
@@ -630,12 +628,10 @@ private Q_SLOTS:
     {
         QTemporaryDir directory;
         const QString path = directory.filePath(QStringLiteral("runtime/state.json"));
-        // Named assignment here too. Padding the braces with {} would silence
-        // the warning while leaving the positional trap at the site most
-        // likely to grow a line carrying both a translation and a
-        // romanization -- two adjacent, identically typed optionals. GCC
-        // warns on designated initialisers as well (measured), so this is the
-        // only form that both builds clean and stays safe to extend.
+        // Named assignment, as in writeWordSnapshot(). Padding the braces with
+        // {} would silence the warning while leaving the positional trap:
+        // translation and romanization are two adjacent, identically typed
+        // optionals.
         LyricWord first;
         first.startMs = 1000;
         first.endMs = 1400;
@@ -678,11 +674,10 @@ private Q_SLOTS:
 
     void documentLevelGateSuppressesSynthesisWhenAnyLineHasRealWords()
     {
-        // Synthesis is a document-level decision (DESIGN.md: 204/204 documents
-        // observed with any real word timings had them on *every* line, 0
-        // mixed documents), so a document that has real words on one line
-        // must not synthesize on another line of the same document just
-        // because that particular line happens to carry none itself.
+        // Synthesis is a document-level decision (DESIGN.md decision 74): a
+        // document that has real words on one line must not synthesize on
+        // another line of the same document just because that line carries
+        // none itself.
         QTemporaryDir directory;
         const QString path = directory.filePath(QStringLiteral("runtime/state.json"));
         LyricWord verseWord;
@@ -703,8 +698,7 @@ private Q_SLOTS:
         LyricSource source([] { return 1000000000LL; });
         source.setSnapshotPath(path);
 
-        // positionUs (1000000) with a zero-elapsed clock lands positionMs at
-        // 1000, inside `wordless`, not `worded`.
+        // The position lands inside `wordless`, not `worded`.
         QCOMPARE(source.currentText(), QStringLiteral("chorus"));
         QVERIFY(source.currentWords().isEmpty());
         QVERIFY(source.currentSyntheticWords().isEmpty());
@@ -742,11 +736,10 @@ private Q_SLOTS:
 
     void currentSyntheticWordsNotifiesOnCurrentLineChanged()
     {
-        // currentSyntheticWords shares currentWords' NOTIFY signal (both are
-        // driven by the same current-line/document state), so a track change
-        // that flips the document-level gate has to both change the value
-        // and fire that signal -- not leave a stale QML binding showing
-        // synthetic words for a document that just gained real ones.
+        // currentSyntheticWords shares currentWords' NOTIFY signal, so a track
+        // change that flips the document-level gate has to both change the
+        // value and fire that signal -- otherwise a QML binding goes on
+        // showing synthetic words for a document that just gained real ones.
         QTemporaryDir directory;
         const QString path = directory.filePath(QStringLiteral("runtime/state.json"));
         LyricLine wordless;
@@ -778,12 +771,10 @@ private Q_SLOTS:
 
     void romanizationRoundTripsFromTheSnapshot()
     {
-        // The seam between two branches: the field is written by the QQ
-        // provider's side and read by the widget's, and until both were on
-        // main neither half could exercise the join. Deliberately a real
-        // snapshot round trip rather than a directly-constructed line --
-        // reading the two diffs and concluding they fit is what this is here
-        // to replace.
+        // The field is written by the QQ provider's side and read by the
+        // widget's. Deliberately a real snapshot round trip rather than a
+        // directly-constructed line, which would not show that the two halves
+        // fit.
         QTemporaryDir directory;
         const QString path = directory.filePath(QStringLiteral("runtime/state.json"));
         QDir().mkpath(QFileInfo(path).absolutePath());
@@ -838,10 +829,7 @@ private Q_SLOTS:
         QVERIFY(source.currentText().isEmpty());
         QVERIFY(source.currentWords().isEmpty());
         // All three per-line getters are guarded by the same index check, so
-        // this is about there being no current line -- not about the data. It
-        // was written when romanization could not round-trip on this branch at
-        // all; it can now (see romanizationRoundTripsFromTheSnapshot), and this
-        // still holds for the reason it always did.
+        // this is about there being no current line -- not about the data.
         QVERIFY(source.currentRomanization().isEmpty());
     }
 
@@ -1060,8 +1048,8 @@ private Q_SLOTS:
         QVERIFY(!source.adjustOffset(200));
     }
 
-    // DESIGN.md decision 79: the menu changes the song's own offset in
-    // global mode too, so the gate no longer relaxes there.
+    // DESIGN.md decision 79: the menu changes the song's own offset in global
+    // mode too, so the same requirements hold there.
     void canAdjustOffsetRequiresASongAndARefInGlobalModeToo()
     {
         QTemporaryDir directory;

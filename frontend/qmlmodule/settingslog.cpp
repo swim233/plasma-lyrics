@@ -36,16 +36,12 @@ QString renderConfigValue(const QVariant &value)
     case QMetaType::QStringList:
         return value.toStringList().join(QLatin1Char(','));
     default: {
-        // QString verbatim; integral types render as decimal. A type
-        // QVariant cannot convert to QString at all (a future Color or Font
-        // kcfg entry, a QVariantList) would otherwise render empty for both
-        // old and new and suppress the line entirely, so fall back to
-        // QDebug's rendering rather than lose the change. Types that merely
-        // stringify to an empty text (an empty QByteArray or QUrl) keep that
-        // empty rendering: for them "" is the faithful value, and a QDebug
-        // fallback would make an unchanged empty value look changed, and an
-        // invalid QVariant (an absent key) is likewise "" rather than
-        // "QVariant(Invalid)".
+        // A type QVariant cannot convert to QString at all (a future Color or
+        // Font kcfg entry, a QVariantList) would render empty for both old and
+        // new and suppress the line, so it falls back to QDebug's rendering.
+        // Types that merely stringify to an empty text (an empty QByteArray or
+        // QUrl) keep "": a QDebug fallback would make an unchanged empty value
+        // look changed. An invalid QVariant (an absent key) is likewise "".
         QString text = value.toString();
         if (text.isEmpty() && value.isValid() && !value.canConvert<QString>()) {
             QDebug(&text).nospace() << value;

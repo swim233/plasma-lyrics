@@ -486,7 +486,6 @@ QSGNode *WordParticleLayer::updatePaintNode(QSGNode *oldNode, UpdatePaintNodeDat
     const qreal ratio = window() ? window()->effectiveDevicePixelRatio() : 1;
     const double devicePixel = 1 / (ratio > 0 ? ratio : 1);
 
-    // As many vertices and indices as each particle's look takes.
     int vertexCount = 0;
     int indexCount = 0;
     for (const WordParticles::Sprite &sprite : std::as_const(m_sprites)) {

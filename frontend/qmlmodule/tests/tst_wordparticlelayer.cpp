@@ -54,7 +54,8 @@ QVariantMap line(qint64 startMs, const QVariantList &words)
             {QStringLiteral("font"), lineFont()}, {QStringLiteral("words"), words}};
 }
 
-// Two words at 1000 and 1400; the last particle goes out before 1490 + 2050.
+// The last particle goes out within kBirthSpreadMs + kLifeMs of the second
+// word's start.
 QVariantMap twoWords()
 {
     return line(1000, {word(1000, 1400, QStringLiteral("ab"), 0), word(1400, 1800, QStringLiteral("cd"), 60)});
@@ -120,7 +121,7 @@ public:
     // the offscreen platform honours too. Qt multiplies QT_SCALE_FACTOR with
     // one per-screen factor, taken from QT_SCREEN_SCALE_FACTORS if set and
     // otherwise from the font or physical DPI, so those go -- a developer
-    // environment's QT_FONT_DPI=144 would otherwise make it 3. A layer with
+    // environment's QT_FONT_DPI would otherwise change the ratio. A layer with
     // no window, as in all but one case, still draws at ratio 1.
     static void initMain()
     {
@@ -142,10 +143,10 @@ private Q_SLOTS:
         QCOMPARE(layer.paint(), nullptr);
     }
 
-    // qa-1's finding, without GL: a node left in the scene with no vertices
-    // is never drawn again once it fills up, so the layer must never hand the
-    // scene graph one. The node goes when nothing is visible and a fresh one
-    // comes with the next visible particle.
+    // A node left in the scene with no vertices is never drawn again once it
+    // fills up (WordParticleLayer's class comment), so the layer must never
+    // hand the scene graph one. The node goes when nothing is visible and a
+    // fresh one comes with the next visible particle.
     void aNodeLivesOnlyWhileSomethingIsVisible()
     {
         Layer layer;
@@ -168,7 +169,7 @@ private Q_SLOTS:
         QVERIFY(node);
         QCOMPARE(node->geometry()->vertexCount(), vertices);
 
-        // Off and on again mid-line, the other way qa-1 reached it.
+        // Off and on again mid-line.
         layer.setActive(false);
         QCOMPARE(layer.paint(), nullptr);
         layer.setActive(true);
@@ -185,12 +186,11 @@ private Q_SLOTS:
         QCOMPARE(node, nullptr);
     }
 
-    // Decision 77: every length is defined at 34 px. The motion scales with
-    // x = fontSize / 34 and the size with g(x), which is x up to 34 px -- the
-    // panel's 16 px draws at 16 / 34 -- and grows ever slower above it. The
+    // Decision 77: every length is defined at 34 px. The size scales with
+    // g(x), x being fontSize / 34: x itself up to 34 px, then ever slower. The
     // birth points do not move, so each sprite's R, from its centre to its
-    // outermost ring, halves exactly at 17 px and grows by g(2), not 2, at
-    // 68 px.
+    // outermost ring, halves exactly at 17 px and grows by g(2), not 2, at 68
+    // px.
     void sizesScaleWithTheFontSize()
     {
         Layer full;
@@ -225,9 +225,9 @@ private Q_SLOTS:
         }
     }
 
-    // The core's σ has a floor of 1.5 device pixels, and without a window
-    // the ratio is 1: at 17 px most sprites are under 1.5 px, and their rings
-    // carry the Gaussian of a 1.5 px core.
+    // The core's σ has a floor in device pixels, and without a window the
+    // ratio is 1: at 17 px most sprites are under the floor, and their rings
+    // carry the Gaussian of a core that size.
     void aSmallCoreIsHeldAtOneAndAHalfDevicePixels()
     {
         Layer layer;
@@ -479,9 +479,8 @@ private Q_SLOTS:
         QCOMPARE(layer.updateRequests(), requests + 2);
     }
 
-    // The desktop's stars: 283 vertices and 1512 indices each, every
-    // triangle within its own star, a core of R = 2.2 s at 34 px (s in
-    // [1.4, 3.5), no floor reached) and births from the raised band.
+    // The desktop's stars: every triangle within its own star, a core of the
+    // star's radius (34 px reaches no floor) and births from the raised band.
     void theDesktopDrawsStars()
     {
         Layer layer;
@@ -515,8 +514,8 @@ private Q_SLOTS:
             }
         }
 
-        // Births from 6.3% of the CJK ascent above the glyph top to 28.7%
-        // below it, where the panel's run from the top to 35% below.
+        // Births from the star's band, which starts above the glyph top, not
+        // the panel's.
         const double ascent = layer.describeLine().value(QStringLiteral("ascent")).toDouble();
         QVERIFY(ascent > 0);
         const double top = 40 - ascent;
@@ -600,8 +599,8 @@ private Q_SLOTS:
         QCOMPARE(layer.paint(), nullptr);
     }
 
-    // A star lives 1800 ms: its line is kept, and the frame clock held,
-    // until the last one goes out, where a dot's would last to 2050 ms.
+    // A star's life is shorter than a dot's: its line is kept, and the frame
+    // clock held, only until its own last particle goes out.
     void aStarsLifeHoldsItsLineAndTheClock()
     {
         Layer dots;

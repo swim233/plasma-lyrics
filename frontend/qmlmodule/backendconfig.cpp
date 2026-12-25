@@ -73,11 +73,10 @@ QStringList defaultProviders()
             QStringLiteral("qq")};
 }
 
-// Q24 / DESIGN.md decision 67: see core/config/stringlistsetting.h for why
-// "explicitly empty" needs a companion key rather than the primary key's
-// value. Same keys and marker names as daemon/src/config.cpp -- both sides
-// must agree or the UI and the daemon would disagree about which state a
-// freshly-migrated or freshly-emptied file is in.
+// DESIGN.md decision 67: core/config/stringlistsetting.h explains why
+// "explicitly empty" needs a companion key. Same keys and marker names as
+// daemon/src/config.cpp, or the UI and the daemon would disagree about which
+// state a file is in.
 const PlasmaLyrics::StringListSetting &blacklistSetting()
 {
     static const PlasmaLyrics::StringListSetting setting{.key = QStringLiteral("players/blacklist"),
@@ -92,11 +91,9 @@ const PlasmaLyrics::StringListSetting &musicUrlPrefixesSetting()
     return setting;
 }
 
-// filter/platforms leaks the same `@Invalid()` literal (unchecking both
-// platform checkboxes writes an empty QStringList) and reads/writes
-// through the same three-state marker machinery -- but its *migration*
-// target differs from the two keys above; see load()'s comment below and
-// DESIGN.md decision 67 for why.
+// filter/platforms goes through the same three-state marker machinery, but its
+// *migration* target differs from the two keys above; see load() and DESIGN.md
+// decision 67.
 const PlasmaLyrics::StringListSetting &platformsSetting()
 {
     static const PlasmaLyrics::StringListSetting setting{.key = QStringLiteral("filter/platforms"),
@@ -310,13 +307,8 @@ void BackendConfig::load()
     // One-time, idempotent: same cleanup as Config::migrateLegacySettings()
     // (daemon/src/config.cpp), run here too so the settings UI shows the
     // post-migration state even if opened before the daemon next restarts.
-    // Synced explicitly rather than left to `config`'s destructor, so it
-    // matches Config::migrateLegacySettings()'s own explicit sync() and a
-    // later reader isn't left wondering which of the two is the odd one out.
-    // filter/platforms migrates to "explicitly empty" rather than "unset"
-    // -- see Config::migrateLegacySettings() (daemon/src/config.cpp) and
-    // DESIGN.md decision 67 for why this one key's migration semantics
-    // differ.
+    // filter/platforms migrates to "explicitly empty" rather than "unset":
+    // DESIGN.md decision 67.
     PlasmaLyrics::migrateLegacyInvalidEntry(config, blacklistSetting().key);
     PlasmaLyrics::migrateLegacyInvalidEntry(config, musicUrlPrefixesSetting().key);
     PlasmaLyrics::migrateLegacyInvalidEntryToExplicitEmpty(config, platformsSetting());
@@ -409,16 +401,13 @@ bool BackendConfig::save()
         platforms.append(QStringLiteral("apple"));
     }
 
-    // Snapshot of every key this call is about to write: the value the
-    // CURRENT file holds (read with load()'s own helpers and defaults, so
-    // an in-between hand edit or daemon write is picked up) paired with the
-    // value the member about to be written renders to. Read before any
-    // write below touches `config`, and compared once the sync below
-    // succeeds -- a divergence becomes one `config changed` line each
-    // (DESIGN.md decision 75). Whether a key changed is decided from the
-    // rendered forms for every key except network/proxyUrl (see below);
-    // the two are the same value for everything else, so this is also what
-    // gets reported.
+    // Every key this call is about to write: the value the CURRENT file holds
+    // (read with load()'s own helpers and defaults, so an in-between hand edit
+    // or daemon write is picked up) and the value about to replace it. Read
+    // before any write below touches `config`; once the sync below succeeds,
+    // each changed key becomes one `config changed` line (DESIGN.md decision
+    // 75). Whether a key changed is decided from the rendered forms, except
+    // for network/proxyUrl (see below).
     using PlasmaLyrics::renderConfigValue;
     using PlasmaLyrics::renderProxyUrlForLog;
     struct PendingChange {
@@ -494,16 +483,10 @@ bool BackendConfig::save()
            config.value(QStringLiteral("logging/debug"), false), m_debugLoggingEnabled);
     record(QStringLiteral("network/proxyMode"),
            config.value(QStringLiteral("network/proxyMode"), QStringLiteral("none")), m_proxyMode);
-    // network/proxyUrl may carry credentials, so it is rendered through
-    // renderProxyUrlForLog() rather than renderConfigValue() for the
-    // reported/forwarded old/new values. But that rendering hides
-    // credentials by design, so it cannot also be what decides whether the
-    // key changed: a credentials-only edit (same host:port) would then
-    // rewrite the ini file while reporting and forwarding nothing. Whether
-    // it changed is therefore decided from the RAW strings instead; the
-    // reported old/new values stay the redacted ones (identical to each
-    // other in that case, which is the point -- a change happened, but
-    // nothing more can be shown about it).
+    // network/proxyUrl may carry credentials, so its reported old/new values
+    // are redacted. Whether it changed is decided from the RAW strings: a
+    // credentials-only edit redacts to the same text on both sides, and would
+    // otherwise rewrite the ini file while reporting nothing.
     const QString oldProxyUrlRaw = config.value(QStringLiteral("network/proxyUrl"), QString()).toString();
     const QString newProxyUrlRaw = m_proxyUrl;
     pending.append({.key = QStringLiteral("network/proxyUrl"),
@@ -518,12 +501,10 @@ bool BackendConfig::save()
     config.setValue(QStringLiteral("lyrics/filterLeadingCredits"), m_filterCredits);
     config.setValue(QStringLiteral("providers/netease/baseUrl"), m_neteaseBaseUrl);
     config.setValue(QStringLiteral("providers/netease/timeoutMs"), m_networkTimeoutMs);
-    // providers/order and providers/enabled keep their existing "empty
-    // means: use the built-in default" semantics (decision 67); only the
-    // `@Invalid()` litter an empty QStringList write would otherwise
-    // produce is avoided, via two different substitutes because the two
-    // keys' readers treat an absent key differently -- see
-    // core/config/stringlistsetting.h.
+    // providers/order and providers/enabled mean "use the built-in default"
+    // when empty (decision 67). An empty QStringList would be written as
+    // `@Invalid()`; the two substitutes differ because the two keys' readers
+    // treat an absent key differently -- see core/config/stringlistsetting.h.
     PlasmaLyrics::writeStringListNoInvalid(config, QStringLiteral("providers/order"), m_providerOrder,
                                            PlasmaLyrics::EmptyStringListPolicy::RemoveKey);
     PlasmaLyrics::writeStringListNoInvalid(config, QStringLiteral("providers/enabled"), m_enabledProviders,

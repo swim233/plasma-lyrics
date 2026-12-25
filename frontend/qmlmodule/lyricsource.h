@@ -41,34 +41,24 @@ class LyricSource : public QObject
     Q_PROPERTY(QString nextText READ nextText NOTIFY nextLineChanged)
     // Indices into this document's lines, -1 for none. A new current line
     // arrives in sequence only when its index and currentText both equal the
-    // nextLineIndex and nextText last recorded; anything else is a jump
-    // (DESIGN.md decision 28). The index alone is not enough: another
-    // document for the same song (a manual source switch, a refetch) keeps
-    // the fingerprint and can shift every index by one. The fingerprint is
-    // not compared: when it is all that changes -- a player filling in its
-    // metadata in several steps, a cached result whose searching snapshot
-    // was never read -- neither line signal fires, so a recorded fingerprint
-    // would go stale and turn the next line switch into a jump. Both indices
-    // and both texts already hold their new values when either signal
-    // fires, and currentLineChanged fires first. The record is refreshed on
-    // both signals: after the comparison at currentLineChanged, and at
-    // nextLineChanged alone (a seek from the intro into a long interlude,
-    // with the current line at -1 throughout).
+    // nextLineIndex and nextText last recorded; anything else is a jump.
+    // DESIGN.md decision 28 says why the index alone is not enough and why the
+    // fingerprint is not compared. Both indices and both texts already hold
+    // their new values when either signal fires, and currentLineChanged fires
+    // first. The record is refreshed on both signals: after the comparison at
+    // currentLineChanged, and at nextLineChanged alone (a seek from the intro
+    // into a long interlude, with the current line at -1 throughout).
     Q_PROPERTY(int currentLineIndex READ currentLineIndex NOTIFY currentLineChanged)
     Q_PROPERTY(int nextLineIndex READ nextLineIndex NOTIFY nextLineChanged)
-    // Synthetic per-character words for the current line, populated only
-    // when the *whole document* -- every line, not just this one -- carries
-    // no real word timings (DESIGN.md's synthetic word-by-word decision:
-    // 204/204 documents with any real words had them on every line, 0 mixed
-    // documents observed). Empty whenever currentWords() is not. This is a
-    // second, independent read-only property rather than a fallback baked
-    // into currentWords() itself: main.qml shares one LyricSource instance
-    // between the desktop and panel representations (see main.qml's
-    // `LyricSource { id: lyricSource }`), so the synthetic-or-not choice
-    // cannot live as a writable property on this object -- it has to be
-    // made per-representation, in LyricsView. leadInMs can be one because it
-    // follows the widget's form factor, which both representations share:
-    // a panel widget's popup keeps the panel's lead of 0.
+    // Synthetic per-character words for the current line, populated only when
+    // no line of the *whole document* carries real word timings (DESIGN.md
+    // decision 74). Empty whenever currentWords() is not. A second read-only
+    // property, neither a fallback inside currentWords() nor a writable switch
+    // here: main.qml shares one LyricSource instance between the desktop and
+    // panel representations, so the synthetic-or-not choice has to be made per
+    // representation, in LyricsView. leadInMs can be writable because it
+    // follows the widget's form factor, which both representations share: a
+    // panel widget's popup keeps the panel's lead of 0.
     Q_PROPERTY(QVariantList currentSyntheticWords READ currentSyntheticWords NOTIFY currentLineChanged)
     Q_PROPERTY(qint64 currentPositionMs READ currentPositionMs NOTIFY currentPositionChanged)
     // The effective offset; in global mode it already includes the global
@@ -221,9 +211,9 @@ private:
     bool m_controlInProgress = false;
     QString m_controlError;
     PlasmaLyrics::LyricLines m_lines;
-    // Cached alongside m_lines rather than recomputed per call: it only
-    // needs to change when m_lines itself does, and currentSyntheticWords()
-    // is read every frame while the word clock is armed.
+    // Cached alongside m_lines, the only thing it depends on:
+    // currentSyntheticWords() is read every frame while the word clock is
+    // armed.
     bool m_documentHasWords = false;
     qint64 m_positionUs = 0;
     qint64 m_anchorMonotonicNs = 0;
