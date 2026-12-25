@@ -13,16 +13,11 @@ namespace PlasmaLyrics {
 /// emphatically NOT a security primitive.  The S-boxes, the PC-2 table and
 /// the initial permutations were all altered by whoever wrote the original
 /// client, so a stock DES implementation decrypts every block without
-/// complaint and produces rubbish.  That rubbish never reaches a caller.
-/// What the cipher feeds is a zlib stream, so there are only two outcomes --
-/// it inflates and the plaintext is bit-exact, or it does not inflate at all
-/// -- and a wrong table lands in the second: across 860 mutation trials none
-/// ever inflated to anything.  The binding check is zlib's two-byte header
-/// and then Huffman validity, which rejects before a single byte of output
-/// exists; the adler32 at the end has never had to fire.  See DESIGN.md
-/// decision 71 for the enumerated deviations, the verification evidence and
-/// the four limits on what it does and does not establish; decision 68 is
-/// the provider that uses this.
+/// complaint and produces rubbish.  That rubbish never reaches a caller: it
+/// is not a valid zlib stream, so a payload either inflates and is bit-exact
+/// or does not inflate at all.  See DESIGN.md decision 71 for the enumerated
+/// deviations, the verification evidence and its limits; decision 68 is the
+/// provider that uses this.
 namespace QrcCipher {
 
 /// One DES key schedule: sixteen 48-bit round keys, each held as six bytes.

@@ -174,8 +174,8 @@ void NeteaseProviderTest::parsesTransNamesIntoAlternateTitles()
     QVERIFY(idol != candidates.cend());
     QCOMPARE(idol->alternateTitles, QStringList{QStringLiteral("偶像")});
 
-    // D-6: alias is anime tie-in text ("TV动画《我推的孩子》片头曲"), not a
-    // title translation, and must not leak into alternateTitles.
+    // alias is anime tie-in text ("TV动画《我推的孩子》片头曲"), not a title translation,
+    // and must not leak into alternateTitles.
     QVERIFY(!idol->alternateTitles.contains(QStringLiteral("TV动画《我推的孩子》片头曲")));
 
     // 群青 (1472480890) has no transNames key at all in the real response --

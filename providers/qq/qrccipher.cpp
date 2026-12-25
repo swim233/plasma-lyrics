@@ -15,11 +15,9 @@ namespace {
 // textbook DES table except S2[23], which is 15 where standard DES has 14,
 // and S4[53], which is 10 where standard DES has 1.  Both are marked below.
 // A single wrong entry still decrypts every block without error at this
-// layer; it corrupts a few bits per block, and the zlib stream underneath
-// turns that into a hard failure rather than into text -- measured over 860
-// table mutations, none of which ever inflated. The explicit vectors below
-// exist so a wrong entry is identified here, where the cause is legible,
-// instead of only as "the payload is not a valid zlib stream".
+// layer and only shows up as an invalid zlib stream underneath.  The
+// explicit vectors in tst_qqprovider exist so a wrong entry is identified
+// here, where the cause is legible.
 constexpr std::array<quint8, 512> kSBoxes{
     // S-box 1
     14, 4, 13, 1, 2, 15, 11, 8, 3, 10, 6, 12, 5, 9, 0, 7,

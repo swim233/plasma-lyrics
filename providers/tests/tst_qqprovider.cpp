@@ -55,15 +55,12 @@ QString cdata(const QByteArray &payload, const QString &tag)
 
 // A SYNTHESISED search reply -- unlike every qq-*.json fixture beside this
 // test, which are all recorded responses. Used for the value combinations
-// that cannot practically be recorded: is_filter -12 is a sporadic throttle
-// (the C0 probe saw it 3 times in 12 requests at ~3 s spacing and 0 times in
-// 16 at >=4 s, with no established rate model), so provoking it means
-// hammering the endpoint for an unreliable payoff, and the req_code/is_filter
-// cross-products below do not all occur naturally. The two rejections that
-// ARE deterministic -- -2 and -9 -- are recorded instead, in
-// qq-search-rejected-shape.json and qq-search-rejected-malformed.json.
-// The body is irrelevant here: classification happens before any candidate
-// is read.
+// that cannot practically be recorded: is_filter -12 is a sporadic throttle,
+// and the req_code/is_filter cross-products below do not all occur naturally.
+// The two rejections that ARE deterministic -- -2 and -9 -- are recorded
+// instead, in qq-search-rejected-shape.json and
+// qq-search-rejected-malformed.json. The body is irrelevant here:
+// classification happens before any candidate is read.
 QByteArray searchReply(int requestCode, int isFilter, qint64 sum = 0)
 {
     return QStringLiteral(R"({"code":0,"music.search.SearchCgiService.DoSearchForQQMusicMobile":)"
@@ -73,7 +70,7 @@ QByteArray searchReply(int requestCode, int isFilter, qint64 sum = 0)
 
 // One scripted reply. A plain body is the common case; status covers HTTP
 // failures and abort covers a transport failure, which the provider has to
-// tell apart -- see §C2.3.3.
+// tell apart.
 struct ScriptedReply {
     QByteArray body;
     int status = 200;
@@ -245,12 +242,9 @@ private Q_SLOTS:
         QCOMPARE(QByteArray(reinterpret_cast<const char *>(tripled.data()), 8).toHex(),
                  QByteArray("60be2354cdfdf5f2"));
         // DO NOT DELETE THIS AS REDUNDANT. Under S2[23] -> the standard 14,
-        // both vectors above still pass, so this is the only single-block
-        // vector in this suite that catches that row. The block is not
-        // special -- about half of all blocks would catch it (1018 of 2000
-        // random ones, measured) -- 0x0001020304050607 simply is not one of
-        // them, and neither is cryptBlock(zeroes) under key1-decrypt: only
-        // the triple pass over zeroes catches it. Delete this and the patched
+        // both vectors above still pass, and so does cryptBlock(zeroes) under
+        // key1-decrypt: the triple pass over zeroes is the only single-block
+        // vector in this suite that catches that row. Without it the patched
         // S-box is covered end to end only.
         const std::array<quint8, 8> zeroes{};
         const auto zeroed = QrcCipher::tripleDesBlock(zeroes);
@@ -276,13 +270,8 @@ private Q_SLOTS:
         QTest::newRow("budaoren content")
             << QStringLiteral("qq-lyric-msr-budaoren.xml") << QStringLiteral("content")
             << QStringLiteral("qq-qrc-budaoren.qrc");
-        // The fourth payload exists because qq-qrc-wanwuyouling.qrc is used
-        // by the parser tests and would otherwise have no recorded response
-        // behind it in the repo at all. It has no census counterpart to
-        // cross-check against, and the reason is the same false match the
-        // matching tests pin: the census matched this track to qq_id
-        // 719971180 -- 小十三's 万物有灵人有情, which has clen 0 -- rather than
-        // to 洛天依's 万物有灵 recorded here.
+        // Recorded because the parser tests use qq-qrc-wanwuyouling.qrc,
+        // which would otherwise have no recorded response behind it.
         QTest::newRow("wanwuyouling content")
             << QStringLiteral("qq-lyric-wanwuyouling.xml") << QStringLiteral("content")
             << QStringLiteral("qq-qrc-wanwuyouling.qrc");
@@ -469,14 +458,11 @@ private Q_SLOTS:
 
     void answersToAMethodWeNeverSendAreNotResults()
     {
-        // The recorded -2 is keyed to DoSearchForQQMusicDesktop, because
-        // producing a real -2 requires sending the desktop method with the old
-        // comm block -- which is exactly the shape this provider never sends.
-        // So -2 is not reachable through our own requests, and the recording's
-        // value is the wire facts it pins rather than a path through the
-        // classifier. What the classifier does with it is still worth fixing
-        // in place: a reply answering a method we did not ask for is reported
-        // as unreadable, never quietly as an empty result.
+        // The recorded -2 answers DoSearchForQQMusicDesktop with the old comm
+        // block, a request this provider never sends, so -2 is not reachable
+        // through our own requests. The recording's value is the wire facts it
+        // pins. The classifier must still report a reply answering a method we
+        // did not ask for as unreadable, never quietly as an empty result.
         const auto response = QqProvider::parseSearchResponse(
             fixture(QStringLiteral("qq-search-rejected-shape.json")));
         QCOMPARE(response.status, QqProvider::SearchStatus::Malformed);
@@ -496,12 +482,11 @@ private Q_SLOTS:
     void doesNotUseTheBodySchemaToDetectRejection()
     {
         // The body schema tracks which method/comm was SENT, not whether the
-        // request was honoured, so it cannot stand in for is_filter.
-        // Both recorded rejections prove it: the -2 one fell back to the old
-        // desktop schema (no item_song) because the desktop method is what
-        // caused it, while the -9 one carries item_song exactly like an
-        // accepted response, because its method and comm were correct and
-        // only a field value was wrong.
+        // request was honoured, so it cannot stand in for is_filter: the
+        // recorded -2 has the old desktop schema (no item_song) because it
+        // was sent with the desktop method, while the -9 one carries
+        // item_song exactly like an accepted response, because only a field
+        // value was wrong.
         const auto body = [](const QByteArray &payload, const QString &method) {
             return QJsonDocument::fromJson(payload).object()
                 .value(QStringLiteral("music.search.SearchCgiService.") + method)
@@ -527,10 +512,9 @@ private Q_SLOTS:
     void neverReadsEstimateSum()
     {
         // estimate_sum is unusable on a rejected response, and not in a way a
-        // sanity check could catch: the -9 recording carries the obviously
-        // absurd 140200128144376, but the -2 recording carries 9129, which
-        // looks entirely plausible next to a real result count. Only sum, and
-        // only once is_filter says the request was processed.
+        // sanity check could catch: the -9 recording carries an obviously
+        // absurd value, but the -2 recording's looks entirely plausible. Only
+        // sum, and only once is_filter says the request was processed.
         const auto value = [](const QByteArray &payload, const QString &method) {
             return QJsonDocument::fromJson(payload).object()
                 .value(QStringLiteral("music.search.SearchCgiService.") + method)
@@ -635,15 +619,12 @@ private Q_SLOTS:
         QVERIFY(server.start());
         QqProvider provider(server.baseUrl(), server.baseUrl(), 2000, 0);
         const auto result = searchAndWait(provider, {QStringLiteral("song"), {}, QString(), 0});
-        // Three provider attempts -- it logs attempt=1/3..3/3 on every Qt --
-        // but the wire count is not the same number on every Qt. Qt re-sends
-        // a request whose connection closed before any response arrived; 6.8
-        // does that for the POST as well, 6.9 onwards only for the idempotent
-        // GET, which is why the fetch half of
-        // fetchSeparatesHttpFailureFromTransportFailure is four everywhere
-        // and this one is three or four. Measured: 3 on 6.11 (Arch), 4 on 6.8
-        // (Debian trixie, which is what the Debian CI job builds against).
-        // Pinning it to either number fails the suite on the other Qt.
+        // The provider makes the same number of attempts on every Qt, but the
+        // wire count differs. Qt re-sends a request whose connection closed
+        // before any response arrived; 6.8 (Debian trixie, which the Debian
+        // CI job builds against) does that for the POST as well, 6.9 onwards
+        // only for the idempotent GET. Pinning this to either number fails
+        // the suite on the other Qt.
         const int wire = server.requestCount();
         QVERIFY2(wire == 3 || wire == 4,
                  qPrintable(QStringLiteral("requests on the wire: %1").arg(wire)));
@@ -675,8 +656,8 @@ private Q_SLOTS:
 
     void fetchSeparatesHttpFailureFromTransportFailure()
     {
-        // fetch() shares sendAttempt with search() but was never driven over
-        // the wire, so neither half of the split was covered on this path.
+        // fetch() shares sendAttempt with search(), but both halves of the
+        // split have to be driven over the wire on this path too.
         {
             ScriptedHttpServer server({ScriptedReply::http(404)});
             QVERIFY(server.start());
@@ -693,14 +674,10 @@ private Q_SLOTS:
             const auto result = fetchAndWait(provider);
             // Four, not kMaximumTransportAttempts. fetch is a GET, and Qt
             // retries an idempotent request once on its own when the
-            // connection closes without a response, so the server sees one
-            // more request than the provider makes attempts -- the same on
-            // 6.8 and on 6.11, with the provider logging attempt=1/3..3/3
-            // either way. The search path is not that stable across Qt
-            // versions, which is why the test above accepts two counts; the
-            // GET path is, so this one stays exact. Asserting 3 here would be
-            // asserting the provider's bookkeeping rather than what actually
-            // reaches the network.
+            // connection closes without a response, on 6.8 and 6.11 alike, so
+            // the server sees one more request than the provider makes
+            // attempts. Unlike the search count above this one is stable
+            // across Qt versions, so it stays exact.
             QCOMPARE(server.requestCount(), 4);
             QVERIFY(!result.document.has_value());
             QVERIFY(result.transportFailed);
@@ -747,15 +724,13 @@ private Q_SLOTS:
 
     void rejectsTheCensusFalseMatchOnTotalRatherThanTitle()
     {
-        // The census's one false match: a different song by a different
-        // artist whose title merely contains the query's. It must not be
-        // accepted -- but it is worth being exact about WHY, because the
-        // obvious reading is wrong. textSimilarity's containment fast path
-        // scores 4/7 = 0.571, which CLEARS the 0.55 title gate; containment
-        // is not disallowed here. What rejects this candidate is the artist
-        // score of 0 dragging the total under the 0.58 bar. Pinning both
-        // numbers keeps the next reader from mistaking the title gate for
-        // the protection and quietly removing the one that matters.
+        // A false match taken from real search results: a different song by
+        // a different artist whose title merely contains the query's. What
+        // rejects it is not the title gate -- containment is not
+        // disallowed, and its score CLEARS that gate -- but the artist
+        // score of 0 dragging the total under the bar. Pinning both keeps
+        // the next reader from mistaking the title gate for the protection
+        // and quietly removing the one that matters.
         const TrackQuery query{QStringLiteral("万物有灵"), {QStringLiteral("洛天依")},
                                QString(), 146000};
         Candidate wrong;
@@ -770,9 +745,9 @@ private Q_SLOTS:
         QCOMPARE(candidateRejectionReason(ranked.first()), QStringLiteral("total-threshold"));
         QVERIFY(!chooseMatch(ranked, false).has_value());
 
-        // And the worst shape the census could have produced: the same
-        // containment match with the artist score maxed out. Still rejected,
-        // but only just -- 0.486 against the 0.58 bar.
+        // And the worst shape it could have taken: the same containment
+        // match with the artist score maxed out. Still rejected, but only
+        // just.
         Candidate sameArtist = wrong;
         sameArtist.artists = QStringList({QStringLiteral("洛天依")});
         const auto rankedSameArtist = rankCandidates(query, {sameArtist});
@@ -819,8 +794,8 @@ private Q_SLOTS:
 
     void keepsTheWholeSongWhenTheBodyCarriesRawQuotes()
     {
-        // musicid 394368429: content and contentroma both hold "今日" and
-        // "明日" in raw quotes at 00:54, and both used to end there.
+        // musicid 394368429: content and contentroma both hold "今日" and "明日" in
+        // raw quotes, and must not end there.
         QString error;
         const auto document = QqProvider::parseLyricResponse(
             fixture(QStringLiteral("qq-lyric-kafu-birthday.xml")), &error);
@@ -885,7 +860,7 @@ private Q_SLOTS:
 
     void reportsNothingForATrackWithAnEmptyBody()
     {
-        // Seen in the census: scroll says QRC exists, the payload is empty.
+        // Seen in real responses: scroll says QRC exists, the payload is empty.
         const QByteArray response = QByteArrayLiteral(
             "<!--<lyric musicid=\"1\" scroll=\"4\"><content><![CDATA[]]></content></lyric>-->");
         QString error;
@@ -933,14 +908,10 @@ private Q_SLOTS:
 
     void keepsTheSongWhenScrollAndTheBodyDisagreeEitherWay()
     {
-        // scroll was right on all 22 measured samples, but it predicts rather
-        // than guarantees, and BOTH ways of being wrong used to cost the whole
-        // song, which §C2.3.10 forbids. Claiming a QRC over a plain body
-        // failed to decrypt; claiming plain over a hex body was worse -- it
-        // parsed to zero LRC lines and returned an empty document with no
-        // error at all, so the song vanished silently. Both directions are
-        // asserted here because only testing the first would leave the
-        // direction this test exists for uncovered.
+        // scroll predicts rather than guarantees, and neither way of being
+        // wrong may cost the song: claiming a QRC over a plain body would fail
+        // to decrypt, and claiming plain over a hex body would parse to zero
+        // LRC lines and return an empty document with no error at all.
         const QByteArray response = QByteArrayLiteral(
             "<!--<lyric musicid=\"1\" scroll=\"4\" encode=\"1\">"
             "<content><![CDATA[[00:01.00]first line\n[00:05.00]second line]]></content>"
@@ -961,8 +932,7 @@ private Q_SLOTS:
         QVERIFY(none->lines.isEmpty());
 
         // The other direction: scroll says plain, the body is a real
-        // encrypted QRC. This is the case that used to be lost without even
-        // an error to show for it.
+        // encrypted QRC.
         const QByteArray hex =
             cdata(fixture(QStringLiteral("qq-lyric-msr-budaoren.xml")), QStringLiteral("content"))
                 .toLatin1();

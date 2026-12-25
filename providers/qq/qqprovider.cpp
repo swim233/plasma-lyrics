@@ -42,10 +42,9 @@ QString searchKey()
 }
 
 // The server checks that QIMEI36 is present and non-empty and never looks at
-// its value: "x", "abc" and thirty-six zeroes all work, an empty string and a
-// missing key both fail. So this is a placeholder, not an identity, and the
-// device registration that would produce a real one is deliberately not
-// implemented -- it would buy nothing.
+// its value. So this is a placeholder, not an identity, and the device
+// registration that would produce a real one is deliberately not implemented
+// -- it would buy nothing.
 const QString &qimeiPlaceholder()
 {
     static const QString value = QString(36, QLatin1Char('0'));
@@ -71,19 +70,12 @@ constexpr int kFilterTransient = -12;
 constexpr int kMaximumSearchAttempts = 3;
 // Transport-level retries, counted independently of the search-level ones
 // above: a timeout or a dropped connection is retried here, a throttle
-// rejection is retried there. They compose multiplicatively, so state the
-// worst case rather than leaving it to be multiplied out --
-// kMaximumSearchAttempts * kMaximumTransportAttempts = 9 requests, plus the
-// two throttle backoffs between the search attempts (4 s each by default,
-// see the constructor), before a search finally gives up. That counts the
-// provider's own attempts; on the lyric path Qt adds one transparent retry
-// of its own, because fetch is a GET and Qt re-sends an idempotent request
-// once when the connection closes unanswered -- so a fetch that keeps losing
-// its connection puts 4 requests on the wire, not 3. Measured, not assumed --
-// and the measurement depends on the Qt: the POST search produces 3 on 6.11,
-// which re-sends only the idempotent GET, and 4 on 6.8, which re-sends the
-// POST too. Both are Qt being transparent about it; the provider's own budget
-// is 3 either way.
+// rejection is retried there. They compose multiplicatively: a search makes
+// up to kMaximumSearchAttempts * kMaximumTransportAttempts requests, plus the
+// throttle backoffs, before it gives up. That counts the provider's own
+// attempts only. Qt transparently re-sends a request once when the connection
+// closes unanswered: the GET fetch on every Qt, the POST search on 6.8 but
+// not from 6.9 on.
 constexpr int kMaximumTransportAttempts = 3;
 
 // QQ returns this single line in place of lyrics for a track it holds no
@@ -112,11 +104,9 @@ QString extractCdata(const QString &payload, const QString &tag)
 
 } // namespace
 
-// The transient rejection is sporadic and recovers on retry. It appeared on
-// 3 of 12 searches spaced about 3 s apart and on none of 16 spaced 4 s or
-// more, but those measurements are non-monotonic (0.5 s gave 12%, 3 s gave
-// 25%) and not significant, so this delay is the most conservative observed
-// spacing rather than a rate model -- there is no evidence for one.
+// The transient rejection is sporadic and recovers on retry. The default
+// delay is the most conservative spacing observed, not a rate model -- the
+// observations do not support one.
 QqProvider::QqProvider(QUrl searchBaseUrl, QUrl lyricBaseUrl, int timeoutMs,
                        int transientRetryDelayMs)
     : m_searchBaseUrl(std::move(searchBaseUrl))
@@ -227,8 +217,7 @@ QqProvider::SearchResponse QqProvider::parseSearchResponse(const QByteArray &pay
     }
     response.isFilter = meta.value(QStringLiteral("is_filter")).toInt();
     // sum, never estimate_sum: the latter is uninitialised on a rejected
-    // response (139924516684792 was observed) and meaningless on an accepted
-    // one.
+    // response and meaningless on an accepted one.
     response.total = meta.value(QStringLiteral("sum")).toInteger();
     // Branch on is_filter and never on req_code. req_code 2001 has two
     // unrelated causes -- a deterministic method/comm mismatch and a
@@ -314,25 +303,17 @@ std::optional<LyricDocument> QqProvider::parseLyricResponse(const QByteArray &pa
         }
         return document;
     };
-    // The body decides, in both directions. scroll predicted QRC correctly on
-    // all 22 measured samples and is worth having -- but it is a prediction,
-    // and either way of being wrong would cost the whole song, which
-    // §C2.3.10 forbids: scroll saying QRC over a plain body would fail to
-    // decrypt, and scroll saying plain over a hex body would parse as zero
-    // LRC lines and lose it silently, with no error at all. Deciding from
-    // the payload is just as cheap -- the scan costs less than the decrypt it
-    // guards -- so scroll is kept only to notice and log a disagreement.
+    // The body decides, in both directions. scroll is a prediction, and
+    // trusting it would cost the whole song either way it is wrong: scroll
+    // saying QRC over a plain body would fail to decrypt, and scroll saying
+    // plain over a hex body would parse as zero LRC lines and lose it
+    // silently, with no error at all. scroll is kept only to notice and log a
+    // disagreement.
     //
-    // "Hex or not" does separate them, but the margin is thinner than that
-    // sounds, which is why this tests the whole string rather than sniffing a
-    // prefix: the census holds a plain-text body (毛茸茸大决战！, 223
-    // characters) whose first 193 characters are all hex digits -- Python's
-    // fromhex reported the first non-hex one at position 193 -- leaving 30
-    // characters of margin. A body that was hex the whole way would read as
-    // encrypted and yield a silent empty document. That is unchanged from
-    // before rather than a regression, and it is the one soft spot left here;
-    // it is also close to unconstructible, since any real LRC line carries
-    // '[', ':' or '.'.
+    // This tests the whole string rather than sniffing a prefix, because a
+    // real plain-text body can open with a long run of hex digits. Residual
+    // risk: a plain body that was hex the whole way would read as encrypted,
+    // but any real LRC line carries '[', ':' or '.'.
     //
     // Order matters: std::all_of over an empty range is true, which would
     // route an empty body straight into the decrypt. The content.isEmpty()

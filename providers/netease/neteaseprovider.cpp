@@ -154,7 +154,7 @@ void NeteaseProvider::fetch(const QString &trackId, FetchCallback callback)
     // which lets the credit filter identify them without guessing at their
     // shape. The old endpoint flattens them into timestamped lines instead.
     // Word-level fields are not requested because this route never serves them
-    // -- see DESIGN.md 1.2 for what was measured.
+    // -- see DESIGN.md 1.2.
     QUrl url = m_baseUrl.resolved(QUrl(QStringLiteral("/api/song/lyric/v1")));
     QUrlQuery query;
     query.addQueryItem(QStringLiteral("id"), trackId);
