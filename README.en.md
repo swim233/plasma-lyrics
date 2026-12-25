@@ -27,18 +27,14 @@ Through `plasma-browser-integration` it supports the NetEase Cloud Music and
 Apple Music web players in a browser; local MPRIS players are supported too,
 including the Apple Music clients Cider and Sidra.
 
-By default lyrics come from local lyrics, NetEase, AMLL TTML DB and QQ Music, in
-that order, falling back automatically when the preferred source has no usable
-lyrics.
-
 A persistent track-info row (title — artist) sits above the lyrics, on by default
-on the desktop and off in panels; the two are configured independently.
+on the desktop and off in panels.
 
 ## ✨ Features
 
 - 🖥️ **Desktop and panel forms** — one widget, two forms, each with its own independent appearance settings
 - 🎤 **Synchronized scrolling lyrics** — line-by-line highlighting, an optional secondary line (translation or romanization) with its own font settings
-- 🔀 **Multi-source fallback** — local → NetEase → AMLL → QQ Music by default
+- 🔀 **Multi-source fallback** — tries local → NetEase → AMLL → QQ Music by default, falling back automatically when the preferred source has no usable lyrics
 - 📁 **Local lyrics source** — reads an `.lrc` beside the local audio file first, and can also scan a lyrics directory of your choice with the same matching rules
 - 🎨 **Customizable appearance** — background style, text outline, font, font size, weight and colors
 - 🌗 **Light and dark appearance** — can follow the Plasma style as it turns light or dark
@@ -134,9 +130,6 @@ and the lyrics appear automatically.
 | Import a waylyrics cache         | `plasma-lyrics-import-waylyrics --source ~/.cache/waylyrics`                                                                                   |
 
 ## 🎵 Supported players
-
-A "player" here is whatever reports MPRIS playback state, not the provider the
-lyrics come from.
 
 | Player                         | Notes                                                                                                         |
 | ------------------------------ | ------------------------------------------------------------------------------------------------------------- |
