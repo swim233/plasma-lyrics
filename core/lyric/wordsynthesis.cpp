@@ -33,11 +33,10 @@ QList<LyricWord> synthesizeWords(const LyricLine &line)
     // below over the finished token texts, so the two concerns (what counts
     // as a word, how long each gets) never tangle.
     QList<QString> tokens;
-    // Whitespace seen before any token exists (a leading run -- 0 lines of
-    // the verified corpus have one, but the rule is "attach to the previous
-    // token", and there is no previous token yet). Held here and folded onto
-    // the head of the first token once one appears, rather than ever
-    // becoming a token of its own.
+    // Whitespace seen before any token exists: the rule is "attach to the
+    // previous token", and there is none yet. Held here and folded onto the
+    // head of the first token once one appears, rather than ever becoming a
+    // token of its own.
     QString leadingWhitespace;
     // True while the last entry in `tokens` is a still-open Latin/digit/
     // punctuation run that the next non-whitespace, non-CJK character should

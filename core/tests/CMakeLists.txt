@@ -4,12 +4,9 @@ function(add_plasma_lyrics_test name)
     # Test fixtures build large structs (e.g. tst_matcher.cpp's TrackQuery/
     # Candidate tables) with brace-init that only sets the fields a given
     # case cares about. Every member already carries a default, so this is
-    # well-defined aggregate init, not a bug -- unlike the production
-    # sites under core/, providers/, daemon/ and tools/, which use C++20
-    # designated initializers instead so -Wmissing-field-initializers stays
-    # meaningful there. Suppressing it here, per test target rather than
-    # globally, avoids rewriting hundreds of test call sites for a warning
-    # with nothing to catch.
+    # well-defined aggregate init, not a bug. Production code uses C++20
+    # designated initializers instead, so -Wmissing-field-initializers stays
+    # meaningful there; hence per test target rather than globally.
     target_compile_options(${name} PRIVATE -Wno-missing-field-initializers)
     add_test(NAME ${name} COMMAND ${name})
     # Qt prints one locale warning at startup whenever the ambient locale
@@ -18,13 +15,11 @@ function(add_plasma_lyrics_test name)
     # one; Debian 13's is not) the default message handler writes to stderr
     # only when the process has a controlling terminal, stderr is a tty or
     # QT_FORCE_STDERR_LOGGING=1 is set; otherwise it sends the message to the
-    # real journal via sd_journal_send(). ctest collects this
-    # test's output through a pipe, so stderr is not a tty, and a run
-    # without a controlling terminal -- an agent's shell, an IDE's test
-    # runner -- leaves residue in a real developer journal every time the
-    # suite runs. Forcing a UTF-8 locale removes the warning at the source
-    # instead of just rerouting it (unlike QT_FORCE_STDERR_LOGGING, which
-    # only changes where an unavoidable warning goes).
+    # real journal via sd_journal_send(). ctest collects test output through a
+    # pipe, so a run without a controlling terminal (an agent's shell, an IDE's
+    # test runner) leaves residue in a real developer journal. Forcing a UTF-8
+    # locale removes the warning at the source; QT_FORCE_STDERR_LOGGING would
+    # only reroute it.
     set_tests_properties(${name} PROPERTIES ENVIRONMENT "LC_ALL=C.UTF-8")
 endfunction()
 

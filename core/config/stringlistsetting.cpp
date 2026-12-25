@@ -9,18 +9,10 @@ QStringList readStringListOrEmpty(const QSettings &settings, const StringListSet
         const QVariant stored = settings.value(setting.key);
         if (stored.isValid()) {
             // A bare hand-written `key=` is a single, valid, empty-string
-            // element (not `@Invalid()`), so it reaches here rather than
-            // the marker check below. Blank/whitespace-only entries are
-            // dropped rather than passed through: a caller matching these
-            // as prefixes (QString::startsWith()) would otherwise treat an
-            // empty entry as matching every string, turning "no custom
-            // prefixes configured" into "every prefix accepted" -- the
-            // opposite of what a person clearing this field by hand meant.
-            // This does not make `key=` the *sanctioned* way to write
-            // "empty" -- writeStringListOrEmpty() still only ever produces
-            // the marker for that -- it just makes the hand-edited form
-            // read safely in the meantime, and the next save through this
-            // module normalizes it to the marker form.
+            // element (not `@Invalid()`), so it reaches here rather than the
+            // marker check below. Blank entries are dropped because a caller
+            // matching them with QString::startsWith() would accept everything;
+            // see readStringListOrEmpty() in the header.
             QStringList result;
             for (const auto &entry : stored.toStringList()) {
                 if (!entry.trimmed().isEmpty()) {

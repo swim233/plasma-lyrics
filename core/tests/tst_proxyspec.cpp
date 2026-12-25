@@ -173,13 +173,10 @@ private Q_SLOTS:
         QCOMPARE(spec->display(), QStringLiteral("socks5://[::1]:1080"));
     }
 
-    // qa-2 found that main.cpp's inline redaction (QUrl::RemoveUserInfo on
-    // whatever QUrl made of the raw string) leaked "user:password" whenever
-    // QUrl could not recognize an authority component at all -- most often a
-    // missing "//" -- because the credentials end up inside an opaque path
-    // instead of the userinfo subcomponent RemoveUserInfo strips. These five
-    // inputs are the ones that were shown to leak (or could plausibly leak
-    // the same way): none of them may ever contain the password substring.
+    // Not QUrl::RemoveUserInfo on the raw string: when QUrl recognizes no
+    // authority component at all -- most often a missing "//" -- the credentials
+    // end up inside an opaque path instead of the userinfo subcomponent it
+    // strips. None of these inputs may ever leak the password substring.
     void redactedForLogNeverLeaksCredentials()
     {
         const QString needle = QStringLiteral("hunter2");

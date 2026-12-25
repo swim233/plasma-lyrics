@@ -216,8 +216,8 @@ private Q_SLOTS:
     void keepsALyricWhoseTagsCarryARawQuote()
     {
         // The shape of musicid 446012964, "Slut!" (Taylor's Version): the
-        // [ti:] tag comes before every timed line, so a quote in the title
-        // used to end the body before the first lyric line.
+        // [ti:] tag comes before every timed line, so ending the body at a quote
+        // in the title would lose every lyric line.
         const auto parsed = QrcParser::parse(wrap(QStringLiteral(
             "[ti:\"Song\" (Live)]\r\n[ar:Artist]\r\n"
             "[0,100]\"(0,10)Song\" ((10,40)Live) - (50,20)Artist(70,30)\r\n"
@@ -252,8 +252,8 @@ private Q_SLOTS:
 
     void readsARealBodyThatCarriesRawQuotes()
     {
-        // musicid 394368429. Line 54327 opens with a raw quote; stopping at it
-        // kept 22 of the 66 lines, the last of them ending at 54160.
+        // musicid 394368429. The line at 54327 opens with a raw quote; stopping
+        // at it would lose the rest of the body.
         const auto parsed = QrcParser::parse(fixture(QStringLiteral("qq-qrc-birthday.qrc")));
         QCOMPARE(parsed.title, QStringLiteral("バースデー"));
         QCOMPARE(parsed.lines.size(), 66);
@@ -265,9 +265,8 @@ private Q_SLOTS:
         QCOMPARE(parsed.lines.last().startMs, 195486);
         QCOMPARE(parsed.lines.last().text, QStringLiteral("言っていないと生きていけないよ"));
 
-        // The romanization payload carries the same four quotes. It also has
-        // 66 timed lines, but the first three hold only whitespace and are
-        // skipped as any empty line is.
+        // The romanization payload carries the same quotes. Its first three
+        // timed lines hold only whitespace and are skipped as any empty line is.
         const auto romanized = QrcParser::parse(fixture(QStringLiteral("qq-qrc-birthday-roma.qrc")));
         QCOMPARE(romanized.lines.size(), 63);
         QCOMPARE(romanized.lines.last().startMs, 195486);
@@ -337,15 +336,15 @@ private Q_SLOTS:
         QCOMPARE(merged.lines.at(0).words->first().endMs, 1100);
         QCOMPARE(merged.lines.at(0).text, QStringLiteral("abcdef(1,2)"));
         QCOMPARE(merged.lines.at(1).words->first().text, QStringLiteral("abcdef(1,2)ghi"));
-        // A tail with no group in it at all is dropped, as it always was.
+        // A tail with no group in it at all is dropped.
         const auto plain = QrcParser::parse(wrap(QStringLiteral("[1000,500]abc(1000,100)ghi")));
         QCOMPARE(plain.lines.first().text, QStringLiteral("abc"));
     }
 
     void readsEveryGroupAsATimestampWhenNoneIsInsideTheWindow()
     {
-        // Out of step with its own header, but it parsed before and must not
-        // collapse into one word or disappear now.
+        // Out of step with its own header, but the line must not collapse into
+        // one word or disappear.
         const auto parsed = QrcParser::parse(wrap(QStringLiteral("[5000,100]a(0,50)b(50,50)")));
         QCOMPARE(parsed.lines.size(), 1);
         const auto &words = *parsed.lines.first().words;

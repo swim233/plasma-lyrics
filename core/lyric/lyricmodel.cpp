@@ -5,12 +5,10 @@
 
 namespace PlasmaLyrics {
 
-// romanization is written only when it exists, rather than as an explicit
-// null the way LyricLine::translation is. Almost no source carries it, and a
-// word array runs to hundreds of entries per track -- an always-present
-// "romanization":null would grow every snapshot write and every cached row by
-// half again for a field that is usually absent. An absent key and a null one
-// read back identically below, so nothing downstream has to tell them apart.
+// romanization is written only when it exists, rather than as an explicit null
+// the way LyricLine::translation is: almost no source carries it, and a null on
+// every word would bloat every snapshot write and every cached row. An absent
+// key and a null one read back identically below.
 QJsonObject wordToJson(const LyricWord &word)
 {
     QJsonObject object{{QStringLiteral("startMs"), word.startMs},

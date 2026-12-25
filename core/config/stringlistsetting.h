@@ -6,16 +6,12 @@
 
 namespace PlasmaLyrics {
 
-// Q24 / DESIGN.md decision 67. QSettings' INI backend cannot store a
-// size-0 QStringList: QSettings::setValue(key, QStringList()) round-trips
-// as the literal `@Invalid()`, which reads back with contains(key) == true
-// but an *invalid* QVariant -- indistinguishable, by value alone, from "the
-// key was never written" (confirmed against the real Qt6 INI backend, not
-// assumed). A setting whose "nothing configured" state must be a
-// deliberate, distinguishable user choice -- rather than collapsing into
-// "unset, use the built-in default" -- therefore cannot use the primary
-// key's value as the only signal. StringListSetting pairs it with a second
-// boolean key that records "the user set this to nothing" explicitly.
+// DESIGN.md decision 67. QSettings' INI backend cannot store a size-0
+// QStringList: it round-trips as the literal `@Invalid()`, which reads back with
+// contains(key) == true but an *invalid* QVariant, so "set to nothing" cannot be
+// told apart from "never written" by the key's own value. StringListSetting
+// pairs the key with a second boolean key that records "the user set this to
+// nothing" explicitly.
 struct StringListSetting {
     QString key;             // e.g. "players/blacklist"
     QString explicitEmptyKey; // e.g. "players/blacklistEmpty"
@@ -31,28 +27,16 @@ struct StringListSetting {
 //     emptied by the user);
 //   - otherwise (key absent, or a leftover-invalid literal with no marker)
 //     -> defaultValue.
-// The last branch is what makes an unmigrated `key=@Invalid()` safe to
-// read even before migrateLegacyInvalidEntry() has run: an invalid stored
-// value never reaches the caller as "empty" unless the marker actually
-// says so.
 //
-// The marker is stickier than `key` itself: once explicitEmptyKey == true
-// has been written, hand-deleting `key` alone does NOT fall back to
-// "unset -> built-in default" -- the marker branch is checked before the
-// default one, and removing `key` doesn't touch it. Restoring the default
-// by hand means deleting the `xxxEmpty` line, not the primary key.
+// The marker is stickier than `key` itself: hand-deleting `key` alone does not
+// restore the default while explicitEmptyKey == true. That takes deleting the
+// `xxxEmpty` line.
 //
-// Expressing "empty" is the marker's job, not the primary key's: a bare
-// hand-written `key=` is NOT the sanctioned way to write "nothing
-// configured" -- writeStringListOrEmpty() never produces it, only the
-// marker does. But `key=` parses as a single valid empty-string element
-// rather than `@Invalid()`, so dropping blank entries here is what keeps
-// it from being read as "one empty prefix", which a caller matching with
-// QString::startsWith() would treat as matching every string -- silently
-// inverting "no custom prefixes" into "accept everything". A `key=` left
-// by hand therefore still reads as empty (for safety), it just isn't the
-// form this module writes, and the next save through it normalizes to the
-// marker form.
+// A bare hand-written `key=` is NOT the sanctioned way to write "nothing
+// configured": it parses as one valid empty-string element, which a caller
+// matching with QString::startsWith() would treat as matching every string.
+// Dropping blank entries makes it read as empty anyway, and the next save
+// through this module normalizes it to the marker form.
 QStringList readStringListOrEmpty(const QSettings &settings, const StringListSetting &setting,
                                    const QStringList &defaultValue);
 
@@ -63,50 +47,35 @@ QStringList readStringListOrEmpty(const QSettings &settings, const StringListSet
 void writeStringListOrEmpty(QSettings &settings, const StringListSetting &setting,
                              const QStringList &value);
 
-// One-time, idempotent cleanup: a key still holding the literal
-// `@Invalid()` (written by versions predating this fix, e.g. by
-// QSettings::setValue(key, QStringList())) is treated as a defect
-// artifact, not user intent -- remove it so the built-in default resumes
-// applying. This is NOT a general truth about every leftover `@Invalid()`
-// (see migrateLegacyInvalidEntryToExplicitEmpty() below, used precisely
-// because it doesn't hold for every key); for the two callers of this
-// function (players/blacklist, filter/musicUrlPrefixes) it rests on
-// case-specific evidence -- a real journal capture of this exact
-// corruption plus the user's own request to have it reverted -- not on
-// any structural property of the setting. See DESIGN.md decision 67. A key
-// holding any valid value, or already absent, is left untouched. Returns
-// true if the file was changed. Idempotent: a second call always returns
-// false and touches nothing.
+// One-time, idempotent cleanup: a key still holding the literal `@Invalid()`
+// (written by versions that saved an empty QStringList directly) is removed so
+// the built-in default resumes applying. Not a general truth about every
+// leftover `@Invalid()`: for players/blacklist the user asked for the default
+// back, for filter/musicUrlPrefixes the choice is unobservable (DESIGN.md
+// decision 67); see migrateLegacyInvalidEntryToExplicitEmpty() for the other
+// case. A key holding any valid value, or already absent, is left untouched.
+// Returns true if the file was changed.
 bool migrateLegacyInvalidEntry(QSettings &settings, const QString &key);
 
-// Same trigger as migrateLegacyInvalidEntry() (a key still holding the
-// literal `@Invalid()`), but migrates to "explicitly empty" instead of
-// "unset". Used for filter/platforms, where migrateLegacyInvalidEntry()'s
-// premise doesn't hold: there is no case-specific evidence (no journal
-// capture, no user request) that this corruption is unintended, so
-// preserving the observed state is safer than guessing it away. This is
-// NOT because a checkbox pair is somehow immune to accidental clearing --
-// it isn't: reading `@Invalid()` back through the old `.value(key,
-// default)` pattern gives an empty list for a checkbox pair exactly as it
-// does for a free-text field, so the same self-perpetuating "any unrelated
-// save rewrites it" mechanism applies to every key here equally (verified
-// by probe, see DESIGN.md decision 67). The split between the two
-// migration targets is justified by evidence available per key, not by
-// widget type. Removes the key and sets setting.explicitEmptyKey to true.
-// A key holding any valid value, or already absent, is left untouched,
-// including the marker. Returns true if the file was changed. Idempotent.
+// Same trigger as migrateLegacyInvalidEntry(), but migrates to "explicitly
+// empty" instead of "unset". Used for filter/platforms, where `@Invalid()` comes
+// from the user unchecking both platforms and so records a real choice (DESIGN.md
+// decision 67). Not because of the widget type: read with a plain
+// .value(key, default), `@Invalid()` gives an empty list that any unrelated save
+// writes back, for a checkbox pair exactly as for a text field. Removes the key
+// and sets setting.explicitEmptyKey to true. A key holding any valid value, or
+// already absent, is left untouched, including the marker. Returns true if the
+// file was changed. Idempotent.
 bool migrateLegacyInvalidEntryToExplicitEmpty(QSettings &settings, const StringListSetting &setting);
 
-// providers/order and providers/enabled keep their pre-existing "empty
-// means: use the built-in default" semantics unchanged (no marker needed --
-// empty is never a legitimate intent for either), but must still stop
-// writing `@Invalid()`. Their *readers* do not treat "key absent" the same
-// way, though, so an empty write needs a different substitute for each:
+// providers/order and providers/enabled treat empty as "use the built-in
+// default" and need no marker, but must not write `@Invalid()` either. Their
+// *readers* do not treat "key absent" the same way, though, so an empty write
+// needs a different substitute for each:
 enum class EmptyStringListPolicy {
     // The reader (Config::providerOrder()) falls back to its built-in
     // default identically whether the key is absent or present-but-empty,
-    // so removing the key on an empty write is safe and reproduces
-    // exactly what `key=@Invalid()` used to produce.
+    // so removing the key on an empty write is safe.
     RemoveKey,
     // The reader (Config::enabledProviderOrder()) branches on
     // contains(key): absent means "everything providers/order lists is

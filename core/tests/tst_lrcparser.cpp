@@ -162,14 +162,11 @@ private Q_SLOTS:
 
     void parseBilingualPairsMultiTimestampLinesEvenWhenTranslationOrderIsReversed()
     {
-        // parse() appends one entry per timestamp in the order the source
-        // line writes them, then stable_sort only reorders by startMs -- so
-        // within a run, the original line's entry for a given startMs always
-        // precedes the translation line's entry for that same startMs,
-        // regardless of what order either line lists its own timestamps in.
-        // Pin this: swapping the timestamp order on the translation line
-        // alone must not break which line becomes the original and which
-        // becomes the translation.
+        // parse() appends one entry per timestamp and stable_sort only reorders
+        // by startMs, so within a run the original line's entry always precedes
+        // the translation line's. Pin this: the order in which the translation
+        // line lists its own timestamps must not break which line becomes the
+        // original and which becomes the translation.
         const QString lrc = QStringLiteral(
             "[00:12.00][01:30.00]原文\n[01:30.00][00:12.00]译文");
         int dropped = -1;
@@ -222,8 +219,8 @@ private Q_SLOTS:
 
     void parseBilingualDoesNotChangeParseOrMerge()
     {
-        // parse()/merge() must be byte-for-byte unaffected by the new entry
-        // point; re-run a couple of the existing regression cases directly.
+        // parse()/merge() must not be affected by parseBilingual(); re-run a
+        // couple of their regression cases directly.
         const QString lrc = QStringLiteral(
             "{\"t\":0,\"c\":[{\"tx\":\"作词: \"},{\"tx\":\"初繁言\"}]}\n"
             "{\"t\":933,\"c\":[{\"tx\":\"作曲: \"},{\"tx\":\"闹闹丶\"}]}\n"

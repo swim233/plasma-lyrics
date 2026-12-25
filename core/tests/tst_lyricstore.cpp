@@ -355,8 +355,8 @@ private Q_SLOTS:
         QCOMPARE(store.globalOffsetMs(), -10000);
     }
 
-    // DESIGN.md decision 79: the per-track offset shares the global one's
-    // +-10000 ms invariant, on every write path.
+    // DESIGN.md decision 79: the per-track offset is clamped like the global
+    // one, on every write path.
     void trackOffsetClamping()
     {
         QTemporaryDir directory;

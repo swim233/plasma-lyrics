@@ -331,10 +331,9 @@ private Q_SLOTS:
 
     void denseShortLinesAreEachInPlaceWhenSung()
     {
-        // Starting every lead before the line's start would put the second
-        // of these in place at 13.2 s and the third at 14.3 s: neither the
-        // first nor the second would ever be in place while it is sung. Each
-        // is in place from its start to its end, LRC and with gaps alike.
+        // Starting every lead a fixed time before the line's start would let a
+        // line push out the one ahead while it is still being sung. Each is in
+        // place from its start to its end, LRC and with gaps alike.
         LyricLines lrc{{14000, 0, QStringLiteral("one"), std::nullopt, std::nullopt},
                        {15200, 0, QStringLiteral("two"), std::nullopt, std::nullopt},
                        {16300, 0, QStringLiteral("three"), std::nullopt, std::nullopt}};
@@ -427,8 +426,7 @@ private Q_SLOTS:
     void noLeadKeepsEveryAnswerOfBefore()
     {
         // Every millisecond across the fixture, under three offsets: with a
-        // lead of 0 all three functions answer exactly as before the lead
-        // existed.
+        // lead of 0 all three functions answer exactly as the reference ones.
         const LyricLines lines = leadFixture();
         for (const int offsetMs : {0, 700, -700}) {
             for (qint64 position = -1000; position <= 35000; ++position) {
@@ -499,8 +497,8 @@ private Q_SLOTS:
     void filtersCreditsWhateverPadsTheColon()
     {
         // What /api/song/lyric returns for NetEase 2699991455 once timestamps are
-        // stripped. The padding around the colon used to fail the shape check on
-        // the very first line, which ended the scan and let every credit through.
+        // stripped. A shape check that fails on the padding around the colon
+        // would end the scan at the very first line and let every credit through.
         LyricLines lines{{0, 1, QStringLiteral("作词 : 爆音常安"), std::nullopt, std::nullopt},
                          {1, 2000, QStringLiteral("歌手：洛天依/乐正绫"), std::nullopt, std::nullopt},
                          {2000, 10672, QStringLiteral("作曲：爆音常安"), std::nullopt, std::nullopt},

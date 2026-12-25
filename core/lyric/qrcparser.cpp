@@ -11,15 +11,14 @@ namespace {
 
 // The companion payloads are produced by a different pass of the same
 // authoring tool and round their line and word times independently, so the
-// same line can be a millisecond or two apart between them. Both observed
-// deviations are 1 ms; the window is set well above that and still far below
-// any real gap between adjacent lines.
+// same line can be a millisecond or two apart between them. The window is still
+// far below any real gap between adjacent lines.
 constexpr qint64 kCompanionToleranceMs = 20;
 
 // contentts timestamps are LRC, whose finest unit is a centisecond, while QRC
-// line starts are exact milliseconds -- so a translation line is routinely up
-// to 9 ms early. Matching them exactly (as LrcParser::merge does, which is
-// right for two LRC files) aligns only a handful of lines per track.
+// line starts are exact milliseconds, so a translation line is routinely a few
+// milliseconds early. Not an exact match as in LrcParser::merge, which is right
+// for two LRC files but would miss most lines here.
 constexpr qint64 kTranslationToleranceMs = 15;
 
 // QQ writes this in contentts for a line it has no translation for. Taken
@@ -36,18 +35,13 @@ const QString &translationPlaceholder()
 // attribute is scanned out by hand and unescaped afterwards instead.
 //
 // The value ends at the first '"' followed by optional whitespace and "/>",
-// not at the first '"': QQ writes raw quotes inside the body. musicid
-// 394368429 carries four (around "今日" and "明日"), and stopping at the first
-// one kept 22 of its 66 lines. The [ti:], [ar:] and [al:] tags come ahead of
-// every timed line, so a quote in the title, artist or album -- "Slut!",
-// musicid 446012964 -- left none at all.
+// not at the first '"': QQ writes raw quotes inside the body, and one in the
+// title, artist or album tag comes ahead of every timed line.
 //
-// The rule rests on evidence, not on the format ruling the case out: none of
-// the seven recorded bodies (the six fixtures plus 446012964) has a '"'
-// followed by '>' or "/>" anywhere before its real end, and a lyric would
-// have to spell out those characters itself to be cut short. A bare '>' is
-// not taken as the end, since every recorded payload closes the element with
-// "/>".
+// The rule rests on recorded payloads, not on the format ruling the case out:
+// a lyric that spells out those characters itself would be cut short. A bare
+// '>' is not taken as the end, since every recorded payload closes the element
+// with "/>".
 QString extractLyricContent(QStringView document)
 {
     static const QString marker = QStringLiteral("LyricContent=\"");
@@ -77,18 +71,15 @@ QString extractLyricContent(QStringView document)
 // inside the line's own [start, start + duration]. Any other group is lyric
 // text that happens to look like one -- "(1,2)", or a year such as
 // "(2020,1)" -- and stays inside the word it sits in instead of splitting it.
-// Measured over six real payloads (the four fixtures plus content and
-// romanization of musicid 394368429), 3,392 word starts with none outside
-// their line's window, so the test is exact, with no tolerance, and costs no
-// real word. Adjacency cannot make the call instead: a real word can have
-// empty text (that romanization has "[6539,1474](7592,421)") and 65 more are
-// whitespace only, so two groups side by side say nothing about either.
+// The test needs no tolerance: no word in the recorded payloads starts outside
+// its line's window. Adjacency cannot make the call instead: a real word can
+// have empty or whitespace-only text, so two groups side by side say nothing
+// about either.
 //
-// Two kinds of line keep the old reading, where every group is a timestamp,
-// so that no line that parsed before loses its words: one with no group
-// inside its window at all, and one of zero duration, whose window [s, s]
-// would turn every word after the first into text. Neither occurs in the
-// measured payloads.
+// Two kinds of line read every group as a timestamp, so that no line loses its
+// words: one with no group inside its window at all, and one of zero duration,
+// whose window [s, s] would turn every word after the first into text. Neither
+// occurs in the recorded payloads.
 QList<LyricWord> parseWords(const QString &payload, qint64 lineStartMs, qint64 lineDurationMs)
 {
     // Lazy leading group so a literal '(' inside the word text is handled:
@@ -140,9 +131,9 @@ QList<LyricWord> parseWords(const QString &payload, qint64 lineStartMs, qint64 l
         pendingHasRejected = false;
     }
     // Everything after the last accepted timestamp is one run. Untimed text
-    // with no group in it is dropped, as it always was; a run holding a
-    // rejected group is lyric text that ends the line, so it joins the last
-    // word, untimed tail included, rather than being lost.
+    // with no group in it is dropped; a run holding a rejected group is lyric
+    // text that ends the line, so it joins the last word, untimed tail included,
+    // rather than being lost.
     if (pendingHasRejected && !words.isEmpty()) {
         words.last().text += payload.sliced(pendingFrom);
     }
@@ -173,9 +164,8 @@ qsizetype wordIndexForTime(const QList<LyricWord> &words, qint64 timeMs)
 
 void applyRomanization(LyricLines &lines, const LyricLines &romanized)
 {
-    // A two-pointer walk rather than index pairing: the counts match on every
-    // sample seen, but a companion that gained or lost a line must skew one
-    // line rather than every line after it.
+    // A two-pointer walk rather than index pairing: a companion that gained or
+    // lost a line must skew one line rather than every line after it.
     qsizetype romaIndex = 0;
     for (auto &line : lines) {
         while (romaIndex < romanized.size()
@@ -196,9 +186,7 @@ void applyRomanization(LyricLines &lines, const LyricLines &romanized)
             // A mora is placed by its midpoint, not its start: the two
             // payloads round their times independently, so a mora starting at
             // 232 belongs to the word starting at 233 and comparing starts
-            // would hand it to the previous word. Measured on the reference
-            // track, 283 of 715 tokens (about 40%) land on a different word
-            // if start is used, and no midpoint falls in a gap between words.
+            // would hand it to the previous word.
             const qint64 midpoint = mora.startMs + (mora.endMs - mora.startMs) / 2;
             const qsizetype index = wordIndexForTime(*line.words, midpoint);
             if (index >= 0) {
@@ -293,24 +281,20 @@ bool isTitleLine(const QString &text, const ParsedQrc &parsed)
 
 void markLeadingCredits(ParsedQrc &parsed)
 {
-    // Deliberately looser than looksLikeCredit -- it admits a head carrying
-    // spaces and up to 24 characters, because QQ writes "Lyrics by：MSR
-    // Studio" -- and deliberately left that way, with a real cost that is
-    // accepted rather than absent: a SUNG line containing a colon, reached
-    // while the run is still going, is flagged and then dropped by
-    // filterLeadingCredits, which is on by default. Measured: a line
-    // "And then he said：don't go" two entries into the run is eaten, and
-    // looksLikeCredit would not have flagged it, so this is exposure the
-    // widened pattern adds.
+    // Deliberately looser than looksLikeCredit -- it admits a longer head that
+    // may carry spaces, because QQ writes "Lyrics by：MSR Studio". The accepted
+    // cost: a SUNG line containing a colon ("And then he said：don't go"),
+    // reached while the run is still going, is flagged and then dropped by
+    // filterLeadingCredits, which is on by default.
     //
     // The bounds that do hold are the leading run and filterLeadingCredits'
-    // 30 s intro window. The title line does NOT bound anything -- it starts
-    // the run rather than ending it, since isTitleLine flags it and the loop
-    // continues past it.
+    // intro window. The title line does NOT bound anything -- it starts the run
+    // rather than ending it, since isTitleLine flags it and the loop continues
+    // past it.
     //
     // Accepted because the run ends at the first line matching neither rule,
-    // which on every sample is the first sung line, and because tightening
-    // the pattern would put QQ's real credit lines back into the lyrics.
+    // normally the first sung line, and because tightening the pattern would put
+    // QQ's real credit lines back into the lyrics.
     static const QRegularExpression creditShape(QStringLiteral(R"(^[^：:]{1,24}[：:]\s*\S.*$)"));
     for (auto &line : parsed.lines) {
         const QString text = line.text.simplified();
@@ -388,8 +372,8 @@ ParsedQrc QrcParser::parse(QStringView document)
                      [](const auto &left, const auto &right) { return left.startMs < right.startMs; });
     // Applied to the times, exactly as LrcParser::parse does with the same
     // tag -- reporting it without applying it would silently mistime a whole
-    // song. Every payload seen so far carries [offset:0], so this has no
-    // observable effect today; that is precisely why it would go unnoticed.
+    // song. Every recorded payload carries [offset:0], so a mistake here would
+    // go unnoticed.
     if (result.embeddedOffsetMs != 0) {
         const auto shift = [offset = result.embeddedOffsetMs](qint64 time) {
             return std::max<qint64>(0, time + offset);

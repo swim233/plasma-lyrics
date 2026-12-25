@@ -83,11 +83,9 @@ QString ProxySpec::redactedForLog(const QString &raw)
     if (port >= 0) {
         safe.setPort(port);
     }
-    // Path, query and fragment are never read here, so credentials stuffed
-    // into any of them (a common way authority-less input still slips
-    // through, e.g. "scheme://h:p/user:pw@x" or "scheme://h:p?pw=...") never
-    // reach the result -- there is nothing to strip because nothing was
-    // copied in the first place.
+    // Path, query and fragment are never read here, so credentials stuffed into
+    // any of them (e.g. "scheme://h:p/user:pw@x" or "scheme://h:p?pw=...") cannot
+    // reach the result.
     const QString result = safe.toString();
     // Host/port can never legitimately contain "@"; its presence would mean
     // something unexpected leaked through despite the above.

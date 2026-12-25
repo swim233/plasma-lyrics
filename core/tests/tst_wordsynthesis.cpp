@@ -22,11 +22,9 @@ class WordSynthesisTest : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
-    // Pinned per the task brief: QChar::isSpace() must already cover the
-    // full-width space (4.49% of the corpus's lines) and NBSP (0.44%) for
-    // the "whitespace never becomes its own token" rule below to actually
-    // catch them, rather than letting either slip through as a one-char CJK
-    // or Latin token of its own.
+    // QChar::isSpace() must cover the full-width space and NBSP for the
+    // "whitespace never becomes its own token" rule below to actually catch
+    // them, rather than letting either slip through as a token of its own.
     void qCharIsSpaceCoversFullwidthAndNbsp()
     {
         QVERIFY(QChar(0x3000).isSpace()); // IDEOGRAPHIC SPACE
@@ -122,8 +120,7 @@ private Q_SLOTS:
 
     void nbspNeverBecomesItsOwnToken()
     {
-        // NBSP still closes the run it follows (same as any other
-        // whitespace, per the "累积...遇到空白...收口" rule) -- it just
+        // NBSP closes the run it follows, the same as any other whitespace, but
         // never becomes a token by itself: it rides on "a"'s tail instead of
         // splitting into its own entry between "a" and "b".
         const QString text = QStringLiteral("a b");
@@ -133,9 +130,8 @@ private Q_SLOTS:
         QCOMPARE(words.at(1).text, QStringLiteral("b"));
     }
 
-    // Defensive case from the spec: 0 lines of the verified corpus start
-    // with whitespace, but the rule ("fold into the head of the next token")
-    // has to hold if one ever does.
+    // Defensive: no recorded lyric starts with whitespace, but the rule ("fold
+    // into the head of the next token") has to hold if one ever does.
     void leadingWhitespaceFoldsIntoTheFirstToken()
     {
         const auto words = synthesizeWords(makeLine(QStringLiteral("  hi"), 0, 400));
@@ -145,9 +141,8 @@ private Q_SLOTS:
 
     void prefixSumHasNoAccumulatedRoundingErrorAndTokensMeetHeadToTail()
     {
-        // 7 CJK characters, each its own one-weight token, over a duration
-        // that does not divide evenly by 7 (100 / 7 is not an integer) --
-        // the classic case where naive per-token duration division drifts
+        // Seven one-weight tokens over a duration that does not divide evenly by
+        // 7 -- the classic case where naive per-token duration division drifts
         // the end away from line.endMs.
         const auto words = synthesizeWords(makeLine(QStringLiteral("一二三四五六七"), 1000, 1100));
         QCOMPARE(words.size(), 7);

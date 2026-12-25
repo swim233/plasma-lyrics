@@ -24,15 +24,8 @@ VersionEvidence versionEvidence(const QString &title)
         const char *marker;
         QRegularExpression pattern;
     };
-    // The QRegularExpression objects themselves are now built once (magic
-    // static, thread-safe per C++11 -- the same guarantee cleanTitle's own
-    // static const QRegularExpression already relies on), not reconstructed
-    // on every call: this function runs once per candidate title under
-    // MatchPolicy::PreserveVersions (via classifyCandidateVersions) and,
-    // since splitTrailingGloss started calling it too, once per query
-    // under MatchPolicy::Default as well -- compiling 8 patterns here plus
-    // 6 more below on every one of those calls measurably slowed both
-    // paths. The pattern text itself is untouched, character for character.
+    // static: runs for every title of every candidate under PreserveVersions,
+    // so the patterns must not be recompiled per call.
     static const MarkerPattern patterns[]{
         {"live", QRegularExpression(QStringLiteral(R"(\blive\b|现场|演唱会|ライブ)"),
                                     QRegularExpression::CaseInsensitiveOption)},
@@ -208,13 +201,12 @@ double textSimilarity(const QString &left, const QString &right)
     return 1.0 - static_cast<double>(previous.last()) / static_cast<double>(std::max(left.size(), right.size()));
 }
 
-// DESIGN.md decision 45's alias artist gate: a candidate that only cleared
-// score.title through an alternate title (netease transNames propagate to
-// covers/remixes of the same song) must also clear a much lower artist bar
-// than the localized fallback's 0.9 -- the title evidence here is strong,
-// this bar only needs to reject "unrelated person".
-// Named so nonStrippedMatchAloneIsAcceptable below can require exactly the
-// same bar this gate does, rather than a second, silently-driftable 0.5.
+// DESIGN.md decision 45's alias artist gate: a candidate whose title only
+// matched through an alternate title (netease transNames propagate to
+// covers/remixes of the same song) must also clear this artist bar. Much lower
+// than the localized fallback's, because the title evidence here is strong and
+// the bar only has to reject an unrelated person. The stripped-variant checks
+// below reuse it.
 constexpr double kAliasArtistThreshold = 0.5;
 
 bool passesAliasArtistGate(const RankedCandidate &candidate)
@@ -222,76 +214,37 @@ bool passesAliasArtistGate(const RankedCandidate &candidate)
     return !candidate.score.titleViaAlternate || candidate.score.artists >= kAliasArtistThreshold;
 }
 
-// isAcceptableMatch's own two bars, named here so passesGlossVariantGate's
-// and passesArtistStripGate's escape hatch (nonStrippedMatchAloneIsAcceptable
-// below) and candidateRejectionReason's classification can share the exact
-// same numbers with isAcceptableMatch instead of each hard-coding 0.55/0.58
-// a second and third time.
+// isAcceptableMatch's own two bars, shared with
+// nonStrippedMatchAloneIsAcceptable and candidateRejectionReason.
 constexpr double kTitleAcceptanceThreshold = 0.55;
 constexpr double kTotalAcceptanceThreshold = 0.58;
 
-// score.total's own weights (see the end of scoreCandidateWithVariants),
-// named here so nonStrippedMatchAloneIsAcceptable's "what would total have
-// been" computation below can share them instead of a second, independently
-// driftable copy of 0.5/0.2/0.1/0.2.
+// score.total's weights, shared with nonStrippedMatchAloneIsAcceptable.
 constexpr double kTitleWeight = 0.5;
 constexpr double kArtistsWeight = 0.2;
 constexpr double kAlbumWeight = 0.1;
 constexpr double kDurationWeight = 0.2;
 
-// The 2000ms window scoreCandidate's own duration curve already treats as
-// "best tier" (decision 12; see the first branch of score.duration below)
-// -- reused here, rather than a new number, so this gate and that curve
-// agree on what "close enough" means. Shared, unchanged, by
+// The best tier of scoreCandidate's duration curve (decision 12), reused so
+// that the gates and the curve agree on what "close enough" means. Shared by
 // passesGlossVariantGate, passesArtistStripGate and passesCandidateGlossGate
-// below (DESIGN.md decisions 65/66/70): all three gates guard a title win
-// that only holds because a stripped variant (of either the query title or
-// the candidate title) was substituted in, so all three need the same
-// independent evidence and the same bar for "close enough". Renamed
-// from kGlossVariantDurationWindowMs (decision 66, qa-b-1) once a second
-// gate started reusing it under that name; decision 70 is explicit that a
-// third use must not add a fourth constant or widen this one.
+// (DESIGN.md decisions 65/66/70): each guards a title win that only holds
+// because a stripped variant was substituted in, so all three need the same
+// independent evidence. Not a constant or a wider window per gate; decision 70
+// rules both out.
 constexpr qint64 kStrippedVariantDurationWindowMs = 2000;
 
-// Decision 66 (qa-b-1, 2026-09-12): passesGlossVariantGate/passesArtistStripGate
-// must bind only when a *stripped* variant is the reason this candidate
-// cleared the acceptance bars at all -- not merely the reason it scored
-// highest. A candidate whose plain, non-stripped title match (see
-// ScoreBreakdown::titleWithoutStrip) would *already*, on its own, clear
-// both isAcceptableMatch bars did not need the strip to be accepted, so
-// demanding duration corroboration for it is wrong: probed counterexample,
-// both durations unknown -- query "Bohemian Rhapsody Queen"/["Queen"] vs
-// candidate "Bohemian Rhapsody"/["Queen"]. The plain variant alone scores
-// title=0.739 (textSimilarity's containment fast-path) and total=0.6696,
-// clearing both bars unaided -- this candidate was correctly accepted
-// before this feature existed and must stay accepted. But the artist-strip
-// variant ("Bohemian Rhapsody", after stripping the trailing "Queen") beats
-// it with an exact title=1.0, so titleViaArtistStrip ends up true and,
-// without this escape hatch, an unknown duration would reject a candidate
-// that used to be fine. The identical shape was found, live and
-// unmodified, on the pre-existing gloss gate too via
-// "Bohemian Rhapsody (Queen)" -- a real, shipped-in-v0.3.2 regression this
-// fix closes at the same time (DESIGN.md decisions 65 and 66).
+// Whether the plain, non-stripped title match clears both isAcceptableMatch
+// bars on its own. The duration gates bind only when a stripped variant is the
+// reason a candidate cleared the bars at all, not merely the reason it scored
+// highest: "Bohemian Rhapsody Queen" is acceptable against "Bohemian Rhapsody"
+// without any strip, so an unknown duration must not reject it (DESIGN.md
+// decision 66).
 //
-// This is deliberately an escape hatch on *when the gate binds*, not a
-// change to what it does once it does bind: a candidate that only ever
-// scores 1.0 through the stripped variant, with no non-stripped path
-// anywhere near the bars, still hits the exact hard rejection this gate
-// was built for (glossVariantDurationGateRejectsATooShortSameArtistTrack /
-// artistAppendedToTitleRejectedWhenDurationUnknown are both still exactly
-// as strict as before -- their non-stripped title score is far below 0.55).
-//
-// It must also not resurrect a candidate passesAliasArtistGate would have
-// rejected (decision 45): the best non-stripped match considered here can itself
-// have come through an alternateTitle (ScoreBreakdown::titleWithoutStripViaAlternate),
-// on a candidate whose real artists don't match the query at all -- main
-// rejects that shape outright via the alias gate. Without this check, a
-// strip on the *primary* title that happens to score even higher would
-// flip the actual winner's titleViaAlternate to false (the alias gate only
-// ever looks at the winner, not at every path that was tried), silently
-// routing a wrong-artist candidate around the one gate built to catch it.
-// So this hatch demands the same artist bar the alias gate does whenever
-// the qualifying non-stripped path was itself alternate-sourced.
+// A plain path that came through an alternateTitle must also clear the alias
+// gate's artist bar. passesAliasArtistGate only looks at the winning path, so a
+// strip on the primary title that scores even higher would otherwise carry a
+// wrong-artist candidate around that gate (decision 45).
 bool nonStrippedMatchAloneIsAcceptable(const ScoreBreakdown &score)
 {
     if (score.titleWithoutStrip < kTitleAcceptanceThreshold) {
@@ -305,21 +258,12 @@ bool nonStrippedMatchAloneIsAcceptable(const ScoreBreakdown &score)
     return totalWithoutStrip >= kTotalAcceptanceThreshold;
 }
 
-// Decision 66 (qa-b-2, 2026-09-12): the four distinct ways a stripped-variant win
-// can relate to the duration gate, named so the gate functions below and
-// explainMatch's durationGate= field (which must report this exact
-// condition, not a re-derived approximation of it) share one definition
-// and can never drift apart. The escape hatch (nonStrippedMatchAloneIsAcceptable)
-// was corrected here, not removed: it fired whenever duration was simply
-// unknown OR far apart, treating "corroboration unavailable" the same as
-// "corroboration available and negative" -- those are not the same
-// situation. qa-b-2's differential replay against 82 real resolver runs
-// found the flip: query "ARC Raiders (II)" (170567ms) against two "ARC
-// Raiders" candidates 27911ms/26754ms longer -- known, and decisively
-// outside the window, which is affirmative evidence AGAINST the match, not
-// merely missing evidence. The hatch's own counterexample (Bohemian Rhapsody)
-// had both durations unknown, which is exactly when the hatch still
-// applies; a known, far-apart duration must not be waved through by it.
+// How a stripped-variant win relates to the duration gate. One definition for
+// the gates and for explainMatch's durationGate= field, so the two cannot drift
+// apart. The escape hatch, nonStrippedMatchAloneIsAcceptable, is for an unknown
+// duration only: "corroboration unavailable" is not "corroboration available
+// and negative", so a known, far-apart duration rejects however good the plain
+// match is (decision 66).
 enum class StrippedVariantDurationGateOutcome {
     WithinWindow,   // duration known, close enough -- gate passes on duration alone
     OutsideWindow,  // duration known, decisively far apart -- gate rejects regardless of the hatch
@@ -338,25 +282,12 @@ StrippedVariantDurationGateOutcome strippedVariantDurationGateOutcome(const Scor
                                                      : StrippedVariantDurationGateOutcome::Required;
 }
 
-// This switch's exhaustiveness is enforced by the compiler only in a build
-// configured with -Wall -Wextra -Wpedantic -Werror (verified: adding a
-// hypothetical fifth enumerator to StrippedVariantDurationGateOutcome makes
-// both this switch and durationGateLabel's switch in explainMatch fail to
-// compile under those flags) -- CMakeLists.txt still sets no warning flags
-// for the default build, and CI's Arch Linux job now configures a separate
-// build directory with exactly those flags (see ci.yml), but the build that
-// actually ships -- the plain default one, packaged by both CI jobs -- still
-// treats an unhandled enumerator here as silent, not a build failure. The
-// backstop is the post-switch `return false` below, which must keep
-// agreeing with durationGateLabel's own post-switch `"required"` fallback:
-// both encode "an unrecognized/future state means the gate does not pass,
-// corroboration is required" -- the same fail-closed default this gate uses
-// everywhere else (an unknown duration cannot pass, DESIGN.md decision 45).
-// Anyone adding a fifth state needs both halves of this: the warnings build
-// will catch the omission in CI, but the switches still will not force
-// themselves onto your attention in the shipped build's own compile, and
-// the two fallbacks are what actually protects the invariant there, not
-// incidental leftover code.
+// Only a build with -Wall -Wextra -Wpedantic -Werror (CI's separate warnings
+// build, not the default one that ships) fails when this switch or
+// durationGateLabel's in explainMatch misses an enumerator. In the shipped
+// build the post-switch fallbacks are the only protection, so this `return
+// false` and durationGateLabel's `"required"` must keep agreeing: an
+// unrecognized state fails closed.
 bool passesStrippedVariantDurationGate(const ScoreBreakdown &score)
 {
     switch (strippedVariantDurationGateOutcome(score)) {
@@ -370,91 +301,42 @@ bool passesStrippedVariantDurationGate(const ScoreBreakdown &score)
     return false;
 }
 
-// A gloss-stripped query variant (see splitTrailingGloss) can make the
-// candidate-side title match a *shortened* form of the query just as
-// easily as it rescues a genuinely translated title: "Song (Intro)" and a
-// same-artist "Intro" track (a different, much shorter recording) score
-// identically well through the stripped variant "Song". Duration is the
-// only independent evidence left to tell the two apart, so a title win
-// that came through a gloss variant is only accepted within this window --
-// *when the strip is what's actually responsible for the win at all*, see
-// nonStrippedMatchAloneIsAcceptable above -- and the escape hatch that
-// covers an unknown duration does not extend to a duration that is known
-// and decisively far apart (see strippedVariantDurationGateOutcome):
-// that is affirmative evidence against the match, not merely unavailable
-// evidence. Unlike passesAliasArtistGate's artist bar (decision 45), an
-// unknown/missing duration without the hatch firing cannot pass here:
-// DESIGN.md decision 45's user preference is "no lyrics rather than wrong
-// lyrics", and an Intro/Interlude/Outro/Skit collision is common enough
-// (frequent album-track names) that erring toward rejection is the safer
-// default.
+// DESIGN.md decision 65: a gloss-stripped query variant is a shortened title,
+// which a different track by the same artist (an Intro, Outro or Skit) can
+// match as exactly as the translated song does. Duration is the only
+// independent evidence left to tell the two apart, so a win that depends on the
+// strip needs a close one. An unknown duration is not enough either: such
+// collisions are common, and decision 45 prefers no lyrics over wrong lyrics.
 bool passesGlossVariantGate(const RankedCandidate &candidate)
 {
     return !candidate.score.titleViaGlossVariant
         || passesStrippedVariantDurationGate(candidate.score);
 }
 
-// DESIGN.md decision 66: a query title with an artist's own name
-// concatenated onto its tail can only be scored correctly once that tail
-// is stripped -- but the stripped variant is exact-match-only, for the
-// same containment-fast-path reason as the gloss variant above (decision
-// 65), so a title win through it is exactly as blind to "same artist,
-// different (much shorter/longer) song" as a gloss-variant win is. Same
-// fix, same window, same constant, same escape hatch, narrowed the same
-// way: independent, close duration evidence is required only when
-// the strip is what actually got this candidate over the bars, and a
-// known, far-apart duration rejects regardless of whether a non-stripped
-// path would otherwise have qualified.
+// DESIGN.md decision 66: a win through the artist-stripped variant is as blind
+// to "same artist, different song" as a gloss-stripped one, so it goes through
+// the same duration gate.
 bool passesArtistStripGate(const RankedCandidate &candidate)
 {
     return !candidate.score.titleViaArtistStrip
         || passesStrippedVariantDurationGate(candidate.score);
 }
 
-// DESIGN.md decision 70 (task E): a translation gloss can be appended to
-// either side of the comparison -- decision 65 only ever stripped it from
-// the query. QQ appends a Chinese translated title onto the CANDIDATE's
-// title for non-Chinese tracks ("惑星ループ" query vs candidate
-// "惑星ループ (行星循环)"), and splitTrailingGloss's predicate is exactly as
-// loose on this side as it always was on the query side (it rejects only
-// version markers, e.g. "(Karaoke)"/"(Inst.)"/"(feat. X)" all read as
-// translations too -- see DESIGN.md decision 70's accepted-risk note and
-// the regression cases pinned for it) -- which is why decision 65 never allowed
-// it to matter without a hard duration gate. Reusing
-// passesStrippedVariantDurationGate here, unchanged, is the whole point:
-// same constant, same window, same "unknown/far-apart duration cannot pass"
-// reasoning as the other two stripped-variant gates -- no new constant, no
-// widened window.
+// DESIGN.md decision 70: the candidate-side counterpart. QQ appends a Chinese
+// translation to the titles of non-Chinese tracks ("惑星ループ (行星循环)").
+// splitTrailingGloss rejects only version markers, so "(Karaoke)", "(Inst.)"
+// and "(feat. X)" are stripped as well, which is an accepted risk.
 //
-// Decision 70 (dev-b, 2026-09-12): duration corroboration alone isn't enough here,
-// unlike the other two stripped-variant gates. A real, previously-recorded
-// candidate exposed the gap: "Gunjou (Originally Performed by YOASOBI)"
-// (artists=["Backing Business"]) against query "Gunjou"/["YOASOBI"] --
-// "Originally Performed by YOASOBI" is a cover/backing-track attribution
-// phrase, neither a translation nor a recognized version marker, so it gets
-// stripped to an exact title match; its real duration (249324ms) happens to
-// land only 880ms from the query's (248444ms), legitimately inside the
-// window, no escape hatch involved. But its real artist ("Backing
-// Business") has nothing to do with the query artist ("YOASOBI") --
-// artists=0.125. This is the same disease passesAliasArtistGate (see
-// its own comment above) was built to treat: candidate-side title evidence
-// -- there netease transNames, here a candidate-side gloss strip -- can
-// inflate score.title on a candidate whose real artist doesn't match, and
-// duration alone cannot tell "same song, close encoding" apart from
-// "different artist's different recording, coincidentally similar length".
-// Decision 66's titleWithoutStripViaAlternate was the second application of
-// this same concern; this is the third, not a new principle -- so it reuses
-// kAliasArtistThreshold itself rather than a second 0.5.
+// Unlike the query-side gates, this one also has an artist floor. A backing
+// track's "Gunjou (Originally Performed by YOASOBI)" strips to an exact title
+// match, and its duration can be close by coincidence, so duration alone cannot
+// tell another artist's recording from the same song. The concern is
+// passesAliasArtistGate's, so the bar is too.
 //
-// This floor deliberately does NOT extend to the query-side gates
-// (passesGlossVariantGate, passesArtistStripGate): the asymmetry is real,
-// not an oversight to "unify" away. When a user plays a backing track, the
-// *query* artist is "Backing Business" and the candidate is "YOASOBI" --
-// serving the original's lyrics is exactly what they want, so a
-// query-side strip with a mismatched artist is usually harmless or even the
-// point. A candidate-side strip with a mismatched artist is the opposite:
-// passing off another artist's recording as the one requested. Same gate
-// shape, opposite direction -- do not collapse the two.
+// Not extended to the query-side gates, because the direction matters. Someone
+// playing a backing track has a query artist that does not match, and the
+// original's lyrics are what they want; a candidate artist that does not match
+// is another artist's recording passed off as the requested one.
 bool passesCandidateGlossGate(const RankedCandidate &candidate)
 {
     return !candidate.score.titleViaCandidateGloss
@@ -478,51 +360,31 @@ double artistSimilarity(const QStringList &left, const QStringList &right)
     return sum / static_cast<double>(left.size());
 }
 
-// The marker words cleanTitle's own trailing-bracket regex looks for. A
-// bare "版" or "ver"/"ver." is common enough on Chinese- and
-// English-market titles that cleanTitle already treats it as a version
-// marker, but versionEvidence()'s own, richer table does not carry either
-// one on its own (only compound forms like "特别版", "周年...版"). Shared
-// as a fragment, rather than copied, so cleanTitle and splitTrailingGloss's
-// guard below can never quietly drift onto two different definitions of
-// "version marker".
+// The marker words of cleanTitle's trailing-bracket regex. A bare "版" or "ver"
+// is missing from versionEvidence()'s table, which only has compound forms like
+// "特别版". Shared so that cleanTitle and splitTrailingGloss cannot drift onto
+// two different definitions of "version marker".
 QString cleanTitleVersionMarkerPattern()
 {
     return QStringLiteral(R"(伴奏|纯音乐|live|版|ver\.?|cover|remix)");
 }
 
-// Whether a query title variant is the original, un-stripped title or a
-// gloss-stripped one travels with the string itself here, rather than
-// being inferred from its position in a list: a caller that reordered or
-// filtered that list would otherwise silently make passesGlossVariantGate
-// misclassify a gloss-stripped match as the original title (and vice
-// versa), quietly reopening the exact hole that gate exists to close.
+// isGlossStripped travels with the string instead of being inferred from its
+// position in a list: a caller that reordered or filtered the list would
+// silently defeat passesGlossVariantGate.
 struct QueryTitleVariant {
     QString text;
     bool isGlossStripped = false;
-    // Set only by scoreCandidateWithVariants, never by queryTitleVariants()
-    // itself -- this variant needs a specific candidate's artist list
-    // (DESIGN.md decision 66), so unlike isGlossStripped it cannot be
-    // determined from the query alone.
+    // Set only by scoreCandidateWithVariants: it depends on a specific
+    // candidate's artist list (DESIGN.md decision 66), not on the query alone.
     bool isArtistStripped = false;
 };
 
-// The query side may carry a bracketed localized gloss that the provider
-// candidate's title doesn't, so title matching also tries the query with
-// that gloss removed and keeps whichever variant scores highest against a
-// given candidate title -- but only counts a gloss-stripped variant on an
-// *exact* match (see considerTitle in scoreCandidateWithVariants): a short
-// stripped title is far likelier than the full query to land inside some unrelated
-// candidate's title via textSimilarity's containment fast-path (min/max of
-// sizes), which is exactly how qa-2-match's counterexample slipped through
-// before this restriction ("心跳吧" scored 0.667 against the stripped
-// "心跳" via containment, beating the correct 0.286 the un-stripped query
-// gets via Levenshtein). Even with that restriction, a title win via this
-// variant still flips on passesGlossVariantGate, a hard rejection a
-// plain-title win never triggers -- but chooseMatch's MatchPolicy::Default
-// branch now skips a disqualified top rank rather than stopping at it (see
-// chooseMatch), so a gate rejection here no longer buries a legitimate
-// second place the way it once could.
+// The query title may carry a bracketed localized gloss that the candidate's
+// title doesn't, so matching also tries the query without it. A stripped
+// variant only counts on an *exact* match (see considerTitle in
+// scoreCandidateWithVariants): it is short enough to land inside an unrelated
+// title and score well through textSimilarity's containment fast-path.
 QList<QueryTitleVariant> queryTitleVariants(const QString &title, MatchPolicy policy)
 {
     QList<QueryTitleVariant> variants{{titleForPolicy(title, policy), false}};
@@ -533,15 +395,8 @@ QList<QueryTitleVariant> queryTitleVariants(const QString &title, MatchPolicy po
     return variants;
 }
 
-// queryTitleVariants (and, through splitTrailingGloss, versionEvidence)
-// depends only on query.title and policy, never on a specific candidate --
-// so this must be computed once per query, not once per candidate. It used
-// to live inside scoreCandidate itself, which made it re-run per candidate
-// from rankCandidates' loop; for a title with a trailing bracket, that
-// pulled versionEvidence's per-call QRegularExpression construction into
-// every single candidate comparison, including under MatchPolicy::Default,
-// which previously never called versionEvidence at all (measured 4.5x
-// slower end to end on a 3275-entry local index).
+// Computed once per query, not once per candidate: the variants depend only on
+// query.title and policy, and the regexes behind them add up over a large index.
 QList<QueryTitleVariant> normalizedQueryTitleVariants(const QString &title, MatchPolicy policy)
 {
     QList<QueryTitleVariant> normalized;
@@ -551,34 +406,23 @@ QList<QueryTitleVariant> normalizedQueryTitleVariants(const QString &title, Matc
     return normalized;
 }
 
-// The token separators for DESIGN.md decision 66's candidate-relative title
-// variant -- deliberately whitespace/"/"/"-" only, not cleanArtists' own
-// separator set (which also splits on "、", ";", "&", "feat."/"ft." but not
-// on "-" at all): decision 66 fixes this exact set for this variant,
-// independently of how artist fields get tokenized elsewhere.
+// Whitespace, "/" and "-" only. Deliberately not cleanArtists' separators:
+// those split artist fields, these split titles (DESIGN.md decision 66).
 QStringList titleStripTokens(const QString &title)
 {
     static const QRegularExpression separator(QStringLiteral(R"([\s/\-]+)"));
     return title.split(separator, Qt::SkipEmptyParts);
 }
 
-// DESIGN.md decision 66: every way to split `title`'s tokens into a
-// leading remainder plus a trailing run that, in full, exactly names one
-// of `cleanedCandidateArtists` (already cleanArtists()-ed, i.e.
-// normalizeSearchText'd, by the caller) -- not partial or containing, or
-// "浴火" would match an artist "浴火者乐队". Deliberately not just the
-// longest trailing run: a shorter, later remainder can still be the one
-// that actually matches the candidate's own title (query "A B C" against
-// candidate title "A B" with artists ["C", "B C"] -- the 1-token tail "C"
-// is the correct strip, but it would never be tried if this stopped at the
-// first, longer-tail match "B C"). Returning every match rather than just
-// the first is free: every returned remainder only ever counts on an exact
-// *title* match against the candidate anyway (see scoreCandidateWithVariants),
-// so an extra, wrong-length remainder that doesn't happen to equal the
-// candidate's own title just scores low and is ignored like any other
-// losing variant. A remainder is never empty -- splitAt starts at 1, so at
-// least the first token always stays -- which is how "the whole title is
-// the artist name" is discarded rather than special-cased.
+// DESIGN.md decision 66: every way to split `title`'s tokens into a leading
+// remainder plus a trailing run that exactly names one of
+// `cleanedCandidateArtists` (already cleanArtists()-ed by the caller). Not a
+// partial match, or "浴火" would match an artist "浴火者乐队". Not just the
+// longest trailing run either: for query "A B C" against title "A B" with
+// artists ["C", "B C"], the shorter tail is the correct strip. The extra
+// remainders do no harm, since one only counts on an exact title match. A
+// remainder always keeps the first token, so a title that is nothing but the
+// artist name yields none.
 QStringList artistStrippedTitleVariants(const QString &title, const QStringList &cleanedCandidateArtists)
 {
     QStringList remainders;
@@ -595,12 +439,9 @@ QStringList artistStrippedTitleVariants(const QString &title, const QStringList 
     return remainders;
 }
 
-// The actual per-candidate scoring body, taking the query-side variants
-// already normalized by the caller (see normalizedQueryTitleVariants)
-// instead of recomputing them -- rankCandidates computes them exactly
-// once and passes the same list to every candidate. scoreCandidate (the
-// exported, single-candidate convenience entry point used directly by
-// tests and one-off callers) computes them itself and forwards here.
+// Scores one candidate against query-side variants the caller has already
+// normalized, so that rankCandidates computes them once for the whole pool (see
+// normalizedQueryTitleVariants).
 ScoreBreakdown scoreCandidateWithVariants(const TrackQuery &query, const Candidate &candidate, MatchPolicy policy,
                                          const QList<QueryTitleVariant> &normalizedQueryVariants)
 {
@@ -611,61 +452,27 @@ ScoreBreakdown scoreCandidateWithVariants(const TrackQuery &query, const Candida
     score.versionTier = policy == MatchPolicy::PreserveVersions
         ? classifyCandidateVersions(query.title, candidateTitles)
         : VersionTier::Normal;
-    // Computed once here and reused for score.artists below, rather than
-    // calling cleanArtists(candidate.artists) twice -- decision 65 already
-    // measured what an extra regex pass per candidate costs on a
-    // real-sized (~3000 entry) index.
+    // Also used for score.artists below, so the regex pass runs only once.
     const QStringList cleanedCandidateArtists = cleanArtists(candidate.artists);
-    // The third query-title variant (DESIGN.md decision 66): unlike the
-    // other two (see normalizedQueryVariants, computed once for the whole
-    // pool), this one needs the candidate's own artist list to know what to
-    // strip, so it cannot live in queryTitleVariants()/rankCandidates'
-    // shared list and must be computed here, once per candidate.
+    // The artist-stripped variants need the candidate's own artist list
+    // (DESIGN.md decision 66), so unlike normalizedQueryVariants they cannot be
+    // computed once for the whole pool.
     QList<QueryTitleVariant> variants = normalizedQueryVariants;
     for (const auto &remainder :
          artistStrippedTitleVariants(titleForPolicy(query.title, policy), cleanedCandidateArtists)) {
-        // isGlossStripped=false, isArtistStripped=true -- swapping these two
-        // values has been verified to fail 13 tst_matcher.cpp cases, all of
-        // them the titleViaArtistStrip family: artistAppendedToTitleIsStrippedAndAccepted,
-        // artistAppendedToTitleRejectedWhenDurationUnknown,
-        // artistAppendedToTitleRejectedWhenDurationTooDifferent,
-        // artistAppendedToTitleGateBoundaryIsInclusiveOf2000ms,
-        // artistStripHandlesAMultiTokenTrailingArtistName,
-        // chooseMatchSkipsArtistStripGateFailureToTheNextAcceptableCandidate,
-        // nonStrippedArtistStripVariantAlreadyAcceptableBypassesTheDurationGate,
-        // nonStrippedArtistStripVariantInsufficientStillEntersTheDurationGate,
-        // artistStripEscapeHatchDoesNotResurrectAWrongArtistAlternateTitleCover,
-        // explainShowsWhyTheDurationGateDidNotBindWhenTheStripWasNotNeeded,
-        // explainShowsTheDurationGateStillRequiredWhenThePlainMatchWasInsufficient,
-        // arcRaidersShapeArtistStripRejectsAKnownFarApartDurationDespiteAnAcceptablePlainMatch,
-        // explainShowsWithinWindowForAKnownCloseDuration. Each asserts
-        // score.titleViaArtistStrip (or --explain's titleVia=artist-strip)
-        // and instead sees the gloss-stripped path, so the invariant is
-        // pinned. This is now a designated initializer specifically so that
-        // swapping the two values below requires mistyping the designator
-        // itself, not just reordering two same-typed positional arguments.
+        // Designated initializers, so that swapping the two flags takes a wrong
+        // name and not just two reordered bools.
         variants.append({.text = normalizeSearchText(remainder), .isGlossStripped = false, .isArtistStripped = true});
     }
-    // Decision 66: the best title score reachable using only non-stripped query
-    // variants, tracked alongside (not instead of) the overall best below,
-    // together with whether that best non-stripped score came via an
-    // alternateTitle -- see ScoreBreakdown::titleWithoutStrip/
-    // titleWithoutStripViaAlternate and nonStrippedMatchAloneIsAcceptable.
-    // E (DESIGN.md decision 70) extends "non-stripped" to also exclude a
-    // candidate-side gloss strip below: titleWithoutStrip must still mean
-    // "what score.title would be with NO stripping mechanism at all", on
-    // either side.
+    // The best title score with no stripping on either side (decisions 66 and
+    // 70), tracked alongside the overall best below, and whether it came via an
+    // alternateTitle -- see nonStrippedMatchAloneIsAcceptable.
     double titleWithoutStrip = 0;
     bool titleWithoutStripViaAlternate = false;
     auto considerTitle = [&](const QString &title, bool alternate) {
-        // E (DESIGN.md decision 70): the candidate-side counterpart to the
-        // query-side gloss variant (decision 65) -- some providers (QQ)
-        // append a translated title onto the candidate's own title/
-        // alternateTitle. Reuses splitTrailingGloss unchanged (decision 70: not
-        // touched by this task) and tries the stripped form alongside the
-        // raw one for whichever candidate-side string this call is
-        // scoring, exactly as candidate.title and each alternateTitle
-        // already each get their own call here.
+        // DESIGN.md decision 70: some providers (QQ) append a translation to
+        // the candidate's own title, so each candidate-side title is tried both
+        // as it is and with its trailing gloss stripped.
         struct CandidateTitleForm {
             QString text;
             bool isCandidateGlossStripped = false;
@@ -685,31 +492,17 @@ ScoreBreakdown scoreCandidateWithVariants(const TrackQuery &query, const Candida
                     titleWithoutStrip = titleScore;
                     titleWithoutStripViaAlternate = alternate;
                 }
-                // A gloss-stripped or artist-stripped query variant, or a
-                // gloss-stripped candidate form, only participates on an
-                // exact match -- see the note on queryTitleVariants
-                // (gloss), artistStrippedTitleVariants (artist strip), and
-                // above (candidate gloss) for why a partial match here is
-                // unsafe to let through at all, not just unsafe to rank
-                // first.
+                // A stripped path only counts on an exact match (see
+                // queryTitleVariants): a partial one is unsafe to let through
+                // at all, not just unsafe to rank first.
                 const bool pathIsStripped = queryVariantIsStripped || candidateForm.isCandidateGlossStripped;
                 if (pathIsStripped && titleScore < 1.0) {
                     continue;
                 }
-                // On a tie, prefer evidence that doesn't depend on any
-                // strip: passesGlossVariantGate's, passesArtistStripGate's
-                // and passesCandidateGlossGate's shared premise is "this
-                // match only holds because a variant got substituted in",
-                // which stops being true the moment an equally-good,
-                // plain-title path exists (a primary title matching a
-                // stripped variant, tied by an alternateTitle matching the
-                // query's own unmodified title). Without this, a gate
-                // could fire on a candidate that also carries the
-                // strongest possible plain evidence, simply because
-                // considerTitle visits candidate.title before
-                // alternateTitles, and the raw candidate form before its
-                // own gloss-stripped form, and only overwrites on a
-                // strict ">".
+                // On a tie, prefer the path without a strip: the duration gates
+                // assume "this match only holds because a variant got
+                // substituted in", which an equally good plain path disproves.
+                // A strict ">" alone would keep whichever was visited first.
                 const bool currentWinnerIsStripped = score.titleViaGlossVariant || score.titleViaArtistStrip
                     || score.titleViaCandidateGloss;
                 const bool prefersPlainOnTie = titleScore == score.title
@@ -756,22 +549,8 @@ ScoreBreakdown scoreCandidateWithVariants(const TrackQuery &query, const Candida
 
 QString normalizeSearchText(QString text)
 {
-    // static const, not reconstructed on every call (decision 65, qa-b-2): this is
-    // one of the hottest functions in the whole matcher -- called for the
-    // candidate title, each artist, and the album on every candidate, so a
-    // real ~3275-entry AMLL index was compiling roughly 12000 of these per
-    // lookup even on main, before this task's strip variants (title/artist
-    // tokenizing and re-scoring) roughly doubled that call count. Same
-    // treatment decision 65 already gave versionEvidence()'s 16 patterns
-    // for the identical reason; this one was simply missed. qa-b-2
-    // measured 230ms/67ms per lookup on the real user index (an earlier
-    // draft of this comment mis-cited a 3-lookup total, 691ms/200ms, as if
-    // it were per-lookup; corrected here and in CHANGELOG.md); re-measured
-    // independently on a synthetic ~3275-entry pool (see DESIGN.md decision
-    // 65's performance note) at ~207ms/~150ms per PreserveVersions
-    // rankCandidates call -- different dataset and hardware than qa-b-2's,
-    // so the absolute numbers differ, but the direction and magnitude
-    // (roughly a quarter to a third faster) reproduce independently.
+    // static: called for every field of every candidate; hottest path in the
+    // matcher.
     static const QRegularExpression nonWordRun(QStringLiteral(R"([^\p{L}\p{N}]+)"));
     text = text.normalized(QString::NormalizationForm_KC).toCaseFolded();
     text.replace(nonWordRun, QStringLiteral(" "));
@@ -788,44 +567,25 @@ QString cleanTitle(QString title)
     return title.simplified();
 }
 
-// A trailing parenthetical whose contents carry no known version marker is
-// read as a same-song localized alias/gloss (e.g. the literal title
-// "青さは止んだ (青春已逝)", where the parenthesized text is just the
-// Mandarin storefront's translation of the Japanese title before it), not
-// evidence of a different recording. A trailing parenthetical that DOES
-// carry a version marker is left alone here: cleanTitle already strips
-// those under MatchPolicy::Default (versions collapse together there by
-// design), and MatchPolicy::PreserveVersions must keep them intact --
-// decision 54's version distinction depends on it. "Version marker" here
-// is deliberately the union of versionEvidence()'s table and cleanTitle's
-// own ("版"/"ver" are not in versionEvidence()'s table -- see above): a
-// word missing from one but not the other must never be misread as safe
-// to strip. Erring toward not stripping only ever regresses to today's
-// not-found; erring toward stripping can select the wrong version, so the
-// guard is deliberately the more conservative of the two directions.
+// A trailing parenthetical with no known version marker is read as a localized
+// alias of the same song ("青さは止んだ (青春已逝)"), not as evidence of a
+// different recording. One that carries a marker is left alone: cleanTitle
+// already strips those under MatchPolicy::Default, and
+// MatchPolicy::PreserveVersions must keep them (decision 54). "Version marker"
+// is the union of versionEvidence()'s table and cleanTitle's own words, because
+// the guard errs toward not stripping: a missed strip only costs a not-found, a
+// wrong one can select the wrong version.
 bool splitTrailingGloss(const QString &title, QString *main)
 {
     static const QRegularExpression pattern(
         QStringLiteral(R"(^(.*?)\s*[\(（\[【]([^()（）\[\]【】]{1,60})[\)）\]】]\s*$)"));
     static const QRegularExpression cleanTitleMarker(cleanTitleVersionMarkerPattern(),
                                                      QRegularExpression::CaseInsensitiveOption);
-    // Fast-reject before running the anchored regex at all (qa-e-1,
-    // 2026-09-12, task E perf regression): the pattern's tail is
-    // `[\)）\]】]\s*$`, so it cannot match unless `title`, trailing
-    // whitespace ignored, ends in one of those four closing-bracket
-    // characters -- an O(1) check on that last character is exactly
-    // equivalent to running the full pattern and getting "no match", not
-    // an approximation, because the tail anchor makes it a *necessary*
-    // condition for any match (it is not *sufficient*: there still has to
-    // be a matching opening bracket and valid content between them, so a
-    // title that passes this check still runs the real regex below,
-    // unchanged). The `.*?` at the front is lazy, so every bracket-free
-    // title -- the overwhelming majority in a real candidate pool -- was
-    // paying a full anchored, backtracking-heavy match just to fail at the
-    // very end. Task E made this function run once per candidate title and
-    // once per alternateTitle (previously once per query, total), turning
-    // that per-call cost into a measured regression; see decision 70's
-    // performance note for the before/after numbers.
+    // Fast-reject before the regex: its lazy head makes a bracket-free title,
+    // the common case, backtrack to the very end before failing. Exactly
+    // equivalent to a no-match, because the pattern's tail requires one of these
+    // brackets followed only by whitespace, and isSpace() trims everything its
+    // `\s` can match.
     static const QString closingBrackets = QStringLiteral(")）]】");
     qsizetype end = title.size();
     while (end > 0 && title.at(end - 1).isSpace()) {
@@ -852,11 +612,9 @@ QStringList cleanArtists(const QStringList &artists)
     static const QRegularExpression separator(QStringLiteral(R"(\s*(?:/|／|、|;|；|\||&|feat\.?|ft\.?)\s*)"),
                                               QRegularExpression::CaseInsensitiveOption);
     // netease commonly stores one performer as "primary name (native-script
-    // alias)", e.g. "BTS (防弹少年团)" -- that trailing group names the same
-    // person/group under a different script, not a second collaborator, but
-    // normalizeSearchText would otherwise fold both scripts into one blob
-    // that matches neither a bare "BTS" query nor a bare "防弹少年团" one as
-    // well as either name alone would (see DESIGN.md decision 44).
+    // alias)", e.g. "BTS (防弹少年团)". Both name the same performer, but
+    // normalizeSearchText would fold them into one blob that matches neither
+    // name well (see DESIGN.md decision 44).
     static const QRegularExpression trailingAlias(QStringLiteral(R"(^(.+?)[\(（]([^()（）]+)[\)）]\s*$)"));
     for (const auto &rawArtist : artists) {
         QStringList expanded;
@@ -880,13 +638,10 @@ QStringList cleanArtists(const QStringList &artists)
 
 QString searchKeywords(const TrackQuery &query)
 {
-    // A bracketed localized gloss (see splitTrailingGloss) is query-side
-    // noise for a provider search: it isn't part of the recording's own
-    // title, so leaving it in the "s=" search string can drag in unrelated
-    // results. This is a secondary cleanup, not what rescues the bilingual
-    // title match itself -- the provider already returns the right
-    // candidate either way; scoreCandidate's own query variants are what
-    // let it be recognized as such.
+    // A bracketed localized gloss isn't part of the recording's own title, so
+    // leaving it in the search string can drag in unrelated results. This is a
+    // secondary cleanup; what rescues the bilingual title match itself is
+    // scoreCandidate's query variants.
     QString main;
     QString title = query.title;
     if (splitTrailingGloss(query.title, &main) && !main.isEmpty()) {
@@ -895,11 +650,9 @@ QString searchKeywords(const TrackQuery &query)
     const QString cleanedTitle = cleanTitle(title);
     QStringList parts{cleanedTitle};
     parts.append(query.artists);
-    // Compare against cleanedTitle -- the title actually placed in parts
-    // above -- not the raw query.title: an album equal to the *stripped*
-    // title (as in the bug report's own "青さは止んだ" album tag) must not
-    // be added a second time just because it differs from the raw,
-    // gloss-still-attached query.title.
+    // Compare against cleanedTitle, the title actually placed in parts, not the
+    // raw query.title: an album equal to the *stripped* title must not be added
+    // a second time.
     if (!query.album.trimmed().isEmpty() && normalizeSearchText(query.album) != normalizeSearchText(cleanedTitle)) {
         parts.append(query.album);
     }
@@ -959,28 +712,13 @@ std::optional<RankedCandidate> chooseMatch(const QList<RankedCandidate> &ranked,
             }
         }
     } else {
-        // A gate here (passesAliasArtistGate, passesGlossVariantGate,
-        // passesArtistStripGate, passesCandidateGlossGate) disqualifies a
-        // candidate; it doesn't mean "lower quality" --
-        // skip past it and keep looking, the same as the
-        // MatchPolicy::PreserveVersions branch above already does. A
-        // failed *threshold* (isAcceptableMatch) is a different signal:
-        // decision 45 has always applied it to the first gate-passing
-        // candidate alone, and a failure there must still mean "the
-        // primary path stops here" -- not "keep looking for a
-        // lower-ranked candidate that happens to pass" (ranking is by
-        // total, and score.title isn't part of that key, so a
-        // first-gate-passing candidate can have the highest total while
-        // still failing the title-threshold on its own; qa-2-match
-        // measured a same-artist neighbor 20s off getting picked this
-        // way, on an ordinary input with no gloss variant or alias
-        // involved at all -- exactly the "wrong lyrics" shape decision 45
-        // exists to prevent) -- but it must still fall through to the
-        // allowLocalizedFallback path below exactly as it always did,
-        // hence break rather than returning nullopt directly: an early
-        // return here would skip that fallback path entirely, which is
-        // its own, independently-gated way of finding a match (decision 45) and
-        // has nothing to do with this loop's gates.
+        // A gate disqualifies a candidate, so skip past it and keep looking. A
+        // failed *threshold* stops the primary path instead: ranking is by
+        // total, so the first gate-passing candidate can fail the title bar
+        // alone, and looking further down would accept a same-artist neighbor
+        // -- wrong lyrics instead of none (decision 65). break rather than
+        // return, because the localized fallback below is an independent way of
+        // finding a match (decision 45).
         for (const auto &candidate : ranked) {
             if (!passesAliasArtistGate(candidate) || !passesGlossVariantGate(candidate)
                 || !passesArtistStripGate(candidate) || !passesCandidateGlossGate(candidate)) {
@@ -1006,13 +744,11 @@ std::optional<RankedCandidate> chooseMatch(const QList<RankedCandidate> &ranked,
             && item.score.versionTier == VersionTier::Conflict) {
             continue;
         }
-        // 250ms, not scoreCandidate's 2000ms "best tier" -- this is the
-        // fallback's own uniqueness window, tightened separately (measured
-        // collision rate, DESIGN.md decision 45): known genuine matches sit
-        // at Delta<=1ms (Apple and netease releases agree to the
-        // millisecond), while a same-artist neighbor lands inside a 2000ms
-        // window often enough to get mistaken for the real song once the
-        // real song itself has been filtered out by this same gate.
+        // The fallback's own uniqueness window, much tighter than
+        // scoreCandidate's best tier (DESIGN.md decision 45): genuine matches
+        // agree almost to the millisecond, while a wider window would let a
+        // same-artist neighbor pass for the real song once the real one has been
+        // filtered out by this same gate.
         if (item.score.artists >= 0.9 && item.score.durationComparable && item.score.durationDifferenceMs <= 250) {
             survivors.append(item);
         }
@@ -1037,9 +773,8 @@ std::optional<RankedCandidate> chooseMatch(const QList<RankedCandidate> &ranked,
     const auto best = std::min_element(group.begin(), group.end(), [](const auto &left, const auto &right) {
         return left.score.durationDifferenceMs < right.score.durationDifferenceMs;
     });
-    // No passesAliasArtistGate call here: every survivor already cleared
-    // artists >= 0.9 above, which is strictly stricter than the alias gate's
-    // 0.5 -- calling it on *best would be dead code (qa-1).
+    // No passesAliasArtistGate call here: every survivor already cleared a
+    // stricter artist bar above.
     return *best;
 }
 
@@ -1058,38 +793,24 @@ QString candidateRejectionReason(const RankedCandidate &candidate)
         return QStringLiteral("alias-artist-threshold");
     }
     if (!passesGlossVariantGate(candidate)) {
-        // Two different situations, two different reasons (DESIGN.md
-        // decision 33: diagnostics must point at an actionable next step).
-        // A known duration outside the window is very likely a different,
-        // unrelated recording -- no action fixes that. An unknown duration
-        // (a local .lrc with no [length:] tag, or any other provider that
-        // can't supply one) is something the user could resolve by adding
-        // one, so it gets its own, more hopeful reason string.
+        // Two reasons, because only one of them is actionable (DESIGN.md
+        // decision 33): a known duration outside the window is very likely a
+        // different recording, while an unknown one (a local .lrc with no
+        // [length:] tag, say) can be fixed by adding it.
         return candidate.score.durationComparable
             ? QStringLiteral("gloss-duration-threshold")
             : QStringLiteral("gloss-duration-unknown");
     }
     if (!passesArtistStripGate(candidate)) {
-        // Same two-reason split as the gloss gate above, and for the same
-        // reason (DESIGN.md decision 66): a known duration outside
-        // the window is very likely a different, unrelated recording (no
-        // action fixes that); an unknown duration is something the user
-        // could resolve by adding a length, so it gets its own, more
-        // hopeful reason string.
+        // Same split as the gloss gate above (DESIGN.md decision 66).
         return candidate.score.durationComparable
             ? QStringLiteral("artist-strip-duration-threshold")
             : QStringLiteral("artist-strip-duration-unknown");
     }
     if (!passesCandidateGlossGate(candidate)) {
-        // Three-way split, not the usual two (DESIGN.md decision 70):
-        // this gate can fail on the artist floor even when duration is
-        // fine, and attributing that to "duration" would misdirect the
-        // user (the Gunjou case: duration lands legitimately inside the
-        // window, artists=0.125 is the actual reason). Checked first and
-        // reported on its own, mirroring alias-artist-threshold's own
-        // dedicated reason for the analogous decision 45 gate; the duration
-        // split below only applies once the artist floor has already
-        // passed.
+        // The artist floor has its own reason and is checked first (DESIGN.md
+        // decision 70): this gate can fail on it with a duration that is fine,
+        // and blaming the duration would misdirect the user.
         if (candidate.score.artists < kAliasArtistThreshold) {
             return QStringLiteral("candidate-gloss-artist-threshold");
         }
@@ -1105,20 +826,11 @@ QString explainMatch(const TrackQuery &query, const QList<Candidate> &candidates
 {
     QString explanation;
     QTextStream stream(&explanation);
-    // Every query-side title actually tried against candidates (see
-    // queryTitleVariants) -- not just cleanTitle's output, which is only
-    // one of them under MatchPolicy::Default and not even that under
-    // PreserveVersions. A diagnostic that showed cleanTitle unconditionally
-    // here would silently disagree with what scoreCandidate actually
-    // scored, which is exactly the failure mode this line exists to rule
-    // out (DESIGN.md decision 46). This deliberately does NOT include the
-    // artist-stripped variant (decision 66) or E's candidate-side gloss
-    // variant (decision 70): both are candidate-relative (the first needs a
-    // specific candidate's artist list, the second a specific candidate's
-    // own title), so neither can be listed once for the whole query the way
-    // these two can -- they show up per-candidate instead, as
-    // titleVia=artist-strip / titleVia=candidate-gloss on the ranked line
-    // below.
+    // Every query-side title actually tried, not just cleanTitle's output, so
+    // that the diagnostic cannot disagree with what was scored (DESIGN.md
+    // decision 46). The artist-stripped (decision 66) and candidate-side gloss
+    // variants (decision 70) depend on a specific candidate, so they cannot be
+    // listed once per query; they show up as titleVia= on the ranked line.
     QStringList titleVariantTexts;
     for (const auto &variant : queryTitleVariants(query.title, policy)) {
         titleVariantTexts.append(variant.text);
@@ -1130,22 +842,11 @@ QString explainMatch(const TrackQuery &query, const QList<Candidate> &candidates
            << "title variants: " << titleVariantTexts.join(QStringLiteral(" | ")) << '\n'
            << "clean artists: " << cleanArtists(query.artists).join(QStringLiteral(" / ")) << '\n'
            << "keywords: " << searchKeywords(query) << '\n';
-    // titleViaAlternate, {titleViaGlossVariant, titleViaArtistStrip} and
-    // titleViaCandidateGloss are three independent axes -- which
-    // candidate-side title won, which query-side variant won (mutually
-    // exclusive with each other, since only one query variant can be the
-    // winner), and whether the winning candidate-side title/alternateTitle
-    // was itself gloss-stripped (DESIGN.md decision 70; independent of the
-    // other two, since it happens on the other side of the comparison) --
-    // and any combination of them can be true at once, e.g. a query-side
-    // gloss strip beating an alternateTitle that was itself
-    // candidate-gloss-stripped. Built by joining whichever apply rather
-    // than enumerating every combination by hand: this reproduces the
-    // pre-decision-70 six labels ("title"/"alias"/"gloss"/"artist-strip"/
-    // "alias+gloss"/"alias+artist-strip") byte-for-byte when
-    // titleViaCandidateGloss is false (the only state those six cases ever
-    // saw), and extends losslessly to the new combinations without a
-    // combinatorial explosion of if-branches.
+    // Three independent axes, in any combination: which candidate-side title
+    // won, which query-side variant won (gloss and artist-strip exclude each
+    // other), and whether the winning candidate-side title was itself
+    // gloss-stripped (DESIGN.md decision 70). Joined from the parts that apply,
+    // because enumerating the combinations multiplies with every axis.
     auto titleViaLabel = [](const ScoreBreakdown &score) {
         QStringList parts;
         if (score.titleViaAlternate) {
@@ -1177,35 +878,16 @@ QString explainMatch(const TrackQuery &query, const QList<Candidate> &candidates
                << " duration=" << QString::number(item.score.duration, 'f', 3)
                << " deltaMs=" << item.score.durationDifferenceMs
                << " titleVia=" << titleViaLabel(item.score);
-        // Decision 66's legibility fix: titleVia=gloss/artist-strip (and their
-        // alias+ combinations) is exactly the situation where
-        // passesGlossVariantGate/passesArtistStripGate's duration
-        // corroboration requirement (strippedVariantDurationGateOutcome)
-        // decides whether this candidate needs, has, or lacks it --
-        // without this, a candidate with titleVia=artist-strip and no
-        // rejected= gives no visible reason why the gate did or didn't
-        // block it, which is exactly the "diagnostic disagrees with the
-        // real decision" shape decision 46 exists to rule out. This calls
-        // the exact same function the gates call, not a re-derived
-        // approximation of its condition, so it can never print a state
-        // the gate itself didn't reach (decision 66: qa-b-2 flagged that
-        // printing nonStrippedMatchAloneIsAcceptable() directly would
-        // show "required" for a candidate the gate actually passed on a
-        // known, in-window duration, and "bypassed" for one it rejected on
-        // a known, far-apart duration). Only shown for these three titleVia
-        // kinds (decision 70 adds titleViaCandidateGloss) -- every other
-        // candidate's line is unaffected.
+        // Decision 66: without these two fields a stripped win gives no visible
+        // reason why the duration gate did or didn't block it. This calls the
+        // gates' own function, not nonStrippedMatchAloneIsAcceptable: with a
+        // known duration that is not what decides, and the line would disagree
+        // with the real decision (decision 46).
         if (item.score.titleViaGlossVariant || item.score.titleViaArtistStrip
             || item.score.titleViaCandidateGloss) {
-            // See passesStrippedVariantDurationGate's comment: this
-            // switch's exhaustiveness is likewise only compiler-enforced
-            // under -Wall -Wextra -Wpedantic -Werror, which CI's Arch Linux
-            // job now builds separately but the default (shipped) build
-            // still does not. Its post-switch "required" fallback below
-            // must keep agreeing with that gate's post-switch `return
-            // false` -- an unrecognized state fails closed on both sides,
-            // and that agreement, not the switches themselves, is what
-            // protects the invariant in the build that ships.
+            // The post-switch "required" must keep agreeing with
+            // passesStrippedVariantDurationGate's `return false`; see its
+            // comment.
             const auto durationGateLabel = [](StrippedVariantDurationGateOutcome outcome) {
                 switch (outcome) {
                 case StrippedVariantDurationGateOutcome::WithinWindow:
@@ -1241,12 +923,9 @@ QString explainMatch(const TrackQuery &query, const QList<Candidate> &candidates
         }
         stream << '\n';
     }
-    // --explain has no MPRIS state to read a length from, unlike the
-    // daemon itself, so "query length: unknown" above is common here and
-    // not a sign of anything wrong -- but it does mean any
-    // gloss-duration-unknown/artist-strip-duration-unknown/
-    // candidate-gloss-duration-unknown rejection right below it may not
-    // reflect what the daemon would actually decide at runtime, so say so.
+    // --explain has no MPRIS state to read a length from, so an unknown query
+    // length is common here, and a *-duration-unknown rejection may not reflect
+    // what the daemon would decide at runtime.
     if (anyStrippedVariantDurationUnknown && query.lengthMs <= 0) {
         stream << "note: no query length was provided (see \"query length: unknown\" above); "
                   "pass --length-ms to check whether a known length would change a "

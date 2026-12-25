@@ -30,7 +30,7 @@ class StringListSettingTest : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
-    // A.4 / A.3.1: three states for the marker-based representation.
+    // The three states of the marker-based representation.
 
     void unsetKeyFallsBackToDefault()
     {
@@ -66,13 +66,10 @@ private Q_SLOTS:
         QCOMPARE(readStringListOrEmpty(settings, setting, {QStringLiteral("default")}), value);
     }
 
-    // qa-a-2: a bare hand-written `key=` parses as a single valid
-    // empty-string element (not `@Invalid()`), so it takes the "key holds
-    // a value" branch. It must read as an empty list, not a one-element
-    // list containing "" -- a caller matching entries as prefixes
-    // (QString::startsWith()) would otherwise treat that empty entry as
-    // matching everything, inverting "nothing configured" into "accept
-    // everything".
+    // A bare hand-written `key=` parses as a single valid empty-string element
+    // (not `@Invalid()`), so it takes the "key holds a value" branch. It must
+    // read as an empty list, not as a list containing "", which a caller
+    // matching with QString::startsWith() would take as "accept everything".
 
     void bareKeyWithNoValueReadsAsEmptyNotAsAnEmptyStringEntry()
     {
@@ -104,7 +101,7 @@ private Q_SLOTS:
                               QStringLiteral("org.mpris.MediaPlayer2.bar.*")}));
     }
 
-    // A.3.1: round trip stability -- store, read, store again produces the
+    // Round trip stability -- store, read, store again produces the
     // same file, for both the empty and the populated state.
 
     void explicitEmptyRoundTripIsStable()
@@ -144,7 +141,7 @@ private Q_SLOTS:
         QCOMPARE(rawFileContents(iniPath(directory)), afterFirstWrite);
     }
 
-    // A.3.2: the write side must never produce the literal `@Invalid()`.
+    // The write side must never produce the literal `@Invalid()`.
 
     void writingEmptyNeverProducesInvalidLiteral()
     {
@@ -157,7 +154,7 @@ private Q_SLOTS:
         QVERIFY(!rawFileContents(iniPath(directory)).contains(QStringLiteral("@Invalid()")));
     }
 
-    // A.3.1: human-editable -- a hand-written marker line is honoured
+    // Human-editable -- a hand-written marker line is honoured
     // without the primary key ever being present.
 
     void handWrittenMarkerWithNoPrimaryKeyReadsAsEmpty()
@@ -193,13 +190,11 @@ private Q_SLOTS:
                  QStringList{QStringLiteral("org.mpris.MediaPlayer2.foo.*")});
     }
 
-    // qa-1: a marker holding anything other than a real bool literal (e.g.
-    // a hand-typo'd value) reads as explicitly-empty rather than erroring,
-    // because QVariant::toBool() treats any string other than "false"/"0"
-    // as true. Defensible (fails toward the safer "nothing configured"
-    // state), but incidental until pinned here -- this is the root
-    // mechanism every per-key garbage-marker test in tst_config.cpp and
-    // tst_backendconfig.cpp relies on.
+    // A marker that is not a real bool literal (a typo, say) reads as
+    // explicitly-empty, because QVariant::toBool() treats any string other than
+    // "false"/"0" as true. That fails toward the safer "nothing configured", and
+    // the per-key garbage-marker tests in tst_config.cpp and
+    // tst_backendconfig.cpp rely on it.
     void garbageMarkerValueIsTreatedAsExplicitlyEmpty()
     {
         QTemporaryDir directory;
@@ -214,9 +209,8 @@ private Q_SLOTS:
         QCOMPARE(readStringListOrEmpty(settings, setting, {QStringLiteral("default")}), QStringList());
     }
 
-    // A.2's trap, reproduced directly: a leftover `@Invalid()` (as an empty
-    // QStringList used to serialize before this fix) must never read back
-    // as "explicitly empty" -- only the marker may say that.
+    // A leftover `@Invalid()` must never read back as "explicitly empty" --
+    // only the marker may say that.
     void leftoverInvalidLiteralWithNoMarkerFallsBackToDefaultNotEmpty()
     {
         QTemporaryDir directory;
@@ -232,7 +226,7 @@ private Q_SLOTS:
                  QStringList{QStringLiteral("default")});
     }
 
-    // A.4: migration removes a leftover `@Invalid()` key so the built-in
+    // Migration removes a leftover `@Invalid()` key so the built-in
     // default resumes applying, and is idempotent.
 
     void migrationRemovesLeftoverInvalidLiteral()
@@ -290,11 +284,10 @@ private Q_SLOTS:
         QVERIFY(!settings.contains(QStringLiteral("players/blacklist")));
     }
 
-    // A.3b: filter/platforms migrates a leftover `@Invalid()` to
-    // "explicitly empty" rather than "unset" -- the only way this key
-    // holds `@Invalid()` is a deliberate "uncheck both platforms" action,
-    // so migration must preserve that choice, not silently restore the
-    // built-in default.
+    // filter/platforms migrates a leftover `@Invalid()` to "explicitly empty"
+    // rather than "unset" -- the only way this key holds `@Invalid()` is a
+    // deliberate "uncheck both platforms" action, so migration must preserve
+    // that choice, not silently restore the built-in default.
 
     void migrationToExplicitEmptySetsMarkerAndRemovesTheInvalidKey()
     {
@@ -348,7 +341,7 @@ private Q_SLOTS:
         QVERIFY(!settings.contains(QStringLiteral("filter/platformsEmpty")));
     }
 
-    // providers/order and providers/enabled (A.3.5): different empty-write
+    // providers/order and providers/enabled: different empty-write
     // substitutes, neither ever an `@Invalid()` literal.
 
     void removeKeyPolicyRemovesTheKeyOnEmptyWrite()
@@ -374,14 +367,10 @@ private Q_SLOTS:
                                      EmptyStringListPolicy::KeepPresentAsBlank);
             settings.sync();
         }
-        // qa-a-2: asserting contains()/value() on the *same* QSettings
-        // instance that just wrote proves only that its in-memory map
-        // agrees with itself -- not that anything reached disk. The
-        // property KeepPresentAsBlank exists for is what a fresh reader
-        // of the *file* sees, so check the raw bytes (this also rules out
-        // the empty-QStringList-round-trips-to-@Invalid() failure this
-        // whole policy exists to avoid) and re-open with a new QSettings
-        // instance before checking contains()/value().
+        // Check the raw bytes and re-open with a new QSettings instance: the
+        // one that just wrote only proves that its in-memory map agrees with
+        // itself, while KeepPresentAsBlank is about what a fresh reader of the
+        // *file* sees.
         const QString raw = rawFileContents(iniPath(directory));
         QVERIFY(!raw.contains(QStringLiteral("@Invalid()")));
         const QStringList rawLines = raw.split(QLatin1Char('\n'));

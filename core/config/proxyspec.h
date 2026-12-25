@@ -30,17 +30,13 @@ public:
     static std::optional<ProxySpec> parse(const QString &url, Error *error = nullptr);
 
     // Best-effort, credential-free summary of an arbitrary manual proxy
-    // address string, for logging once parse() has already rejected it (the
-    // reason it failed is why the string cannot simply be run back through
-    // parse() -- e.g. a missing "//" makes QUrl treat the whole thing as an
-    // opaque path, so nothing is recognized as a host/port to validate).
+    // address string, for logging once parse() has already rejected it.
     // Reconstructs only scheme/host/port on a fresh QUrl -- it never copies
-    // the input's path, query, fragment or userinfo into the result, so
-    // nothing else in the original string can leak through. Returns an
+    // the input's path, query, fragment or userinfo into the result. Returns an
     // empty string when nothing can be shown safely (no recognizable
-    // scheme://host[:port] authority at all, or -- belt and suspenders --
-    // the reconstructed form still somehow carries an "@"); the caller
-    // should fall back to logging only raw.length() in that case.
+    // scheme://host[:port] authority at all, or the reconstructed form still
+    // carries an "@"); the caller should fall back to logging only raw.length()
+    // in that case.
     static QString redactedForLog(const QString &raw);
 
     Type type() const { return m_type; }
