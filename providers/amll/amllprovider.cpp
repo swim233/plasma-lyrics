@@ -691,8 +691,7 @@ void AmllProvider::getAttempt(const QUrl &url, bool conditional, qint64 maximumB
             ? QStringLiteral("response exceeds size limit")
             : *timedOut ? QStringLiteral("request timed out after %1 ms").arg(m_timeoutMs)
                         : reply->errorString();
-        // statusText/elapsed are only used by this debug line, so they stay
-        // inside the streamed expression: qCDebug's macro already skips
+        // Formatted inside the streamed expression: qCDebug's macro skips
         // evaluating it when the category's debug level is disabled.
         if (replyError == QNetworkReply::NoError) {
             qCDebug(lcAmll).noquote()

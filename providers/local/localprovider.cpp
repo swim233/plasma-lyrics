@@ -201,8 +201,7 @@ QString LocalProvider::versionForFiles(const QFileInfoList &files) const
 void LocalProvider::refreshIndex() const
 {
     // Started before the directory walk and version hash below so a slow
-    // scan (the usual complaint when "the local source is slow") shows up
-    // in elapsed, not just the candidate-building loop.
+    // scan shows up in elapsed.
     QElapsedTimer timer;
     timer.start();
     const QFileInfoList files = lyricFiles();

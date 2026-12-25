@@ -2,8 +2,7 @@
 
 namespace PlasmaLyrics {
 
-// Unreferenced categories cost nothing, so splitting these definitions per
-// provider would only add an #if in CMake and here without buying anything.
+// Not split per provider: unreferenced categories cost nothing.
 Q_LOGGING_CATEGORY(lcNetease, "plasmalyrics.provider.netease", QtInfoMsg)
 Q_LOGGING_CATEGORY(lcAmll, "plasmalyrics.provider.amll", QtInfoMsg)
 Q_LOGGING_CATEGORY(lcLocal, "plasmalyrics.provider.local", QtInfoMsg)

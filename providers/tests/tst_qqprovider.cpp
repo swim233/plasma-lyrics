@@ -36,8 +36,8 @@ QByteArray fixture(const QString &name)
 }
 
 // The decrypted counterparts live beside the core parser's tests. Reading
-// them from here is what pins the cipher's output to the bytes that parser
-// is tested against, rather than leaving two independent copies of the truth.
+// them from here is what pins the cipher's output to the bytes that parser is
+// tested against.
 QByteArray decryptedFixture(const QString &name)
 {
     return readFile(QStringLiteral(PLASMA_LYRICS_QRC_FIXTURES_DIR) + QLatin1Char('/') + name);
@@ -68,9 +68,6 @@ QByteArray searchReply(int requestCode, int isFilter, qint64 sum = 0)
         .arg(requestCode).arg(isFilter).arg(sum).toUtf8();
 }
 
-// One scripted reply. A plain body is the common case; status covers HTTP
-// failures and abort covers a transport failure, which the provider has to
-// tell apart.
 struct ScriptedReply {
     QByteArray body;
     int status = 200;
@@ -221,7 +218,6 @@ private Q_SLOTS:
             const QByteArray actual(reinterpret_cast<const char *>(schedule[round].data()), 6);
             QCOMPARE(actual.toHex(), QByteArray(expected[round]));
         }
-        // Decryption is the same rounds in reverse order.
         const auto reversed = QrcCipher::keySchedule(QrcCipher::key1(), true);
         for (int round = 0; round < 16; ++round) {
             QCOMPARE(reversed[round], schedule[15 - round]);
@@ -254,8 +250,7 @@ private Q_SLOTS:
 
     // Data-driven rather than a loop: QVERIFY2 returns from the test
     // function, so a loop stops at the first failing payload and the later
-    // ones are never exercised. Each payload has to fail independently for
-    // "every payload catches every deviation" to be checkable here at all.
+    // ones are never exercised.
     void decryptsRealPayloadsExactly_data()
     {
         QTest::addColumn<QString>("response");
@@ -301,8 +296,7 @@ private Q_SLOTS:
     void rejectsPayloadsThatAreNotEncryptedQrc()
     {
         QString error;
-        // A plain-text body: QByteArray::fromHex would quietly drop every
-        // non-hex character and hand back a short, meaningless buffer.
+        // A plain-text body.
         QVERIFY(!QrcCipher::decryptHex(QByteArrayLiteral("[00:00.00]plain lrc"), &error));
         QVERIFY(!error.isEmpty());
         QVERIFY(!QrcCipher::decryptHex(QByteArrayLiteral(""), &error));
@@ -332,7 +326,7 @@ private Q_SLOTS:
         QCOMPARE(comm.value(QStringLiteral("outCharset")).toString(), QStringLiteral("utf-8"));
         QVERIFY(!comm.value(QStringLiteral("uid")).toString().isEmpty());
         // Present and non-empty is the whole requirement; the value is never
-        // checked, which is why no device registration exists here.
+        // checked.
         const QString qimei = comm.value(QStringLiteral("QIMEI36")).toString();
         QCOMPARE(qimei.size(), 36);
         QVERIFY(!qimei.isEmpty());
@@ -353,7 +347,6 @@ private Q_SLOTS:
         QCOMPARE(parameters.value(QStringLiteral("num_per_page")).toInt(), 20);
         QCOMPARE(parameters.value(QStringLiteral("page_num")).toInt(), 1);
 
-        // Byte-for-byte reproducible for a given searchid.
         QCOMPARE(QqProvider::buildSearchBody(QStringLiteral("万物有灵 洛天依"),
                                              QStringLiteral("18014398509481984")),
                  body);
@@ -361,8 +354,7 @@ private Q_SLOTS:
 
     void generatesSearchIdsTheServerAccepts()
     {
-        // A searchid whose top field is zero is rejected outright, so this is
-        // a structured value rather than a nonce.
+        // A searchid whose top field is zero is rejected outright.
         for (int attempt = 0; attempt < 200; ++attempt) {
             bool ok = false;
             const quint64 value = QqProvider::generateSearchId().toULongLong(&ok);
@@ -383,8 +375,7 @@ private Q_SLOTS:
         QCOMPARE(response.isFilter, 0);
         QCOMPARE(response.candidates.size(), 20);
         const auto &first = response.candidates.first();
-        // The numeric id, not the mid: the lyric endpoint answers
-        // musicid="0" when given a songmid.
+        // The numeric id, not the mid.
         QCOMPARE(first.trackId, QStringLiteral("109359911"));
         QCOMPARE(first.title, QStringLiteral("万物有灵"));
         QCOMPARE(first.artists, QStringList({QStringLiteral("洛天依")}));
@@ -398,8 +389,6 @@ private Q_SLOTS:
     void separatesRejectionFromAGenuinelyEmptyResult()
     {
         // is_filter == 0 is the only state in which sum is worth believing.
-        // Conflating a rejection with an empty result would make a retired
-        // client version look exactly like a song nobody has heard of.
         QCOMPARE(QqProvider::parseSearchResponse(searchReply(0, 0, 0)).status,
                  QqProvider::SearchStatus::Accepted);
         QCOMPARE(QqProvider::parseSearchResponse(searchReply(0, -12)).status,
@@ -427,9 +416,7 @@ private Q_SLOTS:
     void classifiesByIsFilterAndNeverByRequestCode()
     {
         // req_code 2001 has two unrelated causes and only is_filter tells
-        // them apart. Reading the code instead would retry a permanent
-        // method/comm mismatch until the retry budget ran out, every single
-        // time, and report it as a throttle.
+        // them apart.
         QCOMPARE(QqProvider::parseSearchResponse(searchReply(2001, -12)).status,
                  QqProvider::SearchStatus::Transient);
         QCOMPARE(QqProvider::parseSearchResponse(searchReply(2001, -2)).status,
@@ -526,8 +513,6 @@ private Q_SLOTS:
                       QStringLiteral("DoSearchForQQMusicMobile")) > 1e12);
         QCOMPARE(value(fixture(QStringLiteral("qq-search-rejected-shape.json")),
                        QStringLiteral("DoSearchForQQMusicDesktop")), 9129.0);
-        // Whatever the classifier makes of either recording, total comes from
-        // sum and never from estimate_sum.
         const auto malformed = QqProvider::parseSearchResponse(
             fixture(QStringLiteral("qq-search-rejected-malformed.json")));
         QCOMPARE(malformed.status, QqProvider::SearchStatus::ShapeRejected);
@@ -568,9 +553,8 @@ private Q_SLOTS:
         ScriptedHttpServer server({searchReply(0, -2)});
         QVERIFY(server.start());
         QqProvider provider(server.baseUrl(), server.baseUrl(), 2000, 0);
-        // The log line is the point of the whole distinction: a retired
-        // client version surfaces here and nowhere else, so pin its text and
-        // its level, not just the returned status.
+        // A retired client version surfaces in this log line and nowhere
+        // else, so pin its text and its level, not just the returned status.
         QTest::ignoreMessage(QtWarningMsg,
                              "search request form was rejected: is_filter=-2 req_code=0 -- "
                              "the pinned client version may have been retired");
@@ -726,11 +710,8 @@ private Q_SLOTS:
     {
         // A false match taken from real search results: a different song by
         // a different artist whose title merely contains the query's. What
-        // rejects it is not the title gate -- containment is not
-        // disallowed, and its score CLEARS that gate -- but the artist
-        // score of 0 dragging the total under the bar. Pinning both keeps
-        // the next reader from mistaking the title gate for the protection
-        // and quietly removing the one that matters.
+        // rejects it is not the title gate -- its score CLEARS that gate --
+        // but the artist score of 0 dragging the total under the bar.
         const TrackQuery query{QStringLiteral("万物有灵"), {QStringLiteral("洛天依")},
                                QString(), 146000};
         Candidate wrong;
@@ -827,8 +808,7 @@ private Q_SLOTS:
     void treatsAnInstrumentalPlaceholderAsNoLyrics()
     {
         // scroll="0" means plain text rather than encrypted QRC, and this
-        // track's whole "lyric" is QQ's instrumental notice. Rendering it
-        // would put that sentence on screen as the song's only line.
+        // track's whole "lyric" is QQ's instrumental notice.
         QString error;
         const auto document = QqProvider::parseLyricResponse(
             fixture(QStringLiteral("qq-lyric-instrumental.xml")), &error);
@@ -909,9 +889,7 @@ private Q_SLOTS:
     void keepsTheSongWhenScrollAndTheBodyDisagreeEitherWay()
     {
         // scroll predicts rather than guarantees, and neither way of being
-        // wrong may cost the song: claiming a QRC over a plain body would fail
-        // to decrypt, and claiming plain over a hex body would parse to zero
-        // LRC lines and return an empty document with no error at all.
+        // wrong may cost the song.
         const QByteArray response = QByteArrayLiteral(
             "<!--<lyric musicid=\"1\" scroll=\"4\" encode=\"1\">"
             "<content><![CDATA[[00:01.00]first line\n[00:05.00]second line]]></content>"

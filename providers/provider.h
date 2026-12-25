@@ -59,7 +59,7 @@ public:
     virtual void search(const TrackQuery &query, SearchCallback callback) = 0;
     // Resolver has already read cacheVersion() for negative-cache lookup. An
     // indexed provider may reuse the snapshot prepared by that read instead
-    // of walking its source again. Other providers keep their normal search.
+    // of walking its source again.
     virtual void searchPrepared(const TrackQuery &query, const QString &cacheVersion,
                                 SearchCallback callback)
     {

@@ -39,9 +39,6 @@ void captureMessages(QtMsgType type, const QMessageLogContext &, const QString &
     }
 }
 
-// Mirrors daemon/tests/tst_resolver.cpp's MessageCapture/DebugLoggingScope so
-// the lcLocal side of the bilingual-pairing log line gets the same kind of
-// exact-text assertion the lcResolver side already has.
 class MessageCapture
 {
 public:

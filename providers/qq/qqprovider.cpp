@@ -43,8 +43,7 @@ QString searchKey()
 
 // The server checks that QIMEI36 is present and non-empty and never looks at
 // its value. So this is a placeholder, not an identity, and the device
-// registration that would produce a real one is deliberately not implemented
-// -- it would buy nothing.
+// registration that would produce a real one is deliberately not implemented.
 const QString &qimeiPlaceholder()
 {
     static const QString value = QString(36, QLatin1Char('0'));
@@ -222,9 +221,8 @@ QqProvider::SearchResponse QqProvider::parseSearchResponse(const QByteArray &pay
     // Branch on is_filter and never on req_code. req_code 2001 has two
     // unrelated causes -- a deterministic method/comm mismatch and a
     // transient throttle -- and only is_filter separates them. Retrying on
-    // the code alone would retry a permanent misconfiguration forever, which
-    // surfaces to the user as "lyrics are slow, then absent" rather than as
-    // a fault anyone can find. req_code is kept for the log line only.
+    // the code alone would retry a permanent misconfiguration forever.
+    // req_code is kept for the log line only.
     if (response.isFilter == kFilterTransient) {
         response.status = SearchStatus::Transient;
         return response;
@@ -307,8 +305,7 @@ std::optional<LyricDocument> QqProvider::parseLyricResponse(const QByteArray &pa
     // trusting it would cost the whole song either way it is wrong: scroll
     // saying QRC over a plain body would fail to decrypt, and scroll saying
     // plain over a hex body would parse as zero LRC lines and lose it
-    // silently, with no error at all. scroll is kept only to notice and log a
-    // disagreement.
+    // silently, with no error at all.
     //
     // This tests the whole string rather than sniffing a prefix, because a
     // real plain-text body can open with a long run of hex digits. Residual
@@ -323,8 +320,7 @@ std::optional<LyricDocument> QqProvider::parseLyricResponse(const QByteArray &pa
                                        [](QChar character) { return isHexDigit(character); });
     if (scrollMatch.hasMatch() && (scrollMatch.capturedView(1).toInt() != 0) != encrypted) {
         // Debug rather than warning: whichever way it disagrees, the outcome
-        // is a usable document, and degrading to line-level lyrics is the
-        // documented normal case however it is arrived at.
+        // is a usable document.
         qCDebug(lcQq).noquote()
             << QStringLiteral("scroll=%1 disagrees with the body, which is %2; trusting the body")
                    .arg(scrollMatch.capturedView(1),

@@ -57,7 +57,7 @@ public:
     static QByteArray buildSearchBody(const QString &keywords, const QString &searchId,
                                       int limit = 20);
     /// The server rejects a searchId whose top field is out of range, so this
-    /// is not a free-form nonce. See the comment on its implementation.
+    /// is not a free-form nonce.
     static QString generateSearchId();
     static SearchResponse parseSearchResponse(const QByteArray &payload);
     static std::optional<LyricDocument> parseLyricResponse(const QByteArray &payload,

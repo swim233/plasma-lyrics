@@ -11,13 +11,11 @@ namespace PlasmaLyrics {
 namespace QrcCipher {
 namespace {
 
-// DEVIATION 1 of 4 -- two altered S-box entries.  Everything here is the
+// DEVIATION 1 of 4 -- two altered S-box entries. Everything here is the
 // textbook DES table except S2[23], which is 15 where standard DES has 14,
-// and S4[53], which is 10 where standard DES has 1.  Both are marked below.
-// A single wrong entry still decrypts every block without error at this
-// layer and only shows up as an invalid zlib stream underneath.  The
-// explicit vectors in tst_qqprovider exist so a wrong entry is identified
-// here, where the cause is legible.
+// and S4[53], which is 10 where standard DES has 1. A single wrong entry
+// still decrypts every block without error at this layer and only shows up
+// as an invalid zlib stream underneath.
 constexpr std::array<quint8, 512> kSBoxes{
     // S-box 1
     14, 4, 13, 1, 2, 15, 11, 8, 3, 10, 6, 12, 5, 9, 0, 7,
@@ -257,8 +255,7 @@ KeySchedule keySchedule(QByteArrayView key, bool decrypt)
         c = rotateLeft28(c, shift);
         d = rotateLeft28(d, shift);
         // Decryption reuses the encryption rounds in reverse, so the
-        // schedule is filled back to front rather than the rounds being
-        // walked backwards at use time.
+        // schedule is filled back to front.
         const int target = decrypt ? 15 - round : round;
         quint64 roundKey = 0;
         for (int i = 0; i < 48; ++i) {
