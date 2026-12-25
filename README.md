@@ -127,7 +127,7 @@ systemctl --user enable --now plasma-lyricsd.service
 
 | 播放源             | 说明                                                                  |
 | ------------------ | --------------------------------------------------------------------- |
-| 网易云音乐网页版   | 经 `plasma-browser-integration`（浏览器扩展）接入，首个版本的主要音源 |
+| 网易云音乐网页版   | 经 `plasma-browser-integration`（浏览器扩展）接入，本项目的主要音源   |
 | Apple Music 网页版 | 同样经 `plasma-browser-integration` 接入（`music.apple.com`）         |
 | 本地 MPRIS 播放器  | 任何实现了 MPRIS 接口的播放器；Cider 与 Sidra 按 Apple Music 处理     |
 | KDE Connect 手机   | 支持，但默认忽略（可在「歌词服务」页的「播放器黑名单」中调整）        |
