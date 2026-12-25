@@ -1,24 +1,32 @@
 #include "neteaseprovider.h"
 
+#include "eapicipher.h"
+
 #include "core/log/logformat.h"
 #include "core/lyric/lrcparser.h"
 #include "core/lyric/timeline.h"
+#include "core/lyric/yrcparser.h"
 #include "providers/logging.h"
 
+#include <QDateTime>
 #include <QElapsedTimer>
 #include <QJsonArray>
+#include <QJsonDocument>
 #include <QJsonObject>
 #include <QDebug>
 #include <QNetworkReply>
 #include <QNetworkRequest>
+#include <QRandomGenerator>
 #include <QTimer>
 #include <QUrlQuery>
+#include <QUuid>
 
 namespace PlasmaLyrics {
 
 NeteaseProvider::NeteaseProvider(QUrl baseUrl, int timeoutMs)
     : m_baseUrl(std::move(baseUrl))
     , m_timeoutMs(timeoutMs)
+    , m_deviceId(QUuid::createUuid().toString(QUuid::WithoutBraces))
 {
 }
 
@@ -59,15 +67,35 @@ int NeteaseProvider::timeoutForAttempt(int baseTimeoutMs, int attempt)
 
 void NeteaseProvider::get(const QUrl &url, GetCallback callback)
 {
-    getAttempt(url, 1, std::move(callback));
-}
-
-void NeteaseProvider::getAttempt(const QUrl &url, int attempt, GetCallback callback)
-{
     QNetworkRequest request(url);
     request.setHeader(QNetworkRequest::UserAgentHeader, QStringLiteral("plasma-lyricsd/0.1"));
     request.setRawHeader("Referer", "https://music.163.com/");
-    auto *reply = m_network.get(request);
+    sendAttempt(request, {}, 1, std::move(callback));
+}
+
+void NeteaseProvider::postEapi(const QUrl &url, const QByteArray &body, const QByteArray &cookie,
+                               GetCallback callback)
+{
+    QNetworkRequest request(url);
+    request.setHeader(QNetworkRequest::ContentTypeHeader,
+                      QStringLiteral("application/x-www-form-urlencoded"));
+    request.setRawHeader("User-Agent",
+                         "Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 "
+                         "(KHTML, like Gecko) Safari/537.36 Chrome/91.0.4472.164 "
+                         "NeteaseMusicDesktop/3.1.25");
+    request.setRawHeader("Referer", "https://music.163.com/");
+    request.setRawHeader("Cookie", cookie);
+    request.setAttribute(QNetworkRequest::CookieLoadControlAttribute, QNetworkRequest::Manual);
+    request.setAttribute(QNetworkRequest::CookieSaveControlAttribute, QNetworkRequest::Manual);
+    sendAttempt(request, body, 1, std::move(callback));
+}
+
+void NeteaseProvider::sendAttempt(const QNetworkRequest &request, const QByteArray &body,
+                                  int attempt, GetCallback callback)
+{
+    auto *reply = body.isNull() ? m_network.get(request) : m_network.post(request, body);
+    const QUrl url = request.url();
+    const QString method = body.isNull() ? QStringLiteral("GET") : QStringLiteral("POST");
     m_replies.insert(reply);
     QElapsedTimer timer;
     timer.start();
@@ -79,7 +107,8 @@ void NeteaseProvider::getAttempt(const QUrl &url, int attempt, GetCallback callb
         reply->abort();
     });
     QObject::connect(reply, &QNetworkReply::finished, reply,
-                     [this, url, attempt, callback = std::move(callback), reply, timeout, timedOut, timer]() mutable {
+                     [this, request, body, url, method, attempt, callback = std::move(callback),
+                      reply, timeout, timedOut, timer]() mutable {
         timeout->stop();
         const auto error = reply->error();
         const auto payload = reply->readAll();
@@ -95,12 +124,14 @@ void NeteaseProvider::getAttempt(const QUrl &url, int attempt, GetCallback callb
             : reply->errorString();
         if (error == QNetworkReply::NoError) {
             qCDebug(lcNetease).noquote()
-                << QStringLiteral("http GET %1 status=%2 bytes=%3 elapsed=%4ms attempt=%5/3")
-                       .arg(url.toString(QUrl::EncodeSpaces)).arg(statusText).arg(payload.size()).arg(elapsedMs).arg(attempt);
+                << QStringLiteral("http %1 %2 status=%3 bytes=%4 elapsed=%5ms attempt=%6/3")
+                       .arg(method, url.toString(QUrl::EncodeSpaces), statusText)
+                       .arg(payload.size()).arg(elapsedMs).arg(attempt);
         } else {
             qCDebug(lcNetease).noquote()
-                << QStringLiteral("http GET %1 status=%2 bytes=%3 elapsed=%4ms attempt=%5/3 error=%6")
-                       .arg(url.toString(QUrl::EncodeSpaces)).arg(statusText).arg(payload.size()).arg(elapsedMs).arg(attempt)
+                << QStringLiteral("http %1 %2 status=%3 bytes=%4 elapsed=%5ms attempt=%6/3 error=%7")
+                       .arg(method, url.toString(QUrl::EncodeSpaces), statusText)
+                       .arg(payload.size()).arg(elapsedMs).arg(attempt)
                        .arg(quoted(errorText));
         }
         m_replies.remove(reply);
@@ -119,7 +150,7 @@ void NeteaseProvider::getAttempt(const QUrl &url, int attempt, GetCallback callb
             qCInfo(lcNetease).noquote()
                 << QStringLiteral("retry %1/3 status=%2 elapsed=%3ms error=%4")
                        .arg(attempt + 1).arg(statusText).arg(elapsedMs).arg(quoted(errorText));
-            getAttempt(url, attempt + 1, std::move(callback));
+            sendAttempt(request, body, attempt + 1, std::move(callback));
             return;
         }
         callback(std::nullopt, errorText, transportFailed);
@@ -149,29 +180,50 @@ void NeteaseProvider::search(const TrackQuery &query, SearchCallback callback)
 
 void NeteaseProvider::fetch(const QString &trackId, FetchCallback callback)
 {
-    // /api/song/lyric/v1 rather than /api/song/lyric: the v1 response returns
-    // production credits as structured entries carrying the artist's links,
-    // which lets the credit filter identify them without guessing at their
-    // shape. The old endpoint flattens them into timestamped lines instead.
-    // Word-level fields are not requested because this route never serves them
-    // -- see DESIGN.md 1.2 for what was measured.
-    QUrl url = m_baseUrl.resolved(QUrl(QStringLiteral("/api/song/lyric/v1")));
-    QUrlQuery query;
-    query.addQueryItem(QStringLiteral("id"), trackId);
-    query.addQueryItem(QStringLiteral("cp"), QStringLiteral("false"));
-    query.addQueryItem(QStringLiteral("lv"), QStringLiteral("0"));
-    query.addQueryItem(QStringLiteral("tv"), QStringLiteral("0"));
-    query.addQueryItem(QStringLiteral("rv"), QStringLiteral("0"));
-    query.addQueryItem(QStringLiteral("kv"), QStringLiteral("0"));
-    url.setQuery(query);
-    get(url, [callback = std::move(callback)](std::optional<QByteArray> payload, QString error,
-                                               bool transportFailed) mutable {
-        if (!payload) {
+    // Anonymous Windows desktop EAPI /eapi/song/lyric/v1 returns word-timed YRC,
+    // ytlrc, and yromalrc alongside the line-level LRC fields without requiring
+    // any account login or MUSIC_U cookie.
+    const QJsonObject header{
+        {QStringLiteral("os"), QStringLiteral("pc")},
+        {QStringLiteral("appver"), QStringLiteral("3.1.25.204883")},
+        {QStringLiteral("osver"), QStringLiteral("Microsoft-Windows-10-Professional-build-19045-64bit")},
+        {QStringLiteral("channel"), QStringLiteral("netease")},
+        {QStringLiteral("deviceId"), m_deviceId},
+        {QStringLiteral("requestId"),
+         QStringLiteral("%1_%2")
+             .arg(QDateTime::currentMSecsSinceEpoch())
+             .arg(QRandomGenerator::global()->bounded(1000), 4, 10, QLatin1Char('0'))},
+    };
+    const QJsonObject payload{
+        {QStringLiteral("id"), trackId},
+        {QStringLiteral("os"), QStringLiteral("pc")},
+        {QStringLiteral("cp"), QStringLiteral("false")},
+        {QStringLiteral("lv"), QStringLiteral("0")},
+        {QStringLiteral("kv"), QStringLiteral("0")},
+        {QStringLiteral("tv"), QStringLiteral("0")},
+        {QStringLiteral("rv"), QStringLiteral("0")},
+        {QStringLiteral("yv"), QStringLiteral("0")},
+        {QStringLiteral("ytv"), QStringLiteral("0")},
+        {QStringLiteral("yrv"), QStringLiteral("0")},
+        {QStringLiteral("e_r"), false},
+        {QStringLiteral("header"),
+         QString::fromUtf8(QJsonDocument(header).toJson(QJsonDocument::Compact))},
+    };
+    const QByteArray form = EapiCipher::encryptForm(QStringLiteral("/api/song/lyric/v1"), payload);
+    const QByteArray cookie = QStringLiteral(
+        "os=pc; appver=3.1.25.204883; "
+        "osver=Microsoft-Windows-10-Professional-build-19045-64bit; "
+        "channel=netease; deviceId=%1").arg(m_deviceId).toUtf8();
+    const QUrl eapiUrl = m_baseUrl.resolved(QUrl(QStringLiteral("/eapi/song/lyric/v1")));
+    postEapi(eapiUrl, form, cookie,
+             [callback = std::move(callback)](std::optional<QByteArray> payloadData, QString error,
+                                              bool transportFailed) mutable {
+        if (!payloadData) {
             callback({std::nullopt, std::move(error), transportFailed});
             return;
         }
         QString parseError;
-        auto document = parseLyricResponse(*payload, &parseError);
+        auto document = parseLyricResponse(*payloadData, &parseError);
         callback({std::move(document), std::move(parseError), false});
     });
 }
@@ -237,19 +289,25 @@ std::optional<LyricDocument> NeteaseProvider::parseLyricResponse(const QByteArra
         return std::nullopt;
     }
     const auto root = document.object();
-    if (root.value(QStringLiteral("nolyric")).toBool() || root.value(QStringLiteral("uncollected")).toBool()) {
+    if (root.value(QStringLiteral("nolyric")).toBool()
+        || root.value(QStringLiteral("uncollected")).toBool()
+        || root.value(QStringLiteral("pureMusic")).toBool()) {
         return LyricDocument{};
     }
     const auto origin = root.value(QStringLiteral("lrc")).toObject().value(QStringLiteral("lyric")).toString();
     const auto translation = root.value(QStringLiteral("tlyric")).toObject().value(QStringLiteral("lyric")).toString();
-    auto lyrics = LrcParser::merge(origin, translation);
-    if (origin.isEmpty() && !root.contains(QStringLiteral("lrc"))) {
+    const auto romanization = root.value(QStringLiteral("romalrc")).toObject().value(QStringLiteral("lyric")).toString();
+    const auto yrc = root.value(QStringLiteral("yrc")).toObject().value(QStringLiteral("lyric")).toString();
+    const auto ytlrc = root.value(QStringLiteral("ytlrc")).toObject().value(QStringLiteral("lyric")).toString();
+    const auto yromalrc = root.value(QStringLiteral("yromalrc")).toObject().value(QStringLiteral("lyric")).toString();
+    if (origin.isEmpty() && yrc.isEmpty()
+        && !root.contains(QStringLiteral("lrc")) && !root.contains(QStringLiteral("yrc"))) {
         if (error) {
             *error = QStringLiteral("response has no lrc field");
         }
         return std::nullopt;
     }
-    return lyrics;
+    return YrcParser::assemble(yrc, ytlrc, yromalrc, origin, translation, romanization);
 }
 
 } // namespace PlasmaLyrics

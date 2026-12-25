@@ -14,6 +14,10 @@ find_package(Qt6 6.6 REQUIRED COMPONENTS Network)
 find_package(ZLIB REQUIRED)
 target_link_libraries(plasma_lyrics_providers PUBLIC Qt6::Network PRIVATE ZLIB::ZLIB)
 target_sources(plasma_lyrics_providers PRIVATE
+    providerhttp.cpp
+    providerhttp.h
+    netease/eapicipher.cpp
+    netease/eapicipher.h
     netease/neteaseprovider.cpp
     netease/neteaseprovider.h
     amll/amllprovider.cpp
@@ -22,6 +26,16 @@ target_sources(plasma_lyrics_providers PRIVATE
     qq/qqprovider.h
     qq/qrccipher.cpp
     qq/qrccipher.h
+    kugou/kugouprovider.cpp
+    kugou/kugouprovider.h
+    qishui/qishuiprovider.cpp
+    qishui/qishuiprovider.h
+    kuwo/kuwoprovider.cpp
+    kuwo/kuwoprovider.h
+    petitlyrics/petitlyricsprovider.cpp
+    petitlyrics/petitlyricsprovider.h
+    deezer/deezerprovider.cpp
+    deezer/deezerprovider.h
 )
 
 if(BUILD_TESTING)
@@ -63,4 +77,10 @@ if(BUILD_TESTING)
         PLASMA_LYRICS_QRC_FIXTURES_DIR="${CMAKE_CURRENT_SOURCE_DIR}/../core/tests/fixtures")
     add_test(NAME tst_qqprovider COMMAND tst_qqprovider)
     set_tests_properties(tst_qqprovider PROPERTIES ENVIRONMENT "LC_ALL=C.UTF-8")
+
+    add_executable(tst_externalproviders tests/tst_externalproviders.cpp)
+    target_link_libraries(tst_externalproviders PRIVATE plasma_lyrics_providers Qt6::Test ZLIB::ZLIB)
+    target_compile_options(tst_externalproviders PRIVATE -Wno-missing-field-initializers)
+    add_test(NAME tst_externalproviders COMMAND tst_externalproviders)
+    set_tests_properties(tst_externalproviders PROPERTIES ENVIRONMENT "LC_ALL=C.UTF-8")
 endif()

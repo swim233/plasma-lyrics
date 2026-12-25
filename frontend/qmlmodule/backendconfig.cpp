@@ -70,7 +70,8 @@ QStringList defaultProviders()
     // asked, and the two disagreeing would make a fresh configuration depend
     // on whether the service happened to be up when it was first opened.
     return {QStringLiteral("local"), QStringLiteral("netease"), QStringLiteral("amll"),
-            QStringLiteral("qq")};
+            QStringLiteral("qq"), QStringLiteral("kugou"), QStringLiteral("qishui"),
+            QStringLiteral("kuwo"), QStringLiteral("petitlyrics"), QStringLiteral("deezer")};
 }
 
 // Q24 / DESIGN.md decision 67: see core/config/stringlistsetting.h for why

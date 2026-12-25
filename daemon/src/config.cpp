@@ -11,10 +11,17 @@ namespace PlasmaLyrics {
 
 const QStringList &Config::builtInProviderOrder()
 {
-    // qq goes last: it is a full source, but the existing three keep their
-    // established precedence unless the user reorders them.
-    static const QStringList order{QStringLiteral("local"), QStringLiteral("netease"),
-                                   QStringLiteral("amll"), QStringLiteral("qq")};
+    // Existing sources keep their established precedence; additional anonymous
+    // word-timed providers follow after qq unless the user reorders them.
+    static const QStringList order{QStringLiteral("local"),
+                                   QStringLiteral("netease"),
+                                   QStringLiteral("amll"),
+                                   QStringLiteral("qq"),
+                                   QStringLiteral("kugou"),
+                                   QStringLiteral("qishui"),
+                                   QStringLiteral("kuwo"),
+                                   QStringLiteral("petitlyrics"),
+                                   QStringLiteral("deezer")};
     return order;
 }
 

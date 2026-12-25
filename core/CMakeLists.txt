@@ -4,6 +4,8 @@ add_library(plasma_lyrics_core STATIC
     config/stringlistsetting.cpp
     config/stringlistsetting.h
     log/logformat.h
+    lyric/krcparser.cpp
+    lyric/krcparser.h
     lyric/lyricmodel.cpp
     lyric/lyricmodel.h
     lyric/lrcparser.cpp
@@ -16,6 +18,8 @@ add_library(plasma_lyrics_core STATIC
     lyric/ttmlparser.h
     lyric/wordsynthesis.cpp
     lyric/wordsynthesis.h
+    lyric/yrcparser.cpp
+    lyric/yrcparser.h
     match/matcher.cpp
     match/matcher.h
     store/lyricstore.cpp

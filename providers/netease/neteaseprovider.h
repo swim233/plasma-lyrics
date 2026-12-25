@@ -30,10 +30,14 @@ public:
 private:
     using GetCallback = std::function<void(std::optional<QByteArray>, QString, bool)>;
     void get(const QUrl &url, GetCallback callback);
-    void getAttempt(const QUrl &url, int attempt, GetCallback callback);
+    void postEapi(const QUrl &url, const QByteArray &body, const QByteArray &cookie,
+                  GetCallback callback);
+    void sendAttempt(const QNetworkRequest &request, const QByteArray &body, int attempt,
+                     GetCallback callback);
 
     QUrl m_baseUrl;
     int m_timeoutMs;
+    QString m_deviceId;
     QNetworkAccessManager m_network;
     QSet<QNetworkReply *> m_replies;
 };

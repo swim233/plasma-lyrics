@@ -6,3 +6,8 @@ plasmalyrics.provider.netease plasma-lyricsd: NetEase Cloud Music provider reque
 plasmalyrics.provider.amll plasma-lyricsd: AMLL TTML database provider requests DEFAULT_SEVERITY [INFO]
 plasmalyrics.provider.local plasma-lyricsd: local lyrics directory provider DEFAULT_SEVERITY [INFO]
 plasmalyrics.provider.qq plasma-lyricsd: QQ Music provider requests DEFAULT_SEVERITY [INFO]
+plasmalyrics.provider.kugou plasma-lyricsd: Kugou Music provider requests DEFAULT_SEVERITY [INFO]
+plasmalyrics.provider.qishui plasma-lyricsd: Soda Music provider requests DEFAULT_SEVERITY [INFO]
+plasmalyrics.provider.kuwo plasma-lyricsd: Kuwo Music provider requests DEFAULT_SEVERITY [INFO]
+plasmalyrics.provider.petitlyrics plasma-lyricsd: PetitLyrics provider requests DEFAULT_SEVERITY [INFO]
+plasmalyrics.provider.deezer plasma-lyricsd: Deezer provider requests DEFAULT_SEVERITY [INFO]
