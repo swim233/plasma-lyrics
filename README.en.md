@@ -27,9 +27,11 @@ Through `plasma-browser-integration` it supports the NetEase Cloud Music and
 Apple Music web players in a browser; local MPRIS players are supported too,
 including the Apple Music clients Cider and Sidra.
 
-By default lyrics come from local lyrics, NetEase, AMLL TTML DB and QQ Music, in
-that order, falling back automatically when the preferred source has no usable
-lyrics.
+By default lyrics come from local lyrics, NetEase, AMLL TTML DB, QQ Music, Kugou
+Music, Soda Music, Kuwo Music, PetitLyrics and Deezer, in that order, falling
+back automatically when the preferred source has no usable lyrics. With
+"Word-by-word priority" enabled (on by default), a line-level match is displayed
+immediately while later sources continue to be checked for real word timings.
 
 A persistent track-info row (title — artist) sits above the lyrics, on by default
 on the desktop and off in panels; the two are configured independently.
@@ -38,9 +40,9 @@ on the desktop and off in panels; the two are configured independently.
 
 - 🖥️ **Desktop and panel forms** — one widget, two forms, each with its own independent appearance settings
 - 🎤 **Synchronized scrolling lyrics** — line-by-line highlighting, an optional secondary line (translation or romanization) with its own font settings
-- 🔀 **Multi-source fallback** — local → NetEase → AMLL → QQ Music by default; drag to reorder, enable or disable each source, prefer a source for the current song, or search again right away
+- 🔀 **Multi-source fallback & word-by-word priority** — local → NetEase → AMLL → QQ Music → Kugou → Soda → Kuwo → PetitLyrics → Deezer by default; drag to reorder, enable or disable each source, prefer a source for the current song, or search again right away
 - 📁 **Local lyrics source** — reads an `.lrc` beside the local audio file first, and can also scan a lyrics directory of your choice with the same matching rules
-- 📚 **AMLL TTML DB and QQ Music** — word-by-word highlighting and animation, with particles that can float up from each word as it is sung
+- 📚 **Word-by-word lyrics across sources** — NetEase (YRC), AMLL TTML DB, QQ Music (QRC), Kugou (KRC), Soda Music, Kuwo and PetitLyrics provide word-by-word highlighting and animation, with particles that can float up from each word as it is sung
 - 🪟 **Visible next to maximized windows** — in a panel set to "Windows go below", the lyrics stay visible beside maximized windows
 - 🎨 **Customizable appearance** — background style (Plasma theme / solid translucent color / none), text outline, font (searchable list of installed fonts; the track info can use its own), font size, weight and colors
 - 🌗 **Light and dark appearance** — a light and a dark set of appearance settings, switching automatically with a fade as the Plasma style turns light or dark, or pinned to one set
@@ -132,7 +134,7 @@ and the lyrics appear automatically.
 | Task                             | How                                                                                                                                            |
 | -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- |
 | Lyrics too early / too late      | Right-click the widget → shift this song's offset by **±0.5 s**; "Global settings" can add a global offset or edit this song's offset directly |
-| Choose the current song's source | Right-click the widget → automatic, or prefer local files, NetEase, AMLL or QQ Music; a temporary fallback never overwrites that choice        |
+| Choose the current song's source | Right-click the widget → automatic, or prefer any enabled source; a temporary fallback never overwrites that choice                            |
 | Search again right away          | Right-click the widget → "Search for lyrics again", bypassing existing matches and the negative cache                                          |
 | Change the appearance            | Right-click the widget → "Configure Desktop Lyrics..."; the desktop and panel forms are configured independently                               |
 | Replace a song's lyrics          | Put an `.lrc` at `~/.local/share/plasma-lyrics/overrides/<provider>:<track-id>.lrc` (bilingual supported, see "Lyric sources" below)           |
@@ -158,17 +160,24 @@ The NetEase Cloud Music and Apple Music platforms can each be switched off under
 | Source       | Notes |
 | ------------ | ----- |
 | Local files  | First by default; checks for an `.lrc` beside the local audio file, then recursively scans the configured lyrics directory, matching title, artist, album and duration from file names and the LRC `[ti:]`, `[ar:]`, `[al:]` and `[length:]` tags |
-| NetEase      | Online search for LRC and translations |
-| AMLL TTML DB | Default fallback source; searches a cached metadata index locally and downloads TTML on demand; provides translations and word-by-word lyrics |
-| QQ Music     | Last by default; online search, provides word-by-word lyrics, translations and romanization (currently the only source with romanization) |
+| NetEase      | Anonymous desktop EAPI search and fetch; provides YRC word-by-word lyrics, translations and romanization, falling back to LRC when YRC is absent |
+| AMLL TTML DB | Searches a cached metadata index locally and downloads TTML on demand; provides translations and word-by-word lyrics |
+| QQ Music     | Online search; provides QRC word-by-word lyrics, translations and romanization |
+| Kugou Music  | Online search; provides KRC word-by-word lyrics and translations |
+| Soda Music   | Online search; provides word-by-word lyrics |
+| Kuwo Music   | Online search; provides word-by-word lyrics and translations |
+| PetitLyrics  | Online search for Japanese lyrics; provides WSY word-by-word lyrics |
+| Deezer       | Anonymous search; provides line-synchronized lyrics and translations |
 
 The widget's "Lyrics Service" settings page lets you drag to set the global
-order, tick the sources to enable, choose the local lyrics directory, and adjust
-NetEase's and AMLL's network addresses and timeouts and the AMLL index refresh
-interval. The `.lrc` files in the lyrics directory and its subdirectories get a
-reusable search index that is only parsed again once the directory contents
-change; this is separate from the override directory below, which replaces an
-existing result by exact provider and track id.
+order, tick the sources to enable, toggle "Word-by-word priority" (on by
+default; keeps searching later sources when an automatic match only has line
+timings, while respecting manual per-song source choices), choose the local
+lyrics directory, and adjust NetEase's and AMLL's network addresses and timeouts
+and the AMLL index refresh interval. The `.lrc` files in the lyrics directory
+and its subdirectories get a reusable search index that is only parsed again
+once the directory contents change; this is separate from the override directory
+below, which replaces an existing result by exact provider and track id.
 
 When the player reports a title carrying a Chinese translated parenthetical (for
 example `青さは止んだ (青春已逝)`), matching also retries with the parenthetical
@@ -194,10 +203,10 @@ contributors.
 The "Lyrics Service" settings page also has a network proxy setting: direct
 connection, system proxy, or a custom address (`socks5://host:port` or
 `http://host:port`, optionally with a user name and password, stored in plain
-text). It applies to all three network sources — NetEase, AMLL and QQ Music —
-with no exemption for loopback addresses. An invalid address cannot be saved from
-the settings page; an invalid address already saved leaves those three sources
-unavailable after the service restarts, leaving only the local files source.
+text). It applies to all network sources — with no exemption for loopback
+addresses. An invalid address cannot be saved from the settings page; an invalid
+address already saved leaves all network sources unavailable after the service
+restarts, leaving only the local files source.
 
 ## ⚙️ Configuration and data files
 
@@ -237,7 +246,8 @@ the available sources instead.
 
 The "Record debug details" checkbox under "Diagnostics" on the "Lyrics Service"
 settings page (config key `logging/debug`, off by default) turns on debug-level
-logging for the following seven categories, effective after the service restarts:
+logging for the following daemon categories, effective after the service
+restarts:
 
 | Category | Covers |
 | --- | --- |
@@ -248,6 +258,11 @@ logging for the following seven categories, effective after the service restarts
 | `plasmalyrics.provider.amll` | AMLL TTML database lyric source requests |
 | `plasmalyrics.provider.local` | The local lyrics directory |
 | `plasmalyrics.provider.qq` | QQ Music lyric source requests |
+| `plasmalyrics.provider.kugou` | Kugou Music lyric source requests |
+| `plasmalyrics.provider.qishui` | Soda Music lyric source requests |
+| `plasmalyrics.provider.kuwo` | Kuwo Music lyric source requests |
+| `plasmalyrics.provider.petitlyrics` | PetitLyrics lyric source requests |
+| `plasmalyrics.provider.deezer` | Deezer lyric source requests |
 
 That checkbox is the way to turn on every category at once; to debug a single
 category instead, use the `QT_LOGGING_RULES` environment variable, which takes
@@ -264,12 +279,12 @@ systemctl --user unset-environment QT_LOGGING_RULES
 systemctl --user restart plasma-lyricsd
 ```
 
-With the KDE widget installed (`BUILD_PLASMOID=ON`), `kdebugsettings` shows eight
-categories — the seven above plus the widget's own `plasmalyrics.config` (see
-"Settings change log" below). "Record debug details" only governs the seven
-above: they can be toggled individually in `kdebugsettings`, but only while that
-checkbox is off — the checkbox takes precedence over kdebugsettings and, while
-on, overrides any per-category debug toggle made there. `plasmalyrics.config` is
+With the KDE widget installed (`BUILD_PLASMOID=ON`), `kdebugsettings` shows the
+daemon categories above plus the widget's own `plasmalyrics.config` (see
+"Settings change log" below). "Record debug details" only governs the daemon
+categories above: they can be toggled individually in `kdebugsettings`, but only
+while that checkbox is off — the checkbox takes precedence over kdebugsettings
+and, while on, overrides any per-category debug toggle made there. `plasmalyrics.config` is
 unaffected by that checkbox; it can only be toggled in `kdebugsettings` or via
 `QT_LOGGING_RULES` set in plasmashell's own environment.
 
