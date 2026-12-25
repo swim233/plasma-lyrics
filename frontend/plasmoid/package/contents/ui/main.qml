@@ -26,25 +26,14 @@ PlasmoidItem {
         ? root.appletConfig.desktopAutoHide
         : root.appletConfig.panelAutoHide
 
-    // Who draws the "ksvg" plate depends on whether auto-hide is on, because
-    // the two things the plate has to do are mutually exclusive from inside an
-    // applet.
-    //
-    // The shell's plate is a *sibling* of this applet's content item, so no
-    // opacity we set can fade it -- which is what auto-hide needs on the
-    // desktop. Drawing it ourselves fixes that. But the shell does more than
-    // put a KSvg.FrameSvgItem on "widgets/background": when the theme ships
-    // blurred-* elements (ChromeOS does; Breeze does not), it switches the
-    // frame to prefix "blurred" and stacks a MultiEffect that samples the
-    // wallpaper and blurs it behind the frame, masked by blurred-mask. That
-    // effect reaches into the containment's own window and wallpaper, so an
-    // applet cannot reproduce it -- self-drawing unconditionally turns a
-    // blurred plate into a flat opaque slab on any theme that has one.
-    //
-    // So the shell keeps the plate whenever auto-hide is off, which is the
-    // default and the only state where the plate never has to fade. Turning
-    // auto-hide on trades the blur for a plate that can fade with the rest of
-    // the widget. See DESIGN.md decision 40.
+    // DESIGN.md decision 40. The shell draws the "ksvg" plate except while
+    // auto-hide has to fade it: the shell's plate is a *sibling* of this
+    // applet's content item, so no opacity set here can fade it. Not
+    // self-drawn at all times, because on a theme that ships blurred-*
+    // elements (ChromeOS does; Breeze does not) the shell also blurs the
+    // wallpaper behind the frame. That effect reaches into the containment's
+    // own window and wallpaper, so an applet cannot reproduce it, and the
+    // plate would turn into a flat slab.
     //
     // ConfigurableBackground is left out on purpose: it adds the shell's own
     // show-background checkbox beside our three-way plate setting, and the two
@@ -54,18 +43,15 @@ PlasmoidItem {
         : PlasmaCore.Types.NoBackground
     // How long the desktop fade actually lasts, or 0 when there will be no
     // fade at all. Computed here rather than only inside LyricsView because
-    // the plate handover below has to wait exactly as long as the fade does,
-    // and two places disagreeing about whether an animation is running is
-    // precisely what would leave the plate stranded in the wrong hands.
+    // the plate handover below has to wait exactly as long as the fade does.
     readonly property int effectiveFadeMs:
         root.appletConfig.desktopHideAnimationMs > 0 && Kirigami.Units.longDuration > 1
             ? root.appletConfig.desktopHideAnimationMs
             : 0
 
-    // The plate changes hands while auto-hide is on, because the shell draws a
-    // strictly better one but ours is the only one that can fade. The shell
-    // holds it whenever the widget is sitting fully visible; the applet takes
-    // it for the duration of a fade and for as long as the widget is hidden.
+    // While auto-hide is on, the shell holds the plate whenever the widget is
+    // sitting fully visible; the applet takes it for the duration of a fade
+    // and for as long as the widget is hidden.
     //
     // Both consumers -- Plasmoid.backgroundHints above and LyricsView's
     // `ownsPlate` below -- read this one property, so the handover is a single
@@ -178,13 +164,11 @@ PlasmoidItem {
         mounted: root.parent !== null
     }
     // Inside the widget Kirigami.Theme carries the Plasma style's colours, not
-    // the colour scheme's (checked with plasmoidviewer: breeze-dark under the
-    // BreezeLight scheme reports #202326 here), so "auto" follows what draws
-    // the plate and the panel. Read on this Item: the AppearanceTheme
-    // QtObjects have no Kirigami.Theme of their own. It reads #000000,
-    // whatever the style, until Plasma parents this item, and from then on
-    // follows a style change as it happens, with the same value here as in
-    // either representation.
+    // the colour scheme's, so "auto" follows what draws the plate and the
+    // panel. Read on this Item: the AppearanceTheme QtObjects have no
+    // Kirigami.Theme of their own. It reads #000000, whatever the style, until
+    // Plasma parents this item, and from then on follows a style change as it
+    // happens, with the same value here as in either representation.
     readonly property bool plasmaStyleDark: ThemePolicy.isDarkBackground(Kirigami.Theme.backgroundColor)
     // Put into a container, taken out of one or moved to another: the style's
     // colour follows the new parent within this turn, and both themes let it
@@ -196,47 +180,38 @@ PlasmoidItem {
     }
 
     // Gates the desktop fade Behavior (see LyricsView's `animationsArmed`):
-    // true forever after the first determination, never reset. Deliberately
-    // NOT a direct binding on lyricSource.determined -- see below.
+    // true forever after the first determination. Deliberately NOT a direct
+    // binding on lyricSource.determined -- see below.
     property bool desktopAnimationsArmed: false
 
     Connections {
         target: lyricSource
         function onDeterminedChanged() {
             if (lyricSource.determined) {
-                // Qt.callLater defers this to a later event-loop turn on
-                // purpose. lyricSource.determined flipping true is also what
-                // drives visibilityPolicy.shouldBeVisible to its first real
-                // value in this very turn (via the `determined:` binding
-                // above), and Qt does not guarantee the Behavior's `enabled`
-                // binding re-evaluates after the opacity target's does. Arm
-                // it one turn later instead of racing that ordering, so the
-                // landing transition is guaranteed instantaneous rather than
-                // "usually instantaneous".
+                // Deferred to a later event-loop turn on purpose:
+                // lyricSource.determined also drives
+                // visibilityPolicy.shouldBeVisible to its first real value in
+                // this very turn, and Qt does not guarantee that the
+                // Behavior's `enabled` binding re-evaluates after the opacity
+                // target's does. The landing transition has to be
+                // instantaneous.
                 Qt.callLater(() => { root.desktopAnimationsArmed = true; });
             }
         }
     }
 
     // Plasmoid.status has to be reasserted imperatively, not bound: opening
-    // the compact representation's popup makes CompactApplet.qml stomp it to
-    // RequiresAttentionStatus for as long as the popup is open, restoring
-    // whatever it captured beforehand on close. A plain binding would lose
-    // to that the moment anyone expands the applet. HiddenStatus is a no-op
-    // on the desktop (Planar) form factor, so this only actually does
-    // anything for the panel.
+    // the compact representation's popup makes CompactApplet.qml overwrite it
+    // with RequiresAttentionStatus for as long as the popup is open, and
+    // restore whatever it captured beforehand on close. A binding would lose
+    // to that. HiddenStatus is a no-op on the desktop (Planar) form factor, so
+    // this only does anything for the panel.
     //
-    // No edit-mode/userConfiguring escape hatch here on purpose: it already
-    // exists, but on the shell's side rather than ours. The panel's own
-    // LayoutManager.js binds each applet container's `visible` to exactly
+    // No edit-mode escape hatch here, because the shell already has one: the
+    // panel's LayoutManager.js binds each applet container's `visible` to
     // `applet.status !== HiddenStatus || (!plasmoid.immutable &&
-    // plasmoid.userConfiguring) || plasmoid.corona.editMode` -- setting
-    // HiddenStatus while the user is editing the panel is consumed by that
-    // binding and never actually hides anything. Duplicating the condition
-    // here would be redundant at best and, given it would have to spell it
-    // "Plasmoid.containment.corona.editMode" from an applet's side rather
-    // than the containment's own "Plasmoid.corona.editMode", an easy place
-    // to introduce a typo the shell has already made unnecessary.
+    // plasmoid.userConfiguring) || plasmoid.corona.editMode`, so HiddenStatus
+    // hides nothing while the user is editing the panel.
     function updateStatus() {
         Plasmoid.status = visibilityPolicy.shouldBeVisible
             ? PlasmaCore.Types.ActiveStatus
@@ -255,20 +230,14 @@ PlasmoidItem {
     Connections {
         target: visibilityPolicy
         function onShouldBeVisibleChanged() {
-            // Both `expanded` writes below are gated on !onDesktop: the
-            // popup-over-a-hidden-item problem they guard against is
-            // structurally a panel-only concern. On the desktop,
-            // preferredRepresentation is fullRepresentation (main.qml above),
-            // so appletShouldBeExpanded() is always true and the compact
-            // representation's popup/expander is never created in the first
-            // place -- there is no popup path to reject or close, and
-            // writing `expanded` here would be reaching for a door that does
-            // not exist on this form factor.
+            // Panel only, for both `expanded` writes below: on the desktop
+            // preferredRepresentation is fullRepresentation, so the compact
+            // representation's popup is never created and there is nothing to
+            // reject or close.
             if (!root.onDesktop) {
                 if (!visibilityPolicy.shouldBeVisible) {
                     // A popup anchored on a now-hidden compact item, showing
-                    // an empty lyric area, would just be confusing -- close
-                    // it rather than leave it stranded open.
+                    // an empty lyric area, would just be confusing.
                     root.expanded = false;
                 }
                 root.updateStatus();
@@ -413,14 +382,12 @@ PlasmoidItem {
                                                           fullView.secondaryLyricFontItalic)
         secondaryLyricFontItalic: desktopTheme.value("SecondaryLyricFontItalic")
         lineHeightPercent: desktopTheme.value("LineHeight")
-        // DESIGN.md decision 69/73: the desktop form factor cannot go below
-        // 125% -- below it, the previous line's descenders can reach into
-        // the next line's ink. The panel (compactRepresentation above)
-        // leaves this at LyricsView's own 100% default; its height is not
-        // this widget's to grow, and at 100% it never had lift headroom to
-        // begin with. Kept as a literal, matching AppearanceSection.qml's
-        // lineHeightMin: 125 override in ConfigDesktopAppearance.qml rather
-        // than sharing one constant -- DESIGN.md decision 69 has the reasoning.
+        // DESIGN.md decisions 69 and 73: below this the previous line's
+        // descenders can reach into the next line's ink. The panel
+        // (compactRepresentation above) leaves it at LyricsView's own default,
+        // because its height is not this widget's to grow. Kept as a literal,
+        // matching the lineHeightMin override in ConfigDesktopAppearance.qml
+        // rather than sharing one constant -- decision 69 has the reasoning.
         lineHeightMinPercent: 125
         wordByWord: desktopTheme.value("WordByWord")
         syntheticWordByWord: desktopTheme.value("WordByWordSynthetic")

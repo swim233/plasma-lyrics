@@ -3,14 +3,13 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
-// Split out of the old combined appearance page (DESIGN.md decision 40):
-// these text keys are shared between the two form factors rather than being
-// per-form-factor appearance, so they do not belong duplicated onto the
-// desktop and panel tabs (same key edited in two places would look like two
-// independent settings). "Shared" there means shared between this widget's
-// desktop and panel halves and nothing more -- like every key outside the
-// "Global settings" and "Lyrics Service" tabs, they are per widget instance,
-// which is what the banner below spells out.
+// These text keys are shared between the two form factors rather than being
+// per-form-factor appearance (DESIGN.md decision 40), so they are not
+// duplicated onto the desktop and panel tabs: the same key edited in two
+// places would look like two independent settings. "Shared" there means shared
+// between this widget's desktop and panel halves and nothing more -- like
+// every key outside the "Global settings" and "Lyrics Service" tabs, they are
+// per widget instance, which is what the banner below spells out.
 Kirigami.ScrollablePage {
     id: page
 
@@ -24,11 +23,10 @@ Kirigami.ScrollablePage {
         width: parent.width
         spacing: Kirigami.Units.largeSpacing
 
-        // DESIGN.md decision 18: the frontend keys are per-instance, and
-        // nothing in the dialog said so. Two widgets out at once is a
-        // supported arrangement (DESIGN.md section 2.1), and the tabs that do
-        // reach every widget ("Global settings", "Lyrics Service") say so in
-        // their own banners, which made the silence here read as "shared".
+        // DESIGN.md decision 18: the frontend keys are per-instance, and two
+        // widgets out at once is a supported arrangement (DESIGN.md section
+        // 2.1). The tabs that do reach every widget say so in their own
+        // banners, so silence here would read as "shared".
         Kirigami.InlineMessage {
             Layout.fillWidth: true
             visible: true

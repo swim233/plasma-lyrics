@@ -25,12 +25,11 @@ QQC2.ComboBox {
     signal weightPicked(int weight)
 
     // The face list is empty for a family whose faces FontCatalog does not
-    // know, such as one of Qt's generic names ("Sans Serif") set as the
-    // Plasma font. The widget then renders the stored weight as it is
-    // (snapWeight() of an empty list returns it), so the row offers the
-    // six steps it offered before the list followed the family, plus the
-    // stored weight when it is none of them, so that the row never reads
-    // as a weight other than the one drawn.
+    // know, such as one of Qt's generic names ("Sans Serif") set as the Plasma
+    // font. The widget then renders the stored weight as it is (snapWeight()
+    // of an empty list returns it), so the row offers a fixed list of steps,
+    // plus the stored weight when it is none of them, so that the row never
+    // reads as a weight other than the one drawn.
     readonly property var fallbackWeights: [300, 400, 500, 600, 700, 900]
     readonly property var faces: {
         const listed = FontPolicy.weightFaces(weightBox.fontCatalog, weightBox.family, weightBox.italic);

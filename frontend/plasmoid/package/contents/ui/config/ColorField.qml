@@ -5,10 +5,9 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.kquickcontrols as KQuickControls
 
-// A Plasma colour swatch paired with the hex field this widget has always had.
-// Both edit the same "#RRGGBB" / "#AARRGGBB" string: QML's colour toString()
-// keeps the alpha byte, so the picker round-trips the translucent defaults
-// (#99000000, #cc000000) without dropping transparency.
+// A Plasma colour swatch paired with a hex field. Both edit the same "#RRGGBB"
+// / "#AARRGGBB" string: QML's colour toString() keeps the alpha byte, so the
+// picker round-trips the translucent defaults without dropping transparency.
 RowLayout {
     id: root
 

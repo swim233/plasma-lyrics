@@ -103,7 +103,7 @@ Kirigami.ScrollablePage {
                 visible: globalConfig.enabled
                 Layout.fillWidth: true
                 // Capped and styled as AppearanceSection's formDescription
-                // labels; its comment has the measurements behind the cap.
+                // labels; the first one's comments there have the reasons.
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 26
                 wrapMode: Text.WordWrap
                 color: Kirigami.Theme.disabledTextColor

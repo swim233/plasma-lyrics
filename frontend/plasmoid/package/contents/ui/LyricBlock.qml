@@ -78,15 +78,13 @@ Item {
 
     // MultiEffect does not blur the item it is given in place: it draws a
     // blurred copy over its own geometry and leaves the source to be drawn
-    // too, so the source is made transparent while the effect draws it (its
-    // content still reaches the effect; opacity 0 hides it from the scene,
-    // not from the effect, and unlike `visible` it leaves LyricLine's marquee
-    // condition alone). The copy is exactly as large as the source, and
-    // autoPaddingEnabled and paddingRect both scale the source down into the
-    // effect's geometry rather than widening what is sampled (the finding
-    // recorded on LyricLine's halo), so the room for the blur is part of the
-    // source itself: this holder, larger than the block by blurPadding on
-    // every side.
+    // too, so the source is made transparent while the effect draws it
+    // (opacity 0 hides it from the scene, not from the effect, and unlike
+    // `visible` it leaves LyricLine's marquee condition alone). The copy is
+    // exactly as large as the source, and neither autoPaddingEnabled nor
+    // paddingRect widens what is sampled (see LyricLine's halo), so the room
+    // for the blur is part of the source itself: this holder, larger than the
+    // block by blurPadding on every side.
     Item {
         id: lyricHolder
         x: -root.blurPadding

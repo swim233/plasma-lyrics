@@ -63,16 +63,15 @@ ColumnLayout {
         }
         QQC2.Label {
             // Styled, capped and named as AppearanceSection's formDescription
-            // labels are; its comment has the measurements behind the cap.
-            // The cap alone is not enough here: every form on the page shares
-            // one column width, so a sentence here wider than every other
-            // item in the column widens them all, as an earlier wording did
-            // in Chinese (489 -> 524 px, measured then). A preferred width of
-            // 1 -- FormLayout ignores 0 -- leaves the column width to the
-            // other items; fillWidth still lets the text take all of it, up
-            // to the cap. With today's wording it changes no width: measured
-            // with and without it, the page is as wide in English and in
-            // Chinese, where AppearanceSection's first description is wider.
+            // labels are; the first one's comments there have the reasons. The
+            // cap alone is not enough here: every form on the page shares one
+            // column width, so a sentence here wider than every other item in
+            // the column would widen them all. A preferred width of 1 --
+            // FormLayout ignores 0 -- leaves the column width to the other
+            // items; fillWidth still lets the text take all of it, up to the
+            // cap. With today's wording the preferred width changes no width,
+            // in English or in Chinese, where AppearanceSection's first
+            // description is wider.
             objectName: "formDescription"
             Layout.fillWidth: true
             Layout.preferredWidth: 1

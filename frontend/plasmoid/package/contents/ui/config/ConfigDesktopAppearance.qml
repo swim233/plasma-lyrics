@@ -170,13 +170,10 @@ Kirigami.ScrollablePage {
         page.cfg_desktopTrackInfoFontSameAsLyrics, page.cfg_desktopTrackInfoFontFamily,
         page.lyricFamily, Kirigami.Theme.defaultFont.family)
 
-    // DESIGN.md decisions 40 and 81. Plain top-level properties rather than
-    // the hidden-control-plus-alias dance the appearance keys above need:
-    // those exist only because their actual SpinBox/CheckBox lives one
-    // component down, inside AppearanceSection or TrackInfoSection, and a
-    // page-level "cfg_" property has to bind to it somehow. These five have
-    // no such child component to reach into -- the behaviour FormLayout below
-    // is declared right here -- so a plain property is the whole story.
+    // DESIGN.md decisions 40 and 81. Plain properties, not aliases to a hidden
+    // SpinBox like the font sizes above: those are edited inside
+    // AppearanceSection or TrackInfoSection, while the controls for these are
+    // declared right here, in the behaviour FormLayout below.
     property int cfg_desktopLeadInMs
     property bool cfg_desktopAutoHide
     property int cfg_desktopHideDelaySec
@@ -187,11 +184,11 @@ Kirigami.ScrollablePage {
         width: parent.width
         spacing: Kirigami.Units.largeSpacing
 
-        // DESIGN.md decision 18: the frontend keys are per-instance, and
-        // nothing in the dialog said so. Two widgets out at once is a
-        // supported arrangement (DESIGN.md section 2.1), and the tabs that do
-        // reach every widget ("Global settings", "Lyrics Service") say so in
-        // their own banners, which made the silence here read as "shared".
+        // DESIGN.md decision 18: the frontend keys are per-instance, and two
+        // widgets out at once is a supported arrangement (DESIGN.md section
+        // 2.1). The tabs that do reach every widget ("Global settings",
+        // "Lyrics Service") say so in their own banners, so silence here would
+        // read as "shared".
         Kirigami.InlineMessage {
             Layout.fillWidth: true
             visible: true
@@ -345,13 +342,11 @@ Kirigami.ScrollablePage {
         QQC2.SpinBox { id: desktopTrackInfoFontSize; visible: false }
 
         // A second top-level form rather than a section grafted onto
-        // AppearanceSection: the panel tab's equivalent block has three
-        // controls, not five (no next line lead and no animation duration --
-        // the panel neither leads nor animates), so sharing a sub-component
-        // here would need a visible-per-form-factor condition threaded
-        // through it for no benefit. twinFormLayouts keeps its label column
-        // aligned with AppearanceSection's above despite being a separate
-        // FormLayout.
+        // AppearanceSection: the panel tab's equivalent block has fewer
+        // controls (the panel neither leads nor animates), so sharing a
+        // sub-component would need a visible-per-form-factor condition
+        // threaded through it for no benefit. twinFormLayouts keeps its label
+        // column aligned with AppearanceSection's above.
         Kirigami.FormLayout {
             Layout.fillWidth: true
             twinFormLayouts: [appearanceSection]
@@ -378,8 +373,8 @@ Kirigami.ScrollablePage {
             }
             QQC2.Label {
                 // Named, capped and styled like AppearanceSection's
-                // formDescription labels; the first one's comment there has
-                // the measurements behind the cap.
+                // formDescription labels; the first one's comments there have
+                // the reasons.
                 objectName: "formDescription"
                 Layout.fillWidth: true
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 26

@@ -133,11 +133,10 @@ Kirigami.ScrollablePage {
     }
 
     // The families the lyrics and the track info render in, for the weight
-    // rows of AppearanceSection and TrackInfoSection. Computed here, from the
-    // plain cfg_ properties above, rather than inside either section: see
-    // AppearanceSection's lyricEffectiveFamily. The lyric font is the one of
-    // the set on screen, and so is the track info's "Same as lyrics", and
-    // the secondary lyrics' own font (DESIGN.md decision 78).
+    // rows of AppearanceSection and TrackInfoSection, computed here for the
+    // reason AppearanceSection's lyricEffectiveFamily gives. The lyric font is
+    // the one of the set on screen, and so is the track info's "Same as
+    // lyrics", and the secondary lyrics' own font (DESIGN.md decision 78).
     readonly property string lyricFamily: FontPolicy.lyricFamily(FontCatalog,
         page.themed("FontFamily"), Kirigami.Theme.defaultFont.family)
     readonly property string secondaryLyricFamily: FontPolicy.lyricFamily(FontCatalog,
@@ -146,17 +145,14 @@ Kirigami.ScrollablePage {
         page.cfg_panelTrackInfoFontSameAsLyrics, page.cfg_panelTrackInfoFontFamily,
         page.lyricFamily, Kirigami.Theme.defaultFont.family)
 
-    // Plain top-level property, same "Pattern 2" as the auto-hide block
-    // below: this SpinBox is declared directly in this file rather than
-    // inside AppearanceSection, so there is no child control for a "cfg_"
-    // property to alias into.
+    // A plain property, not an alias to a hidden SpinBox like the font sizes
+    // above: its SpinBox is declared directly in this file rather than inside
+    // AppearanceSection. The auto-hide keys below are the same.
     property int cfg_panelWidth
 
-    // DESIGN.md decision 40: three controls here against the desktop tab's
-    // four -- no fade-duration SpinBox, because the panel never animates
-    // (it hides via Plasmoid.status, pulling the container out of the
-    // layout, not by fading opacity). See main.xml for why that is a real
-    // kcfg asymmetry and not an oversight.
+    // DESIGN.md decision 40: no fade-duration key here, because the panel
+    // never animates -- it hides via Plasmoid.status, pulling the container
+    // out of the layout, not by fading opacity.
     property bool cfg_panelAutoHide
     property int cfg_panelHideDelaySec
     property bool cfg_panelHideNonMusic
@@ -165,11 +161,11 @@ Kirigami.ScrollablePage {
         width: parent.width
         spacing: Kirigami.Units.largeSpacing
 
-        // DESIGN.md decision 18: the frontend keys are per-instance, and
-        // nothing in the dialog said so. Two widgets out at once is a
-        // supported arrangement (DESIGN.md section 2.1), and the tabs that do
-        // reach every widget ("Global settings", "Lyrics Service") say so in
-        // their own banners, which made the silence here read as "shared".
+        // DESIGN.md decision 18: the frontend keys are per-instance, and two
+        // widgets out at once is a supported arrangement (DESIGN.md section
+        // 2.1). The tabs that do reach every widget ("Global settings",
+        // "Lyrics Service") say so in their own banners, so silence here would
+        // read as "shared".
         Kirigami.InlineMessage {
             Layout.fillWidth: true
             visible: true
@@ -314,13 +310,11 @@ Kirigami.ScrollablePage {
         QQC2.SpinBox { id: panelLightFontSize; visible: false }
         QQC2.SpinBox { id: panelTrackInfoFontSize; visible: false }
 
-        // Plasma 6.7 gives panel applets no drag-resize at all, so this is
-        // the only way to size the widget in a panel. A separate FormLayout
-        // rather than a fourth control folded into AppearanceSection: width
-        // is panel-only (the desktop tab sizes itself by dragging its own
-        // widget, see ConfigDesktopAppearance.qml), so there is no shared
-        // control for it to become. twinFormLayouts keeps its label column
-        // aligned with AppearanceSection's above despite being separate.
+        // Plasma 6.7 gives panel applets no drag-resize at all, so this is the
+        // only way to size the widget in a panel. A separate FormLayout rather
+        // than another control folded into AppearanceSection, because width is
+        // panel-only. twinFormLayouts keeps its label column aligned with
+        // AppearanceSection's above.
         Kirigami.FormLayout {
             Layout.fillWidth: true
             twinFormLayouts: [appearanceSection]

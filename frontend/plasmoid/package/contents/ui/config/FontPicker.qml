@@ -8,9 +8,9 @@ import org.kde.kirigami as Kirigami
 
 import "../FontPolicy.js" as FontPolicy
 
-// A combo box whose popup is a searchable list of the installed families.
-// The model stays empty on purpose: the desktop style sizes a ComboBox from
-// the widest entry in its model, and with ~200 family names that would make
+// A combo box whose popup is a searchable list of the installed families. The
+// model stays empty on purpose: the desktop style sizes a ComboBox from the
+// widest entry in its model, and with every family name in it that would make
 // this the widest control on the page. displayText is set directly instead,
 // and the list lives in the popup, which sits in the window's overlay and so
 // cannot widen the form at all.

@@ -38,8 +38,7 @@ QtObject {
     // before or after the Behaviors' `enabled` did.
     property bool dark: false
     // True for transitionMs after `dark` changes, and never while it holds
-    // still: editing a colour of the set in effect applies at once, as it
-    // did before there were two sets.
+    // still: editing a colour of the set in effect applies at once.
     property bool transitioning: false
     readonly property string prefix: ThemePolicy.keyPrefix(theme.formFactor, theme.dark)
 
@@ -73,14 +72,13 @@ QtObject {
     }
 
     // styleDark is only right on an item that has a parent: the widget's
-    // Kirigami.Theme has no style to inherit before that, and plasmoidviewer
-    // reports #000000 -- dark, whatever the style -- until Plasma parents
-    // the root item, with the style's colour arriving in the same turn of
-    // the event loop (in a panel, a millisecond after the parent itself).
-    // So main.qml calls this whenever the root item's parent changes, and
-    // whatever styleDark does for the rest of that turn is it settling, not
-    // a switch. It also runs on creation: plasmashell starting up is not a
-    // switch either.
+    // Kirigami.Theme has no style to inherit before that and reads #000000 --
+    // dark, whatever the style -- until Plasma parents the root item, with the
+    // style's colour arriving in the same turn of the event loop. So main.qml
+    // calls this whenever the root item's parent changes, and whatever
+    // styleDark does for the rest of that turn is it settling, not a switch.
+    // It also runs on creation: plasmashell starting up is not a switch
+    // either.
     function holdStill() {
         theme.settled = false;
         theme.dark = theme.wantDark;

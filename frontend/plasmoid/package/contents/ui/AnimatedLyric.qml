@@ -56,10 +56,8 @@ Item {
     // its height is the panel's, and what spills past the panel window is
     // not seen anyway.
     property bool panelMode: false
-    // Where the top clip is, in this item's coordinates: the top clip is
-    // only there to keep the lines off the track info, so LyricsView puts it
-    // at this item's top edge (0) while the track info is shown and at the
-    // widget's own top edge otherwise.
+    // Where the top clip is, in this item's coordinates; LyricsView has the
+    // reason for each position.
     property real clipTop: 0
 
     // Word particles (DESIGN.md decision 77). Off also drops every particle
@@ -69,23 +67,20 @@ Item {
     // A change is a new track, and drops what is in the air; the words of
     // the line being sung that are still to come spawn as usual.
     property string particleFingerprint: ""
-    // Where the particles may go, in this item's coordinates. LyricsView
-    // makes it cover the whole widget: the words' own clipper leaves only a
-    // few pixels above the glyphs, and at the 34 px default size a particle
-    // rises up to 45 px in a panel, 37.5 px on the desktop.
+    // Where the particles may go, in this item's coordinates. LyricsView makes
+    // it cover the whole widget: the words' own clipper leaves far less room
+    // above the glyphs than a particle rises.
     property rect particleArea: Qt.rect(0, 0, root.width, root.height)
     // Until when some particle is still in the air, -Infinity when none is.
     // LyricsView keeps its frame clock running until then, so particles
     // still finish their flight after the line switches to one without words.
     readonly property real particlesAliveUntilMs: particles.particlesAliveUntilMs
 
-    // Animations turned off in System Settings (AnimationDurationFactor 0)
-    // leave Kirigami.Units.longDuration at 1, not 0 -- measured under the
-    // org.kde.desktop and org.kde.breeze styles, against 100 at factor 0.5
-    // and 200 at 1 -- so "off" reads as <= 1, as in LyricLine's
-    // envelopesAnimate and LyricsView's fade. Every line then switches
-    // straight away, as with "none". A function so that the reading can be
-    // tested, and the property writable so that tests can turn it off:
+    // Animations turned off in System Settings leave
+    // Kirigami.Units.longDuration at 1, not 0, so "off" reads as <= 1, as in
+    // LyricLine's envelopesAnimate and LyricsView's fade. Every line then
+    // switches straight away, as with "none". A function so that the reading
+    // can be tested, and the property writable so that tests can turn it off:
     // Kirigami.Units is a global the suite cannot vary.
     function animatesWith(longDuration) {
         return longDuration > 1;
@@ -118,8 +113,8 @@ Item {
 
     readonly property real springDamping: Spring.damping(root.springOvershoot)
     readonly property real springOmega: Spring.omega(root.springArriveMs, root.springDamping)
-    // About 514 ms: from here on the spring is within 1% and is snapped to
-    // rest, like the lift's release.
+    // From here on the spring is within 1% and is snapped to rest, like the
+    // lift's release.
     readonly property real springSettleMs: Spring.settleMs(root.springDamping, root.springOmega)
 
     readonly property real fontScale: root.fontSize / 34
@@ -191,14 +186,13 @@ Item {
     }
 
     // ---- Placement (decision 80). The group is the current place, the gap
-    // and the next line at its 0.75 size. On the desktop it is centred in
-    // this item while it fits; otherwise the current place sits at the top
-    // and only the bottom spills, so the top clip below never cuts the
-    // current line. A panel always centres it.
-    // Keyed on the blocks in the two places, never on the incoming text, so
-    // nothing moves before the switch that is to move it. With no current
-    // line the place keeps the height of the last one, so an interlude or
-    // the intro leaves the next line where it is.
+    // and the next line at its smaller size. On the desktop it is centred in
+    // this item while it fits; otherwise the current place sits at the top and
+    // only the bottom spills, so the top clip below never cuts the current
+    // line. A panel always centres it. Keyed on the blocks in the two places,
+    // never on the incoming text, so nothing moves before the switch that is
+    // to move it. With no current line the place keeps the height of the last
+    // one, so an interlude or the intro leaves the next line where it is.
     readonly property real gap: Math.round(root.fontSize * 0.12)
     readonly property real lineBoxHeight: pool.count > 0 ? root.blocks()[0].lineHeight : 0
     readonly property real secondaryLineBoxHeight: pool.count > 0 ? root.blocks()[0].secondaryLineHeight : 0
@@ -313,11 +307,9 @@ Item {
     // each switch: "current", "next", "done" (a sung line leaving), "gone"
     // (a line fading out in place) and "free".
 
-    // Both halves, not just the lyric. A block leaving at opacity 0 but
-    // still `visible` keeps satisfying LyricLine's marquee arm condition with
-    // whatever text it holds -- leaving the secondary lyrics behind once left
-    // an infinite animation scrolling a line nobody can see, for as long as
-    // the widget was up -- so a block that has left holds nothing.
+    // Both halves, not just the lyric: a block leaving at opacity 0 is still
+    // `visible`, so any text left in it keeps satisfying LyricLine's marquee
+    // condition, and an endless animation would scroll a line nobody can see.
     function release(block) {
         if (block === root.currentBlock) {
             root.currentBlock = null;
@@ -383,8 +375,8 @@ Item {
 
     // ---- The choreography (decision 28).
 
-    // A sung line: up one place on the spring, shrinking, blurring and
-    // fading out in 270 ms. travel is how far one place is.
+    // A sung line: up one place on the spring, shrinking, blurring and fading
+    // out. travel is how far one place is.
     function exit(block, travel) {
         root.move(block, {
             slide: [root.now(block, "slide") - travel, "spring"],
@@ -420,8 +412,8 @@ Item {
             opacity: [1, "out", root.enterFadeMs]
         });
     }
-    // The new next line, 120 ms after the switch: fading in, rising 12 px,
-    // growing from 0.64× and sharpening from its resting blur plus 6 px.
+    // The new next line, a moment after the switch: fading in, rising, growing
+    // and sharpening into its resting look.
     function emerge(block) {
         block.motion = Object.assign(root.restMotion("next"), {
             slide: root.emergeRise * root.fontScale, scale: root.emergeScale, opacity: 0, rise: 1
@@ -448,16 +440,15 @@ Item {
             && root.shownLineIndex === root.currentLineIndex;
         const nextSame = root.shownNextText === root.nextText;
         // A line arrives in sequence when its index and its text are both
-        // those of the line that was next, with lyrics shown before and
-        // after (lyricText is then LyricSource's currentText); the current
-        // line ending in an interlude keeps the next one. Anything else is a
-        // jump: a seek, a new track, an offset change, another copy of the
-        // same song's lyrics, lyrics giving way to other text or back. The
-        // index alone is not enough -- a fresh copy with one more line at
-        // the top shifts every index by one under the same fingerprint --
-        // and the fingerprint is not compared at all: it changes as a player
-        // fills in its metadata while the lyrics, and both line signals,
-        // stay put, and a stale one would turn the next switch into a jump.
+        // those of the line that was next, with lyrics shown before and after
+        // (lyricText is then LyricSource's currentText); the current line
+        // ending in an interlude keeps the next one. Anything else is a jump
+        // (decision 28). The index alone is not enough: a fresh copy of the
+        // lyrics with one more line at the top shifts every index by one under
+        // the same fingerprint. The fingerprint is not compared at all: it
+        // changes as a player fills in its metadata while the lyrics, and both
+        // line signals, stay put, and a stale one would turn the next switch
+        // into a jump.
         const continuous = root.showingLyrics && root.shownLyrics;
         const sequential = continuous && root.currentLineIndex >= 0
             && root.currentLineIndex === root.shownNextLineIndex
@@ -647,15 +638,13 @@ Item {
     onNextLineTextChanged: switchTimer.restart()
     onShowingLyricsChanged: switchTimer.restart()
 
-    // Do not "fix" this delay into a synchronous call. It means the word
-    // glyphs clear one event-loop turn after LyricsView's clock has already
-    // stopped -- clock first, glyphs a turn later -- and that is the safe
-    // ordering of the two. The reverse would be glyphs gone while the clock
-    // still runs, i.e. "hidden but still ticking", which is precisely the
-    // state the word-by-word toggle exists to make unreachable (DESIGN.md
-    // decision 38 and the toggle's entry in decision 69). It also gathers
-    // the current and the next line, which LyricSource announces with two
-    // signals, into one switch.
+    // Not a synchronous call, because the word glyphs have to clear after
+    // LyricsView's clock has stopped, as they do one event-loop turn later.
+    // The reverse would be glyphs gone while the clock still runs, "hidden but
+    // still ticking", which the word-by-word toggle exists to make unreachable
+    // (DESIGN.md decisions 38 and 69). It also gathers the current and the
+    // next line, which LyricSource announces with two signals, into one
+    // switch.
     Timer {
         id: switchTimer
         interval: 0
@@ -732,13 +721,11 @@ Item {
                     secondaryLyricFontItalic: root.secondaryLyricFontItalic
                     overflowMode: root.overflowMode
                     // A block leaving goes on holding its word glyphs while it
-                    // fades, which looks wrong in a screenshot and is not.
-                    // positionMs is past the line's last word by then, so every
-                    // glyph is in the sung colour; the last word may still be
-                    // coming down -- its spring release (LyricLine, decision 73)
-                    // runs on for ~600 ms past endMs -- and that is the intended
-                    // look, the outgoing line settling as it goes. A block
-                    // without words has nothing that moves with the position.
+                    // fades, on purpose. positionMs is past the line's last
+                    // word by then, so every glyph is in the sung colour; the
+                    // last word may still be coming down on its spring release
+                    // (LyricLine, decision 73). A block without words has
+                    // nothing that moves with the position.
                     positionMs: block.words.length > 0 ? root.positionMs : 0
                     unsungColor: root.unsungColor
                     activeColor: root.activeColor
@@ -757,12 +744,12 @@ Item {
         }
     }
 
-    // Every particle of the widget in one scene-graph node. Declared after
-    // the blocks so that it draws over them. The line being sung is followed
-    // as its block slides, fades and grows in and as the marquee scrolls it;
-    // lines already switched away from are kept inside the layer itself,
-    // since a block lets go of its words when it has left and a particle
-    // lives 2050 ms in a panel, 1800 ms on the desktop.
+    // Every particle of the widget in one scene-graph node. Declared after the
+    // blocks so that it draws over them. The line being sung is followed as
+    // its block slides, fades and grows in and as the marquee scrolls it;
+    // lines already switched away from are kept inside the layer itself, since
+    // a particle can outlive its line's block, which lets go of its words when
+    // it has left.
     WordParticleLayer {
         id: particles
         objectName: "wordParticles"
