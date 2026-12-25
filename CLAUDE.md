@@ -10,14 +10,16 @@ Edit `docs/DESIGN.md` and the plan documents (`docs/MULTI_PROVIDER_PLAN.md`,
 current decision, with no revision markers, version history or reviewer
 credits. Conclusions and their rationale stay, known costs included;
 measurement data and the derivation behind a conclusion are not written into
-the documents. A rejected alternative someone may propose again keeps one
-line, "not X, because Y". Decision numbers stay fixed: code comments cite
-them as `DESIGN.md decision NN`, so a rewrite never renumbers, merges or
-deletes a decision row. In the plan documents, descriptions of behaviour (rules,
-interfaces, configuration, defaults, source order) follow the current code
-and DESIGN.md, while background, root-cause analysis, implementation steps
-and acceptance records are history and stay; there, only a stale time-bound
-statement becomes a fact ("not released yet" becomes "released in v0.3.0").
+the documents. A rejected design or architecture alternative someone may
+propose again keeps one line, "not X, because Y"; the choice of a name, a
+wording or a translation gets no such line. Decision numbers stay fixed:
+code comments cite them as `DESIGN.md decision NN`, so a rewrite never
+renumbers, merges or deletes a decision row. In the plan documents,
+descriptions of behaviour (rules, interfaces, configuration, defaults, source
+order) follow the current code and DESIGN.md, while background, root-cause
+analysis, implementation steps and acceptance records are history and stay;
+there, only a stale time-bound statement becomes a fact ("not released yet"
+becomes "released in v0.3.0").
 
 A change of behaviour updates DESIGN.md together with every plan document
 that describes the same behaviour; where they disagree, DESIGN.md wins.
