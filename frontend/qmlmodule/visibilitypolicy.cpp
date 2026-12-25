@@ -144,11 +144,9 @@ void VisibilityPolicy::stopHideTimer()
 
 void VisibilityPolicy::evaluateColdStart()
 {
-    // DESIGN.md decision 40: the first determination lands at once in
-    // whichever direction it goes, with no timer. Applying the buffer here
-    // would show the widget on every login or daemon restart only to fade it
-    // out again. QML gates the fade animation itself on having passed this
-    // first determination (see main.qml).
+    // DESIGN.md decision 40: the first determination lands at once in whichever
+    // direction it goes, with no timer. Applying the buffer here would show the
+    // widget on every login or daemon restart only to fade it out again.
     stopHideTimer();
     // Tracked even with auto-hide off: a later toggle of the master switch
     // measures the buffer from this baseline (see evaluate()).
@@ -216,7 +214,6 @@ void VisibilityPolicy::evaluate()
     }
 
     if (!m_shouldBeVisible) {
-        // Already hidden; nothing left to buffer or animate.
         return;
     }
 

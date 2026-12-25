@@ -10,11 +10,9 @@
 #include <QVariant>
 
 // DESIGN.md decision 77: draws every word particle of the widget in one
-// QSGGeometryNode with Qt's own QSGVertexColorMaterial -- no shader of our
-// own. AnimatedLyric feeds it the line being sung and calls detach() on every
-// line switch; the particles themselves are WordParticles' pure functions of
-// positionMs, so pausing freezes them and a seek needs no handling here
-// (wordparticles.h says which lines can come back).
+// QSGGeometryNode with Qt's own QSGVertexColorMaterial -- no shader of our own.
+// The particles themselves are WordParticles' pure functions of positionMs, so
+// pausing freezes them and a seek needs no handling here.
 //
 // The node exists only while some particle is visible: with nothing to draw
 // the node is deleted, and the next visible particle gets a fresh one. A node
@@ -35,10 +33,7 @@ class WordParticleLayer : public QQuickItem
     // Off clears everything at once, the line being sung included.
     Q_PROPERTY(bool active READ active WRITE setActive NOTIFY activeChanged)
     // LyricsView.panelMode: the panel's light dots, or the desktop's stars
-    // (WordParticles::Look). A change clears everything, as turning the
-    // layer off and on again does, and the line being sung is captured
-    // again in the new look. True unless bound, the look every function of
-    // WordParticles takes unless told otherwise.
+    // (WordParticles::Look). A change clears everything.
     Q_PROPERTY(bool panelMode READ panelMode WRITE setPanelMode NOTIFY panelModeChanged)
     // A change is a new track: every kept line goes, and so does every
     // particle of the line being sung born by now -- what is in the air. The
@@ -46,17 +41,13 @@ class WordParticleLayer : public QQuickItem
     // can carry on with the very same line.
     Q_PROPERTY(QString fingerprint READ fingerprint WRITE setFingerprint NOTIFY fingerprintChanged)
     Q_PROPERTY(qreal positionMs READ positionMs WRITE setPositionMs NOTIFY positionMsChanged)
-    // Motion scales by x = fontSize / WordParticles::kReferencePixelSize, the
-    // particles' size by g(x) (WordParticles::sizeScale).
     Q_PROPERTY(int fontSize READ fontSize WRITE setFontSize NOTIFY fontSizeChanged)
     // Only the RGB is used; the brightness envelope stands in for alpha.
     Q_PROPERTY(QColor color READ color WRITE setColor NOTIFY colorChanged)
     // LyricLine.particleLine of the line being sung, or null: { startMs, text,
-    // words: [{ startMs, endMs, text, item }], x, y, font, layout }: the row's
-    // position in that line's coordinates, and each word's delegate, whose x
-    // and baselineOffset in the row are read when the line is set. A word
-    // may carry numeric x and baseline instead of an item. An unchanged line
-    // is ignored.
+    // words: [{ startMs, endMs, text, item }], x, y, font, layout }. Each
+    // delegate's x and baselineOffset in the row are read when the line is set.
+    // A word may carry numeric x and baseline instead of an item.
     Q_PROPERTY(QVariant line READ line WRITE setLine NOTIFY lineChanged)
     // That line's top left in this item, leaving out what lineOffset carries.
     Q_PROPERTY(QPointF lineOrigin READ lineOrigin WRITE setLineOrigin NOTIFY lineOriginChanged)
@@ -65,18 +56,15 @@ class WordParticleLayer : public QQuickItem
     // values these had when it was detached.
     Q_PROPERTY(QPointF lineOffset READ lineOffset WRITE setLineOffset NOTIFY lineOffsetChanged)
     Q_PROPERTY(qreal lineOpacity READ lineOpacity WRITE setLineOpacity NOTIFY lineOpacityChanged)
-    // The block's scale while a next line grows into the current one
-    // (DESIGN.md decision 80), about lineScaleOrigin in the line's own
-    // coordinates. Unlike lineOffset it is part of where a particle is born
-    // and not only of what it follows: the line is captured again at each
-    // new scale, as at each new origin, so a particle born while the line
-    // grows is born on the glyph as drawn and moves out with it. A detached
-    // line keeps the scale it had.
+    // The block's scale while a next line grows into the current one (DESIGN.md
+    // decision 80), about lineScaleOrigin in the line's own coordinates. Unlike
+    // lineOffset it is part of where a particle is born and not only of what it
+    // follows: the line is captured again at each new scale, so a particle born
+    // while the line grows is born on the glyph as drawn.
     Q_PROPERTY(qreal lineScale READ lineScale WRITE setLineScale NOTIFY lineScaleChanged)
     Q_PROPERTY(QPointF lineScaleOrigin READ lineScaleOrigin WRITE setLineScaleOrigin NOTIFY lineScaleOriginChanged)
 
-    // When the last particle of anything kept goes out, -Infinity when
-    // nothing is. LyricsView keeps its frame clock running until then.
+    // -Infinity when nothing is kept.
     Q_PROPERTY(qreal particlesAliveUntilMs READ particlesAliveUntilMs NOTIFY snapshotsChanged)
     // Lines with particles kept, the one being sung included. For tests.
     Q_PROPERTY(int snapshotCount READ snapshotCount NOTIFY snapshotsChanged)

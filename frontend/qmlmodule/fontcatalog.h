@@ -8,9 +8,7 @@
 #include <QStringList>
 #include <QVariantList>
 
-// The installed font families the applet offers, and the per-family facts the
-// renderer and the config pages both need. One instance per QML engine; the
-// list is built once, on first use.
+// One instance per QML engine; the list is built once, on first use.
 //
 // Every "family" this class hands out is a name exactly as families() lists
 // it. Qt lists a family under its name in the current locale (under zh_CN,
@@ -33,12 +31,9 @@ public:
     // Scalable families covering Latin or any of Simplified Chinese,
     // Traditional Chinese, Japanese or Korean that have at least one upright
     // face, so weights() is never empty for them; sorted case-insensitively.
-    // Qt's generic "Sans Serif", "Serif" and "Monospace" are not among them.
     Q_INVOKABLE QStringList families() const;
 
-    // Every other name fontconfig knows `family` by (other languages), for
-    // the secondary label beside it. Never contains `family` itself; empty
-    // for an unknown family.
+    // Every other name fontconfig knows `family` by, in other languages.
     Q_INVOKABLE QStringList alternateNames(const QString &family) const;
 
     // Fuzzy search over families(), matching each family's listed name and
@@ -60,19 +55,14 @@ public:
     Q_INVOKABLE QVariantList weights(const QString &family) const;
 
     // The same for the family's slanted faces, italic and oblique alike: the
-    // ones Qt draws from when a font asks for italic (DESIGN.md decision
-    // 78). Empty for a family that has none -- Qt then slants an upright
-    // face itself, so weights() is what a weight is chosen from -- and for
-    // everything weights() is empty for.
+    // ones Qt draws from when a font asks for italic (DESIGN.md decision 78).
+    // Empty for a family that has none, which Qt then slants itself from an
+    // upright face.
     Q_INVOKABLE QVariantList italicWeights(const QString &family) const;
 
-    // The weight from `available` (a weights() result) that the CSS Fonts
-    // level 4 matching rule picks for `target`. `target` itself when present
-    // or when `available` is empty. Otherwise, for a target in [400, 500]:
-    // the lightest weight in (target, 500], else the heaviest below target,
-    // else the lightest above 500. Below 400: the heaviest below target,
-    // else the lightest above. Above 500: the lightest above target, else
-    // the heaviest below. So 400 prefers 500, and 500 prefers 400.
+    // The weight from `available` (a weights() result) that the CSS Fonts level
+    // 4 matching rule picks for `target`; `target` itself when `available` is
+    // empty.
     Q_INVOKABLE int snapWeight(const QVariantList &available, int target) const;
 
 private:

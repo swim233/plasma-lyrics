@@ -16,9 +16,8 @@ using PlasmaLyrics::ProxySpec;
 
 namespace {
 
-// Bare i18n() would resolve against whatever domain happens to be active in
-// the process that loaded this QML plugin, which is not necessarily this
-// applet's -- lyricsource.cpp hits the same problem and uses the same fix.
+// Bare i18n() would resolve against whatever domain happens to be active in the
+// process that loaded this QML plugin, which is not necessarily this applet's.
 constexpr auto i18nDomain = "plasma_applet_io.github.swim233.plasma-lyrics";
 
 QSettings settings()
@@ -404,10 +403,8 @@ bool BackendConfig::save()
     // Every key this call is about to write: the value the CURRENT file holds
     // (read with load()'s own helpers and defaults, so an in-between hand edit
     // or daemon write is picked up) and the value about to replace it. Read
-    // before any write below touches `config`; once the sync below succeeds,
-    // each changed key becomes one `config changed` line (DESIGN.md decision
-    // 75). Whether a key changed is decided from the rendered forms, except
-    // for network/proxyUrl (see below).
+    // before any write below touches `config`, and reported once the sync below
+    // succeeds (DESIGN.md decision 75).
     using PlasmaLyrics::renderConfigValue;
     using PlasmaLyrics::renderProxyUrlForLog;
     struct PendingChange {

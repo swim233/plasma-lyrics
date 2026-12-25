@@ -6,18 +6,15 @@
 #include <QString>
 #include <QStringList>
 
-// DESIGN.md decision 76: whether the Plasma style is a dark one, for the
-// config pages. The style is what draws the widget's "ksvg" plate and the
-// panel it sits in, so it is what the appearance sets follow. Inside the
-// widget Kirigami.Theme already reports the style's colours and main.qml reads
-// them there; the config dialog is an ordinary window whose Kirigami.Theme
-// reports the colour scheme instead, so this reads the style the way libplasma
-// does -- the style plasmarc names, merged across the config directories as
-// KConfig merges them, its own `colors` file when it ships one, the colour
-// scheme when it does not (Breeze's "default" ships none). The merging
-// matters: applying a global theme in System Settings writes the style's name
-// to ~/.config/kdedefaults/plasmarc, which Plasma puts first in
-// XDG_CONFIG_DIRS, and reverts the user's own plasmarc entry.
+// DESIGN.md decision 76: whether the Plasma style is a dark one, for the config
+// pages. The config dialog is an ordinary window whose Kirigami.Theme reports
+// the colour scheme instead, so this reads the style the way libplasma does --
+// the style plasmarc names, merged across the config directories as KConfig
+// merges them, its own `colors` file when it ships one, the colour scheme when
+// it does not (Breeze's "default" ships none). The merging matters: applying a
+// global theme in System Settings writes the style's name to
+// ~/.config/kdedefaults/plasmarc, which Plasma puts first in XDG_CONFIG_DIRS,
+// and reverts the user's own plasmarc entry.
 class PlasmaStyle : public QObject
 {
     Q_OBJECT
@@ -27,7 +24,6 @@ class PlasmaStyle : public QObject
 public:
     explicit PlasmaStyle(QObject *parent = nullptr);
 
-    // Read afresh on every call: a config page asks once, when it opens.
     Q_INVOKABLE bool isDark() const;
 
     // The pieces isDark() is made of, public for the tests.

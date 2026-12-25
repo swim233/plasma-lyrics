@@ -116,10 +116,9 @@ void WordParticleLayer::setActive(bool value)
     Q_EMIT activeChanged();
 }
 
-// DESIGN.md decision 77. A safeguard: both of main.qml's representations
-// set panelMode as a literal, and a widget moved between the desktop and a
-// panel swaps the representation instead. Should it change all the same,
-// nothing of the old look stays in the air.
+// DESIGN.md decision 77. A safeguard: both of main.qml's representations set
+// panelMode as a literal, and a widget moved between the desktop and a panel
+// swaps the representation instead.
 void WordParticleLayer::setPanelMode(bool value)
 {
     if (value == m_panelMode) {
@@ -367,8 +366,6 @@ WordParticles::LineLayout WordParticleLayer::layoutOfLine() const
     return layout;
 }
 
-// Every kept line and everything of the line being sung goes; that line,
-// if on, is captured afresh, following what it already follows.
 void WordParticleLayer::restart()
 {
     m_field = WordParticles::Field();

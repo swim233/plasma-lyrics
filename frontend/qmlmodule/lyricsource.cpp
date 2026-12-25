@@ -277,10 +277,8 @@ void LyricSource::setLeadInMs(int value)
     }
     m_leadInMs = value;
     Q_EMIT leadInMsChanged();
-    // The lines are recomputed at once, from the same position, with the
-    // signals that go with them. Without a live service the frame timer is
-    // stopped and the lines stand still (setUnavailable()); the next reload
-    // that brings the service back recomputes them under the new lead.
+    // Without a live service the lines stand still (setUnavailable()); the next
+    // reload that brings the service back recomputes them under the new lead.
     if (m_serviceAvailable) {
         updateCurrentLine(false);
     }
@@ -435,7 +433,6 @@ void LyricSource::reloadImpl()
             m_lines.append(*line);
         }
     }
-    // Document-level, not line-level: see currentSyntheticWords().
     m_documentHasWords = std::any_of(m_lines.cbegin(), m_lines.cend(), [](const LyricLine &line) {
         return line.words && !line.words->isEmpty();
     });
@@ -594,9 +591,7 @@ bool LyricSource::sendControlCommand(const QString &method, const QVariantList &
                                              "Desktop Lyrics"), error,
                                        QStringList{}, QVariantMap{}, 5000});
             // A missing notification daemon must not start (or hold open) a
-            // helper process just because a control command failed. On a
-            // normal Plasma session the service is already registered; in a
-            // minimal session this simply becomes a best-effort no-op.
+            // helper process just because a control command failed.
             notification.setAutoStartService(false);
             QDBusConnection::sessionBus().call(notification, QDBus::NoBlock);
         }

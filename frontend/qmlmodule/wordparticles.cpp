@@ -24,7 +24,6 @@ std::array<double, 2 * N> unitCircle()
     return out;
 }
 
-// Ring i + 1's radius over R.
 std::array<double, kRings> ringFractions()
 {
     std::array<double, kRings> out{};
@@ -34,9 +33,7 @@ std::array<double, kRings> ringFractions()
     return out;
 }
 
-// One sprite's triangles, its centre being vertex 0: the fan around the
-// centre, then each band between two neighbouring rings as one quad per
-// segment, every quad cut along the same diagonal.
+// One sprite's triangles, its centre being vertex 0.
 std::array<quint32, kIndicesPerSprite> spriteIndices()
 {
     const auto at = [](int ring, int segment) {
@@ -67,8 +64,7 @@ std::array<quint32, kIndicesPerSprite> spriteIndices()
 constexpr std::array<double, kRaySections> kRaySectionAt = {-1, -0.56, -0.24, 0, 0.24, 0.56, 1};
 
 // One ray's triangles, cross-section i being vertices 3i (on the axis), 3i + 1
-// and 3i + 2 (its two edges): between neighbouring sections a quad on either
-// side of the axis, each cut along the same diagonal.
+// and 3i + 2 (its two edges).
 std::array<quint32, kIndicesPerRay> rayIndices()
 {
     std::array<quint32, kIndicesPerRay> out{};
@@ -95,8 +91,7 @@ bool isStar(const Particle &particle)
     return particle.look == Look::DesktopStar;
 }
 
-// The factor every length of one particle is scaled by before its own
-// fontSize scaling: the smaller (dimmer) ones also rise and sway less.
+// Smaller (dimmer) particles also rise and sway less.
 double depthScale(const Particle &particle)
 {
     return 0.6 + 0.4 * depth(particle);
@@ -108,8 +103,6 @@ double sway(const Particle &particle)
     return (isStar(particle) ? kStarSway : kSway) * depthScale(particle);
 }
 
-// The centre vertex and the rings around it, carrying p (with halo strength
-// h, over radius R) times amount.
 void writeGlow(double x, double y, double radius, double sigma, double haloStrength, double amount,
                double red, double green, double blue, bool additive,
                Vertex *vertices, quint32 firstVertex, quint32 *indices)
@@ -137,8 +130,7 @@ void writeGlow(double x, double y, double radius, double sigma, double haloStren
     }
 }
 
-// One ray through (x, y) along the unit direction (dx, dy), length from the
-// centre to either tip.
+// length is from the centre to either tip.
 void writeRay(double x, double y, double dx, double dy, double length, double size, double devicePixel,
               double amount, double red, double green, double blue, bool additive,
               Vertex *vertices, quint32 firstVertex, quint32 *indices)

@@ -38,7 +38,6 @@ QString patternKey(const QList<FamilyName> &pattern)
     return key;
 }
 
-// Fuzzy scoring constants; fontmatching.h spells out what each one does.
 constexpr int ScoreMatch = 16;
 constexpr int GapStart = -3;
 constexpr int GapExtension = -1;

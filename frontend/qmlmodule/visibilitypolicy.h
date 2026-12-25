@@ -5,10 +5,9 @@
 #include <QTimer>
 #include <functional>
 
-// DESIGN.md decision 40: six discrete inputs in, one shouldBeVisible bool
-// out. Kept free of any compile-time dependency on LyricSource -- unlike
-// LyricsView, which reads a whole snapshot-backed object, this class is
-// tested by driving setters directly, without assembling a snapshot file.
+// DESIGN.md decision 40. Kept free of any compile-time dependency on
+// LyricSource, so that it can be tested by driving setters directly, without
+// assembling a snapshot file.
 class VisibilityPolicy : public QObject
 {
     Q_OBJECT

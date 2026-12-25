@@ -3,13 +3,10 @@
 #include <QObject>
 #include <QQmlEngine>
 
-// Configuration page front-end for the global lyric offset (DESIGN.md
-// decision 41). Shaped after BackendConfig: setters only mutate members and
-// mark the object unsaved, save() is what actually reaches storage. Unlike
-// BackendConfig, the values live in the LyricStore SQLite database rather
-// than a QSettings INI so save() can report storage errors synchronously.
-// After a successful write it sends the daemon a best-effort notification;
-// the daemon then republishes the effective value to all snapshot consumers.
+// Configuration page front-end for the global lyric offset (DESIGN.md decision
+// 41). Unlike BackendConfig, the values live in the LyricStore SQLite database
+// rather than a QSettings INI so save() can report storage errors
+// synchronously.
 class GlobalConfig : public QObject
 {
     Q_OBJECT

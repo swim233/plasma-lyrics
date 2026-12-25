@@ -63,23 +63,14 @@ NameIndex buildNameIndex(const QList<QList<FamilyName>> &patterns, const QString
 
 // fzf-style score of `query` against one name, or nullopt when the query's
 // characters do not all appear in it in order. Case-insensitive; whitespace in
-// the query is ignored, and an empty query scores 0. Each matched character
-// scores ScoreMatch plus a bonus for where it sits: BonusStart at the start of
-// the name, BonusBoundary at a word start (after a space, '-', '_' or any
-// other non-alphanumeric character, or on either side of a CJK character, so
-// each CJK character is a word of its own), BonusCamel at a
-// lowercase-to-uppercase or letter-to-digit step. The first query character's
-// bonus is multiplied by FirstCharMultiplier, and a character continuing a run
-// of consecutive matches gets at least the run's first bonus, and at least
-// BonusConsecutive. Skipped characters between two matches cost GapStart for
-// the first and GapExtension for each further one; characters before the first
-// match and after the last are free. The best alignment is taken. The
-// constants are fontmatching.cpp's.
+// the query is ignored, and an empty query scores 0. A word starts after any
+// non-alphanumeric character and on either side of a CJK character, so each CJK
+// character is a word of its own. Characters before the first match and after
+// the last are free.
 std::optional<int> fuzzyScore(QStringView query, QStringView candidate);
 
-// Indices into `candidates` of the entries matching `query`, best score
-// first; an entry scores the best of its names. Equal scores keep their
-// order in `candidates`.
+// Indices into `candidates` of the entries matching `query`, best score first.
+// Equal scores keep their order in `candidates`.
 QList<qsizetype> fuzzyRank(QStringView query, const QList<QStringList> &candidates);
 
 struct Face
@@ -95,19 +86,15 @@ struct Weight
     QString styleName;
 };
 
-// One entry per distinct weight among the upright faces, lightest first.
-// Faces with no weight (below 1) are skipped. When several styles share a
-// weight, a name without a width word (Condensed, Expanded, Narrow, ...) is
-// preferred, then the shorter name, then the alphabetically first.
+// One entry per distinct weight among the upright faces, lightest first. When
+// several styles share a weight, a name without a width word (Condensed,
+// Expanded, Narrow, ...) is preferred.
 QList<Weight> uprightWeights(const QList<Face> &faces);
 
-// The same over the slanted faces, italic and oblique alike: the ones Qt
-// draws from when a font asks for italic. Empty for a family that has none,
-// which Qt then slants itself from an upright face.
+// The same over the slanted faces, italic and oblique alike.
 QList<Weight> italicWeights(const QList<Face> &faces);
 
-// The CSS Fonts level 4 weight matching rule; FontCatalog::snapWeight()
-// documents it.
+// The CSS Fonts level 4 weight matching rule.
 int snapWeight(const QList<int> &available, int target);
 
 } // namespace FontMatching

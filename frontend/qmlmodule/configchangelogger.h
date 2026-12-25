@@ -20,9 +20,7 @@ namespace PlasmaLyrics {
 //
 // Plasmoid.configuration is a KConfigPropertyMap (KF6 KConfigQml), a
 // QQmlPropertyMap subclass whose valueChanged(key, value) signal carries only
-// the new value. The snapshot below supplies the old one: it is filled from
-// configuration->keys() when configuration is set and updated on every
-// valueChanged.
+// the new value. The snapshot below supplies the old one.
 class ConfigChangeLogger : public QObject
 {
     Q_OBJECT
@@ -54,9 +52,7 @@ private:
     void onValueChanged(const QString &key, const QVariant &value);
 
     // QPointer rather than a raw pointer: Plasmoid.configuration outlives the
-    // applet today, but no ownership contract guarantees it. Once the map is
-    // destroyed this reads back as null, i.e. "no configuration", instead of
-    // dangling.
+    // applet today, but no ownership contract guarantees it.
     QPointer<QQmlPropertyMap> m_configuration;
     uint m_appletId = 0;
     QString m_form;

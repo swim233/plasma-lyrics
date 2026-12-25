@@ -22,22 +22,20 @@ class LyricSource : public QObject
     Q_PROPERTY(QString playbackStatus READ playbackStatus NOTIFY playbackChanged)
     Q_PROPERTY(QString trackTitle READ trackTitle NOTIFY trackChanged)
     Q_PROPERTY(QString trackArtists READ trackArtists NOTIFY trackChanged)
-    // DESIGN.md decision 81: how long before its start the next line may
-    // move into the current place, 0 for at its start. Every current and
-    // next line property below follows it. main.qml sets it on the desktop
-    // alone; a negative value counts as 0.
+    // DESIGN.md decision 81: how long before its start the next line may move
+    // into the current place. Every current and next line property below
+    // follows it.
     Q_PROPERTY(int leadInMs READ leadInMs WRITE setLeadInMs NOTIFY leadInMsChanged)
     Q_PROPERTY(QString currentText READ currentText NOTIFY currentLineChanged)
     Q_PROPERTY(QString currentTranslation READ currentTranslation NOTIFY currentLineChanged)
     Q_PROPERTY(QString currentRomanization READ currentRomanization NOTIFY currentLineChanged)
     Q_PROPERTY(QVariantList currentWords READ currentWords NOTIFY currentLineChanged)
-    // DESIGN.md decision 80: the next line, shown under the current one on
-    // the desktop -- the first line to move into the current place after the
-    // offset-adjusted position (at its start, or up to leadInMs earlier), the
-    // last of them when several share that start. Empty after the last line.
-    // It changes on its own when the position moves between two lines without
-    // passing through a new current line (a seek from the intro into a long
-    // interlude), hence a signal of its own.
+    // DESIGN.md decision 80: the first line to move into the current place
+    // after the offset-adjusted position, the last of them when several share
+    // that start. Empty after the last line. It changes on its own when the
+    // position moves between two lines without passing through a new current
+    // line (a seek from the intro into a long interlude), hence a signal of its
+    // own.
     Q_PROPERTY(QString nextText READ nextText NOTIFY nextLineChanged)
     // Indices into this document's lines, -1 for none. A new current line
     // arrives in sequence only when its index and currentText both equal the
@@ -52,26 +50,22 @@ class LyricSource : public QObject
     Q_PROPERTY(int nextLineIndex READ nextLineIndex NOTIFY nextLineChanged)
     // Synthetic per-character words for the current line, populated only when
     // no line of the *whole document* carries real word timings (DESIGN.md
-    // decision 74). Empty whenever currentWords() is not. A second read-only
-    // property, neither a fallback inside currentWords() nor a writable switch
-    // here: main.qml shares one LyricSource instance between the desktop and
-    // panel representations, so the synthetic-or-not choice has to be made per
-    // representation, in LyricsView. leadInMs can be writable because it
-    // follows the widget's form factor, which both representations share: a
-    // panel widget's popup keeps the panel's lead of 0.
+    // decision 74). A second read-only property, neither a fallback inside
+    // currentWords() nor a writable switch here: main.qml shares one
+    // LyricSource instance between the desktop and panel representations, so
+    // the synthetic-or-not choice has to be made per representation, in
+    // LyricsView.
     Q_PROPERTY(QVariantList currentSyntheticWords READ currentSyntheticWords NOTIFY currentLineChanged)
     Q_PROPERTY(qint64 currentPositionMs READ currentPositionMs NOTIFY currentPositionChanged)
     // The effective offset; in global mode it already includes the global
     // offset on top of trackOffsetMs (DESIGN.md decision 79).
     Q_PROPERTY(int offsetMs READ offsetMs NOTIFY offsetChanged)
-    // The current lyric ref's own offset, 0 without a ref: the value the
-    // menu's offset actions change and the settings page edits.
+    // The current lyric ref's own offset, 0 without a ref.
     Q_PROPERTY(int trackOffsetMs READ trackOffsetMs NOTIFY offsetChanged)
     Q_PROPERTY(bool canAdjustOffset READ canAdjustOffset NOTIFY canAdjustOffsetChanged)
     Q_PROPERTY(bool globalOffsetEnabled READ globalOffsetEnabled NOTIFY globalOffsetEnabledChanged)
     Q_PROPERTY(QString fingerprint READ fingerprint NOTIFY trackChanged)
-    // The current lyric ref, both empty without one. The settings page pins
-    // an edited song offset to it and hands it back to setOffsetForTrack().
+    // The current lyric ref, both empty without one.
     Q_PROPERTY(QString lyricRefProvider READ lyricRefProvider NOTIFY trackChanged)
     Q_PROPERTY(QString lyricRefTrackId READ lyricRefTrackId NOTIFY trackChanged)
     Q_PROPERTY(QString preferredProvider READ preferredProvider NOTIFY providerStateChanged)
@@ -127,9 +121,6 @@ public:
 
     /// The position the lyric timeline is at right now, offset already applied,
     /// so it can be compared directly against a line's or a word's own times.
-    /// Pulled per frame by the word-by-word renderer rather than pushed: that
-    /// side is driven by a QML FrameAnimation, which stops on its own while the
-    /// window is not rendering (DESIGN.md decision 38).
     Q_INVOKABLE qint64 lyricPositionMs() const;
 
     Q_INVOKABLE void reload();
