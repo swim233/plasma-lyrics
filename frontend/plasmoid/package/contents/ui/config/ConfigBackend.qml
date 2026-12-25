@@ -244,6 +244,12 @@ Kirigami.ScrollablePage {
                 onToggled: backend.filterCredits = checked
             }
             QQC2.CheckBox {
+                Kirigami.FormData.label: i18n("Word-by-word priority:")
+                text: i18n("Keep searching later sources when the matched lyrics only have line timings")
+                checked: backend.preferWordByWord
+                onToggled: backend.preferWordByWord = checked
+            }
+            QQC2.CheckBox {
                 Kirigami.FormData.label: i18n("Enable lyrics for these platforms:")
                 text: i18n("NetEase Cloud Music (music.163.com)")
                 checked: backend.platformNetease

@@ -252,6 +252,11 @@ bool Config::filterCredits() const
     return m_settings.value(QStringLiteral("lyrics/filterLeadingCredits"), true).toBool();
 }
 
+bool Config::preferWordByWord() const
+{
+    return m_settings.value(QStringLiteral("lyrics/preferWordByWord"), true).toBool();
+}
+
 QString Config::proxyMode() const
 {
     const QString mode = m_settings.value(QStringLiteral("network/proxyMode"),

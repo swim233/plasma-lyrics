@@ -161,6 +161,7 @@ GETTER(bool, platformNetease, m_platformNetease)
 GETTER(bool, platformApple, m_platformApple)
 GETTER(bool, metadataHeuristic, m_metadataHeuristic)
 GETTER(bool, filterCredits, m_filterCredits)
+GETTER(bool, preferWordByWord, m_preferWordByWord)
 GETTER(QString, neteaseBaseUrl, m_neteaseBaseUrl)
 GETTER(int, networkTimeoutMs, m_networkTimeoutMs)
 GETTER(QString, amllIndexUrl, m_amllIndexUrl)
@@ -231,6 +232,7 @@ SETTER(bool, setPlatformNetease, m_platformNetease)
 SETTER(bool, setPlatformApple, m_platformApple)
 SETTER(bool, setMetadataHeuristic, m_metadataHeuristic)
 SETTER(bool, setFilterCredits, m_filterCredits)
+SETTER(bool, setPreferWordByWord, m_preferWordByWord)
 SETTER(const QString &, setNeteaseBaseUrl, m_neteaseBaseUrl)
 SETTER(int, setNetworkTimeoutMs, m_networkTimeoutMs)
 SETTER(const QString &, setAmllIndexUrl, m_amllIndexUrl)
@@ -335,6 +337,7 @@ void BackendConfig::load()
     m_platformNetease = platforms.contains(QStringLiteral("netease"));
     m_platformApple = platforms.contains(QStringLiteral("apple"));
     m_filterCredits = config.value(QStringLiteral("lyrics/filterLeadingCredits"), true).toBool();
+    m_preferWordByWord = config.value(QStringLiteral("lyrics/preferWordByWord"), true).toBool();
     m_neteaseBaseUrl = config.value(QStringLiteral("providers/netease/baseUrl"),
                                     QStringLiteral("https://music.163.com")).toString();
     m_networkTimeoutMs = config.value(QStringLiteral("providers/netease/timeoutMs"), 4000).toInt();
@@ -460,6 +463,8 @@ bool BackendConfig::save()
     record(QStringLiteral("filter/platforms"), oldPlatforms, platforms);
     record(QStringLiteral("lyrics/filterLeadingCredits"),
            config.value(QStringLiteral("lyrics/filterLeadingCredits"), true), m_filterCredits);
+    record(QStringLiteral("lyrics/preferWordByWord"),
+           config.value(QStringLiteral("lyrics/preferWordByWord"), true), m_preferWordByWord);
     record(QStringLiteral("providers/netease/baseUrl"),
            config.value(QStringLiteral("providers/netease/baseUrl"), QStringLiteral("https://music.163.com")),
            m_neteaseBaseUrl);
@@ -517,6 +522,7 @@ bool BackendConfig::save()
     config.setValue(QStringLiteral("filter/metadataHeuristic"), m_metadataHeuristic);
     PlasmaLyrics::writeStringListOrEmpty(config, platformsSetting(), platforms);
     config.setValue(QStringLiteral("lyrics/filterLeadingCredits"), m_filterCredits);
+    config.setValue(QStringLiteral("lyrics/preferWordByWord"), m_preferWordByWord);
     config.setValue(QStringLiteral("providers/netease/baseUrl"), m_neteaseBaseUrl);
     config.setValue(QStringLiteral("providers/netease/timeoutMs"), m_networkTimeoutMs);
     // providers/order and providers/enabled keep their existing "empty

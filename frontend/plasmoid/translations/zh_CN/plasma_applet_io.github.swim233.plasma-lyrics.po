@@ -598,9 +598,17 @@ msgstr "使用元数据启发式规则"
 msgid "Lyrics cleanup:"
 msgstr "歌词清理："
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:237
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:243
 msgid "Hide leading production credits"
 msgstr "隐藏开头的制作人员信息"
+
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:248
+msgid "Word-by-word priority:"
+msgstr "逐字歌词优先："
+
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:249
+msgid "Keep searching later sources when the matched lyrics only have line timings"
+msgstr "当前源只有逐行歌词时继续向后查找逐字歌词"
 
 #: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:242
 msgid "Enable lyrics for these platforms:"

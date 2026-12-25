@@ -424,6 +424,16 @@ private Q_SLOTS:
         settings.sync();
         QCOMPARE(Config().proxyUrl(), QStringLiteral("socks5://127.0.0.1:1080"));
     }
+
+    void preferWordByWordDefaultsToTrueAndReadsBackFalse()
+    {
+        QCOMPARE(Config().preferWordByWord(), true);
+        QSettings settings(QSettings::IniFormat, QSettings::UserScope,
+                           QStringLiteral("plasma-lyrics"), QStringLiteral("plasma-lyricsd"));
+        settings.setValue(QStringLiteral("lyrics/preferWordByWord"), false);
+        settings.sync();
+        QCOMPARE(Config().preferWordByWord(), false);
+    }
 };
 
 QTEST_GUILESS_MAIN(ConfigTest)

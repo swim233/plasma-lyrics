@@ -67,6 +67,7 @@ public:
     QString logFilePath() const;
     bool debugLoggingEnabled() const;
     bool filterCredits() const;
+    bool preferWordByWord() const;
     // "none", "system" or "manual"; an unknown stored value reads back as
     // "none" (a qCWarning is logged when that happens).
     QString proxyMode() const;

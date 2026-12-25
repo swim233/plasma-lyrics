@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 01:14+0800\n"
+"POT-Creation-Date: 2026-12-26 01:18+0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -602,64 +602,73 @@ msgid "Hide leading production credits"
 msgstr ""
 
 #: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:247
-msgid "Enable lyrics for these platforms:"
+msgid "Word-by-word priority:"
 msgstr ""
 
 #: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:248
-msgid "NetEase Cloud Music (music.163.com)"
+msgid ""
+"Keep searching later sources when the matched lyrics only have line timings"
 msgstr ""
 
 #: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:253
+msgid "Enable lyrics for these platforms:"
+msgstr ""
+
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:254
+msgid "NetEase Cloud Music (music.163.com)"
+msgstr ""
+
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:259
 msgid "Apple Music (music.apple.com, Cider, Sidra)"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:258
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:264
 msgid "Custom URL prefixes:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:260
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:266
 msgid "One prefix per line"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:264
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:270
 msgid "Player blacklist:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:266
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:272
 msgid "One D-Bus service wildcard per line"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:270
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:276
 msgid "Diagnostics:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:271
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:277
 msgid "Also write a log file"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:276
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:282
 msgid "Record debug details"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:283
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:289
 msgid ""
 "Adds request URLs, match scoring and player events to the log. Takes effect "
 "after the service restarts."
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:289
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:295
 msgid "Log file:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:299
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:305
 msgid "Reload"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:307
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:313
 msgid "Save service settings"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:314
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:320
 msgid "Save and restart service"
 msgstr ""
 
@@ -1084,22 +1093,22 @@ msgstr ""
 msgid "Other lyrics source (%1)"
 msgstr ""
 
-#: frontend/qmlmodule/backendconfig.cpp:256
+#: frontend/qmlmodule/backendconfig.cpp:258
 msgid "Could not parse the address."
 msgstr ""
 
-#: frontend/qmlmodule/backendconfig.cpp:258
+#: frontend/qmlmodule/backendconfig.cpp:260
 msgid "Unsupported protocol. Only socks5 and http are supported."
 msgstr ""
 
-#: frontend/qmlmodule/backendconfig.cpp:260
+#: frontend/qmlmodule/backendconfig.cpp:262
 msgid "The address is missing a host."
 msgstr ""
 
-#: frontend/qmlmodule/backendconfig.cpp:262
+#: frontend/qmlmodule/backendconfig.cpp:264
 msgid "The address is missing a port."
 msgstr ""
 
-#: frontend/qmlmodule/backendconfig.cpp:264
+#: frontend/qmlmodule/backendconfig.cpp:266
 msgid "The address must not include a path or query."
 msgstr ""
