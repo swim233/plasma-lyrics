@@ -5,31 +5,23 @@ import org.kde.kirigami as Kirigami
 
 import "../ThemePolicy.js" as ThemePolicy
 
-// DESIGN.md decision 76: the theme mode row of an appearance page and, below
-// it, a [Light | Dark] tab bar standing on a frame, so the two read as one
-// tabbed control. The frame holds the rows that come in a light and a dark
-// copy -- the page's AppearanceSection, declared as this component's content
-// -- and the page binds those rows to the copy `editingDark` names. Both
-// appearance pages use this as it is; nothing in it depends on the form
-// factor except the number of keys a sync copies.
+// DESIGN.md decision 76. The frame holds the page's AppearanceSection, declared
+// as this component's content, and the page binds its rows to the copy
+// `editingDark` names.
 ColumnLayout {
     id: root
 
     // "desktop" or "panel": the key prefix, not Plasmoid.formFactor.
     required property string formFactor
-    // <form>ThemeMode as the dialog holds it, saved or not: the tab
-    // labels and the hint follow a change right away.
+    // <form>ThemeMode as the dialog holds it, saved or not.
     property string mode: "auto"
-    // Whether the Plasma style is dark; the page reads it (decision 76).
     required property bool styleDark
-    // The page's FormLayouts the mode row lines its label up with, and
-    // whether they are laid out in two columns: the page passes the form
-    // inside the frame's, so that every form on it switches at one width.
+    // The page passes the wideMode of the form inside the frame, so that every
+    // form on it switches at one width.
     property list<Item> twinFormLayouts
     property bool wideMode: true
 
     signal modeEdited(string value)
-    // The user confirmed replacing the set on screen with the other one;
     // `fromDark` is the set to copy from.
     signal syncConfirmed(bool fromDark)
 
@@ -62,16 +54,12 @@ ColumnLayout {
             onActivated: index => root.modeEdited(["auto", "light", "dark"][index])
         }
         QQC2.Label {
-            // Styled, capped and named as AppearanceSection's formDescription
-            // labels are; the first one's comments there have the reasons. The
-            // cap alone is not enough here: every form on the page shares one
-            // column width, so a sentence here wider than every other item in
-            // the column would widen them all. A preferred width of 1 --
+            // Capped for the reason AppearanceSection's formDescription gives.
+            // The cap alone is not enough here: every form on the page shares
+            // one column width, so a sentence here wider than every other item
+            // in the column would widen them all. A preferred width of 1 --
             // FormLayout ignores 0 -- leaves the column width to the other
-            // items; fillWidth still lets the text take all of it, up to the
-            // cap. With today's wording the preferred width changes no width,
-            // in English or in Chinese, where AppearanceSection's first
-            // description is wider.
+            // items.
             objectName: "formDescription"
             Layout.fillWidth: true
             Layout.preferredWidth: 1
@@ -92,11 +80,9 @@ ColumnLayout {
             objectName: "themeTabBar"
             Layout.fillWidth: true
 
-            // The set in effect when the dialog opens: the dialog creates
-            // the page with every cfg_ value as an initial property, so the
-            // mode is in place by now. Chosen once; after that only the user
-            // switches tabs, and changing the mode leaves the rows being
-            // edited where they are.
+            // The dialog creates the page with every cfg_ value as an initial
+            // property, so the mode is in place by now. Chosen once, so that
+            // changing the mode leaves the rows being edited where they are.
             Component.onCompleted: tabBar.currentIndex = root.darkInEffect ? 1 : 0
 
             QQC2.TabButton {
@@ -120,9 +106,6 @@ ColumnLayout {
             contentItem: ColumnLayout {
                 spacing: Kirigami.Units.largeSpacing
 
-                // Only on the tab whose set is not in effect, saying why:
-                // the mode is fixed to the other set, or which set the
-                // system theme puts in effect.
                 Kirigami.InlineMessage {
                     objectName: "themeHint"
                     Layout.fillWidth: true
@@ -158,8 +141,6 @@ ColumnLayout {
         }
     }
 
-    // Copies into the values the dialog holds, not into the configuration:
-    // Apply or OK saves them as any other edit, Cancel drops them.
     Kirigami.PromptDialog {
         id: syncDialog
         objectName: "themeSyncDialog"

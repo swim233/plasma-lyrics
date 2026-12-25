@@ -5,16 +5,14 @@ import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 import org.kde.kquickcontrols as KQuickControls
 
-// A Plasma colour swatch paired with a hex field. Both edit the same "#RRGGBB"
-// / "#AARRGGBB" string: QML's colour toString() keeps the alpha byte, so the
-// picker round-trips the translucent defaults without dropping transparency.
+// Both controls edit the same "#RRGGBB" / "#AARRGGBB" string: QML's colour
+// toString() keeps the alpha byte.
 RowLayout {
     id: root
 
     property string value: "#ffffffff"
     // False for a colour whose alpha the widget ignores (DESIGN.md decision
-    // 77's particle colour): the dialog then offers no alpha, the hex field
-    // takes only #RRGGBB, and an accepted pick is written back opaque.
+    // 77's particle colour).
     property bool alphaEnabled: true
     signal edited(string hexColor)
 

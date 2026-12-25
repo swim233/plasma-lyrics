@@ -1,30 +1,19 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-only
 #
-# Confirms every .qml file under frontend/plasmoid/package/contents is
-# actually handed to xgettext by messages.sh. messages.sh feeds xgettext
-# three glob arguments (config/config.qml, ui/*.qml, ui/config/*.qml); none
-# of those globs is recursive, so a .qml file placed in any *other*
-# subdirectory of ui/ -- one that does not exist yet today -- is silently
-# skipped and its i18n() strings never reach the .pot. Regenerating the
-# .pot and diffing it against the checked-in copy (see the CI step next to
-# this one) cannot catch that: a skipped file means fewer strings go in on
-# both the "before" and the freshly generated side, so the diff comes back
-# clean. Only walking the source tree and checking each file against what
-# xgettext actually received catches it.
+# Confirms every .qml file under frontend/plasmoid/package/contents is actually
+# handed to xgettext by messages.sh. None of messages.sh's globs is recursive,
+# so a .qml file placed in any subdirectory of ui/ other than ui/config/ is
+# silently skipped and its i18n() strings never reach the .pot. Regenerating the
+# .pot and diffing it against the checked-in copy (see the CI step next to this
+# one) cannot catch that: a skipped file's strings are missing from both sides,
+# so the diff comes back clean.
 #
-# To avoid keeping a second copy of messages.sh's glob list here (which
-# would just drift from the original the next time someone edits one but
-# not the other), this script never reads messages.sh's globs at all. It
-# runs messages.sh for real -- from the repo root, so the shell that
-# interprets messages.sh expands `ui/*.qml` etc. against the real
-# filesystem exactly as it does in production -- and intercepts the
-# xgettext calls with a stub on PATH that only logs its argv instead of
-# scanning files. Whatever file paths show up in that log *are* the set
-# messages.sh actually asked xgettext to cover, straight from the source of
-# truth, no transcription involved. --output is redirected to a scratch
-# directory (via messages.sh's own `podir` override) so this never touches
-# the checked-in .pot/.po.
+# To avoid keeping a second copy of messages.sh's glob list here, which would
+# drift from the original, this script runs messages.sh for real, from the repo
+# root, and intercepts the xgettext calls with a stub on PATH that only logs its
+# argv. --output is redirected to a scratch directory (via messages.sh's own
+# `podir` override) so this never touches the checked-in .pot/.po.
 set -eu
 
 script_dir=$(cd "$(dirname "$0")" && pwd)

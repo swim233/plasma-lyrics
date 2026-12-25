@@ -41,9 +41,8 @@ PlasmoidItem {
     Plasmoid.backgroundHints: root.activePlateMode === "ksvg" && !root.plateSelfDrawn
         ? PlasmaCore.Types.DefaultBackground
         : PlasmaCore.Types.NoBackground
-    // How long the desktop fade actually lasts, or 0 when there will be no
-    // fade at all. Computed here rather than only inside LyricsView because
-    // the plate handover below has to wait exactly as long as the fade does.
+    // Computed here rather than only inside LyricsView because the plate
+    // handover below has to wait exactly as long as the fade does.
     readonly property int effectiveFadeMs:
         root.appletConfig.desktopHideAnimationMs > 0 && Kirigami.Units.longDuration > 1
             ? root.appletConfig.desktopHideAnimationMs
@@ -65,9 +64,8 @@ PlasmoidItem {
         onTriggered: root.platePassedToShell = true
     }
 
-    // Imperative rather than a binding: "hand back once the fade that just
-    // started has finished" is a sequence, not a function of the current
-    // state, and a binding cannot express the wait.
+    // Imperative rather than a binding, because a binding cannot express
+    // waiting for the fade that just started to finish.
     function updatePlateOwner() {
         if (!root.activeAutoHide) {
             plateHandbackTimer.stop();
@@ -76,16 +74,14 @@ PlasmoidItem {
         }
         if (!visibilityPolicy.shouldBeVisible) {
             // Take the plate before the fade-out starts: the shell's does not
-            // fade, so leaving it in place would fade the text out inside a
-            // plate that stays put.
+            // fade.
             plateHandbackTimer.stop();
             root.platePassedToShell = false;
             return;
         }
         if (!root.desktopAnimationsArmed || root.effectiveFadeMs <= 0) {
-            // Nothing to wait for -- the landing transition out of
-            // "undetermined" never animates, and a zero duration means the
-            // widget simply appears.
+            // The landing transition out of "undetermined" never animates, so
+            // there is nothing to wait for.
             plateHandbackTimer.stop();
             root.platePassedToShell = true;
             return;
@@ -112,21 +108,18 @@ PlasmoidItem {
 
     LyricSource {
         id: lyricSource
-        // DESIGN.md decision 81: the next line moves in early on the desktop
-        // alone. A panel widget's line and its popup both read this one
-        // instance, so both keep a lead of 0. A value out of range in a
-        // hand-edited configuration counts as the nearest end: as the applet
-        // loads, it reads the value unclamped, whatever main.xml's min and
-        // max say.
+        // DESIGN.md decision 81. A panel widget's line and its popup both read
+        // this one instance, so both keep a lead of 0. Clamped here because the
+        // applet reads the value unclamped as it loads, whatever main.xml's min
+        // and max say.
         leadInMs: root.onDesktop ? Math.max(0, Math.min(5000, root.appletConfig.desktopLeadInMs)) : 0
     }
 
-    // DESIGN.md decision 40. One instance shared by both representations,
-    // living at the PlasmoidItem root rather than inside either
-    // representation's Loader: a representation swap (e.g. dragging the
-    // widget from the desktop into a panel) destroys and recreates whatever
-    // lives inside the Loader, which would silently reset a buffer timer
-    // mid-countdown and make lyrics reappear for no reason.
+    // DESIGN.md decision 40. At the PlasmoidItem root rather than inside either
+    // representation's Loader: a representation swap (e.g. dragging the widget
+    // from the desktop into a panel) destroys and recreates whatever lives
+    // inside the Loader, which would silently reset a buffer timer
+    // mid-countdown.
     VisibilityPolicy {
         id: visibilityPolicy
         serviceAvailable: lyricSource.serviceAvailable
@@ -140,15 +133,11 @@ PlasmoidItem {
         delayMs: (root.onDesktop ? root.appletConfig.desktopHideDelaySec : root.appletConfig.panelHideDelaySec) * 1000
     }
 
-    // DESIGN.md decision 76: the appearance set each form factor renders
-    // with. Every themed key below is read as <form>Theme.value("<Suffix>"),
-    // never as root.appletConfig.<form><Suffix>, which would pin the
-    // dark set; tst_configschema checks that, that each view reads all of its
-    // form's suffixes from its own form's theme, and the three lines each
-    // theme is declared with below. At the root for the reason
-    // VisibilityPolicy gives above: a theme recreated inside a
-    // representation's Loader would drop a transition in progress, and
-    // activePlateMode needs one outside either representation anyway.
+    // DESIGN.md decision 76. Every themed key below is read as
+    // <form>Theme.value("<Suffix>"), never as root.appletConfig.<form><Suffix>,
+    // which would pin the dark set; tst_configschema checks that. At the root
+    // for the reason VisibilityPolicy gives above: a theme recreated inside a
+    // representation's Loader would drop a transition in progress.
     AppearanceTheme {
         id: desktopTheme
         configuration: root.appletConfig
@@ -167,21 +156,17 @@ PlasmoidItem {
     // the colour scheme's, so "auto" follows what draws the plate and the
     // panel. Read on this Item: the AppearanceTheme QtObjects have no
     // Kirigami.Theme of their own. It reads #000000, whatever the style, until
-    // Plasma parents this item, and from then on follows a style change as it
-    // happens, with the same value here as in either representation.
+    // Plasma parents this item.
     readonly property bool plasmaStyleDark: ThemePolicy.isDarkBackground(Kirigami.Theme.backgroundColor)
-    // Put into a container, taken out of one or moved to another: the style's
-    // colour follows the new parent within this turn, and both themes let it
-    // arrive without a transition. Without a parent they do not settle at
-    // all (`mounted` above).
+    // The style's colour follows the new parent within this turn, and both
+    // themes let it arrive without a transition.
     onParentChanged: {
         desktopTheme.holdStill();
         panelTheme.holdStill();
     }
 
-    // Gates the desktop fade Behavior (see LyricsView's `animationsArmed`):
-    // true forever after the first determination. Deliberately NOT a direct
-    // binding on lyricSource.determined -- see below.
+    // Gates the desktop fade Behavior. Deliberately NOT a direct binding on
+    // lyricSource.determined -- see below.
     property bool desktopAnimationsArmed: false
 
     Connections {
@@ -269,13 +254,9 @@ PlasmoidItem {
         strokeEnabled: panelTheme.value("Stroke")
         strokeColor: panelTheme.value("StrokeColor")
         // DESIGN.md decision 30. The stored family and weights are never
-        // written back. A family that is not installed renders in the Plasma
-        // font -- named explicitly, not left to fontconfig's substitution --
-        // and comes back by itself once it is reinstalled. Each weight is
-        // snapped to a real face of the family actually drawn, by the CSS
-        // weight-matching rule, so fontconfig never synthesizes bold. The
-        // track-info family and both weights read the lyric family off this
-        // item instead of resolving it a second time.
+        // written back, so a family that is not installed comes back by itself
+        // once it is reinstalled. Each weight is snapped to a real face of the
+        // family actually drawn, so fontconfig never synthesizes bold.
         fontFamily: FontPolicy.lyricFamily(FontCatalog,
                                            panelTheme.value("FontFamily"),
                                            Kirigami.Theme.defaultFont.family)
@@ -287,11 +268,6 @@ PlasmoidItem {
         secondaryLyricSource: panelTheme.value("SecondaryLyricSource")
         secondaryLyricColorEnabled: panelTheme.value("SecondaryLyricColorEnabled")
         secondaryLyricColor: panelTheme.value("SecondaryLyricColor")
-        // DESIGN.md decision 78: the secondary lyrics' own font, which
-        // LyricsView applies only while its switch is on. The family resolves
-        // as the lyric family does, and the weight snaps onto the faces of
-        // that family in the slant drawn -- the italic ones when italic is on
-        // and the family has any -- apart from the lyric weight.
         secondaryLyricFontEnabled: panelTheme.value("SecondaryLyricFontEnabled")
         secondaryLyricFontFamily: FontPolicy.lyricFamily(FontCatalog,
                                                          panelTheme.value("SecondaryLyricFontFamily"),
@@ -340,8 +316,6 @@ PlasmoidItem {
         trackInfoStrokeEnabled: panelTheme.value("TrackInfoStroke")
         trackInfoStrokeColor: panelTheme.value("TrackInfoStrokeColor")
         trackInfoOverflow: root.appletConfig.panelTrackInfoOverflow
-        // Colours fade only while the set in effect switches, never when one
-        // of its own colours is edited.
         animateColors: panelTheme.transitioning
         colorTransitionMs: panelTheme.transitionMs
     }
@@ -355,7 +329,6 @@ PlasmoidItem {
         textColor: desktopTheme.value("TextColor")
         strokeEnabled: desktopTheme.value("Stroke")
         strokeColor: desktopTheme.value("StrokeColor")
-        // Same resolution as compactRepresentation's, over the desktop set.
         fontFamily: FontPolicy.lyricFamily(FontCatalog,
                                            desktopTheme.value("FontFamily"),
                                            Kirigami.Theme.defaultFont.family)
@@ -364,14 +337,12 @@ PlasmoidItem {
                                             desktopTheme.value("FontWeight"))
         overflowMode: desktopTheme.value("Overflow")
         animationMode: desktopTheme.value("Animation")
-        // DESIGN.md decision 80: desktop only. compactRepresentation leaves
-        // showNextLine at LyricsView's false; the panel has no keys for it.
+        // DESIGN.md decision 80: desktop only; the panel has no keys for it.
         showNextLine: desktopTheme.value("ShowNextLine")
         nextLineBlurPercent: desktopTheme.value("NextLineBlur")
         secondaryLyricSource: desktopTheme.value("SecondaryLyricSource")
         secondaryLyricColorEnabled: desktopTheme.value("SecondaryLyricColorEnabled")
         secondaryLyricColor: desktopTheme.value("SecondaryLyricColor")
-        // Same resolution as compactRepresentation's, over the desktop set.
         secondaryLyricFontEnabled: desktopTheme.value("SecondaryLyricFontEnabled")
         secondaryLyricFontFamily: FontPolicy.lyricFamily(FontCatalog,
                                                          desktopTheme.value("SecondaryLyricFontFamily"),
@@ -504,9 +475,8 @@ PlasmoidItem {
             enabled: lyricSource.canControlProvider
             onTriggered: lyricSource.research()
         },
-        // These three change only this song's own offset, with or without
-        // the global offset on; the global value is set on the settings page
-        // (DESIGN.md decision 79).
+        // These three change only this song's own offset (DESIGN.md decision
+        // 79).
         PlasmaCore.Action {
             text: i18n("Lyrics 0.5 s earlier")
             icon.name: "go-previous"

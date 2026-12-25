@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-26 07:32+0800\n"
+"POT-Creation-Date: 2026-12-26 07:58+0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -36,752 +36,752 @@ msgstr ""
 msgid "Lyrics Service"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/LyricsView.qml:80
-#: frontend/plasmoid/package/contents/ui/main.qml:318
-#: frontend/plasmoid/package/contents/ui/main.qml:407
-#: frontend/plasmoid/package/contents/ui/config/ConfigText.qml:49
+#: frontend/plasmoid/package/contents/ui/LyricsView.qml:65
+#: frontend/plasmoid/package/contents/ui/main.qml:294
+#: frontend/plasmoid/package/contents/ui/main.qml:378
+#: frontend/plasmoid/package/contents/ui/config/ConfigText.qml:47
 msgid "No media is playing"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/LyricsView.qml:167
+#: frontend/plasmoid/package/contents/ui/LyricsView.qml:147
 msgid "Searching for lyrics…"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/LyricsView.qml:400
+#: frontend/plasmoid/package/contents/ui/LyricsView.qml:352
 msgid ""
 "The lyrics service stopped. Restart it with:\n"
 "systemctl --user restart plasma-lyricsd"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/LyricsView.qml:401
+#: frontend/plasmoid/package/contents/ui/LyricsView.qml:353
 msgid ""
 "The lyrics service is not running. Start it with:\n"
 "systemctl --user enable --now plasma-lyricsd"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/main.qml:104
-#: frontend/plasmoid/package/contents/ui/main.qml:439
-#: frontend/qmlmodule/lyricsource.cpp:594
-msgid "Desktop Lyrics"
-msgstr ""
-
-#: frontend/plasmoid/package/contents/ui/main.qml:321
-#: frontend/plasmoid/package/contents/ui/main.qml:410
-#: frontend/plasmoid/package/contents/ui/config/ConfigText.qml:55
-msgid "Lyrics not found"
-msgstr ""
-
-#: frontend/plasmoid/package/contents/ui/main.qml:324
-#: frontend/plasmoid/package/contents/ui/main.qml:413
-#: frontend/plasmoid/package/contents/ui/config/ConfigText.qml:61
-msgid "Instrumental track, enjoy the music"
-msgstr ""
-
-#: frontend/plasmoid/package/contents/ui/main.qml:327
-#: frontend/plasmoid/package/contents/ui/main.qml:416
-#: frontend/plasmoid/package/contents/ui/config/ConfigText.qml:67
-msgid "Network error, cannot fetch lyrics"
-msgstr ""
-
-#: frontend/plasmoid/package/contents/ui/main.qml:445
-msgid "Getting lyrics from %1…"
-msgstr ""
-
-#: frontend/plasmoid/package/contents/ui/main.qml:449
-msgid "Current lyrics: %1 (temporary fallback)"
-msgstr ""
-
-#: frontend/plasmoid/package/contents/ui/main.qml:451
-msgid "Current lyrics: %1"
-msgstr ""
-
-#: frontend/plasmoid/package/contents/ui/main.qml:453
-msgid "Current lyrics source: none"
-msgstr ""
-
-#: frontend/plasmoid/package/contents/ui/main.qml:458
-msgid "Lyrics source: Automatic"
-msgstr ""
-
-#: frontend/plasmoid/package/contents/ui/main.qml:466
-msgid "Prefer local files for this song"
-msgstr ""
-
-#: frontend/plasmoid/package/contents/ui/main.qml:475
-msgid "Prefer NetEase for this song"
-msgstr ""
-
-#: frontend/plasmoid/package/contents/ui/main.qml:484
-msgid "Prefer AMLL for this song"
-msgstr ""
-
-#: frontend/plasmoid/package/contents/ui/main.qml:493
-msgid "Prefer QQ Music for this song"
-msgstr ""
-
-#: frontend/plasmoid/package/contents/ui/main.qml:502
-msgid "Search for lyrics again"
-msgstr ""
-
-#: frontend/plasmoid/package/contents/ui/main.qml:511
-msgid "Lyrics 0.5 s earlier"
-msgstr ""
-
-#: frontend/plasmoid/package/contents/ui/main.qml:517
-msgid "Lyrics 0.5 s later"
-msgstr ""
-
-#: frontend/plasmoid/package/contents/ui/main.qml:523
-msgid "Reset this song's offset (%1 ms)"
-msgstr ""
-
-#: frontend/plasmoid/package/contents/ui/TrackInfo.qml:39
-#: frontend/plasmoid/package/contents/ui/config/TrackOffsetEditor.qml:66
+#: frontend/plasmoid/package/contents/ui/TrackInfo.qml:37
+#: frontend/plasmoid/package/contents/ui/config/TrackOffsetEditor.qml:63
 msgctxt "@info track info: %1 is the song title, %2 is the artist name(s)"
 msgid "%1 — %2"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:257
+#: frontend/plasmoid/package/contents/ui/main.qml:100
+#: frontend/plasmoid/package/contents/ui/main.qml:410
+#: frontend/qmlmodule/lyricsource.cpp:591
+msgid "Desktop Lyrics"
+msgstr ""
+
+#: frontend/plasmoid/package/contents/ui/main.qml:297
+#: frontend/plasmoid/package/contents/ui/main.qml:381
+#: frontend/plasmoid/package/contents/ui/config/ConfigText.qml:53
+msgid "Lyrics not found"
+msgstr ""
+
+#: frontend/plasmoid/package/contents/ui/main.qml:300
+#: frontend/plasmoid/package/contents/ui/main.qml:384
+#: frontend/plasmoid/package/contents/ui/config/ConfigText.qml:59
+msgid "Instrumental track, enjoy the music"
+msgstr ""
+
+#: frontend/plasmoid/package/contents/ui/main.qml:303
+#: frontend/plasmoid/package/contents/ui/main.qml:387
+#: frontend/plasmoid/package/contents/ui/config/ConfigText.qml:65
+msgid "Network error, cannot fetch lyrics"
+msgstr ""
+
+#: frontend/plasmoid/package/contents/ui/main.qml:416
+msgid "Getting lyrics from %1…"
+msgstr ""
+
+#: frontend/plasmoid/package/contents/ui/main.qml:420
+msgid "Current lyrics: %1 (temporary fallback)"
+msgstr ""
+
+#: frontend/plasmoid/package/contents/ui/main.qml:422
+msgid "Current lyrics: %1"
+msgstr ""
+
+#: frontend/plasmoid/package/contents/ui/main.qml:424
+msgid "Current lyrics source: none"
+msgstr ""
+
+#: frontend/plasmoid/package/contents/ui/main.qml:429
+msgid "Lyrics source: Automatic"
+msgstr ""
+
+#: frontend/plasmoid/package/contents/ui/main.qml:437
+msgid "Prefer local files for this song"
+msgstr ""
+
+#: frontend/plasmoid/package/contents/ui/main.qml:446
+msgid "Prefer NetEase for this song"
+msgstr ""
+
+#: frontend/plasmoid/package/contents/ui/main.qml:455
+msgid "Prefer AMLL for this song"
+msgstr ""
+
+#: frontend/plasmoid/package/contents/ui/main.qml:464
+msgid "Prefer QQ Music for this song"
+msgstr ""
+
+#: frontend/plasmoid/package/contents/ui/main.qml:473
+msgid "Search for lyrics again"
+msgstr ""
+
+#: frontend/plasmoid/package/contents/ui/main.qml:481
+msgid "Lyrics 0.5 s earlier"
+msgstr ""
+
+#: frontend/plasmoid/package/contents/ui/main.qml:487
+msgid "Lyrics 0.5 s later"
+msgstr ""
+
+#: frontend/plasmoid/package/contents/ui/main.qml:493
+msgid "Reset this song's offset (%1 ms)"
+msgstr ""
+
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:229
 msgid "Background:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:258
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:343
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:230
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:312
 msgid "None"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:258
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:230
 msgid "Plasma theme"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:258
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:230
 msgid "Solid translucent color"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:263
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:235
 msgid "Background color:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:269
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:641
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:241
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:581
 msgid "Text color:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:275
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:416
-#: frontend/plasmoid/package/contents/ui/config/TrackInfoSection.qml:84
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:247
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:377
+#: frontend/plasmoid/package/contents/ui/config/TrackInfoSection.qml:76
 msgid "Font:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:289
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:428
-#: frontend/plasmoid/package/contents/ui/config/TrackInfoSection.qml:99
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:259
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:388
+#: frontend/plasmoid/package/contents/ui/config/TrackInfoSection.qml:90
 msgid "Font size:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:297
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:437
-#: frontend/plasmoid/package/contents/ui/config/TrackInfoSection.qml:108
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:267
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:397
+#: frontend/plasmoid/package/contents/ui/config/TrackInfoSection.qml:99
 msgid "Font weight:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:305
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:275
 msgid "Line height:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:319
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:289
 #, javascript-format
 msgctxt "@item:valuesuffix line height as a percentage of the font size"
 msgid "%1%"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:322
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:647
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:292
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:587
 msgid "Outline:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:327
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:653
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:297
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:593
 msgid "Outline color:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:336
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:305
 msgid "Long lyrics:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:337
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:306
 msgid "Fit text"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:337
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:306
 msgid "Wrap to two lines"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:337
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:306
 msgid "Marquee"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:342
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:311
 msgid "Line transition:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:343
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:312
 msgid "Fade"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:343
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:312
 msgid "Slide up"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:352
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:318
 msgid "Next line:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:354
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:320
 msgid "Show the next line"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:360
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:326
 msgid "Next line blur:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:367
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:333
 #, javascript-format
 msgctxt "@item:valuesuffix blur strength of the next line"
 msgid "%1%"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:376
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:339
 msgid "Secondary lyrics"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:380
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:343
 msgid "Secondary lyrics:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:383
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:344
 msgid "Translation"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:383
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:344
 msgid "Romanization"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:384
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:345
 msgctxt "@item:inlistbox secondary lyrics source"
 msgid "None"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:393
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:354
 msgid "Secondary lyrics color:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:395
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:356
 msgid "Set it separately from the main lyrics color"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:401
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:626
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:362
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:566
 msgid "Color:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:408
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:369
 msgid "Secondary lyrics font:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:410
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:371
 msgid "Set it separately from the main lyrics"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:447
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:407
 msgid "Italic:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:455
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:415
 msgid "Word-by-word"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:458
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:418
 msgid "Word-by-word lyrics:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:459
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:419
 msgid "Highlight each word as it is sung"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:497
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:445
 msgid ""
 "Turn this on for word-by-word lyrics. The lyrics source has to support it "
 "(QQ Music and AMLL are the recommended first choices)."
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:500
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:448
 msgid "Simulate timing:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:504
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:452
 msgid ""
 "Turn on simulated word-by-word for lyrics sources that do not support it"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:517
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:463
 msgid ""
 "With this on, the word-by-word effect is simulated from the line timings, so "
 "it is less accurate."
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:521
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:467
 msgid "Upcoming words:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:527
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:473
 msgid "Current word:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:533
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:479
 msgid "Sung words:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:538
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:484
 msgid "Lift:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:543
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:489
 msgid "Raise the word being sung"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:544
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:490
 msgid "Not available in a panel, which sets the widget height"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:548
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:494
 msgid "Lift height:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:556
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:502
 #, javascript-format
 msgctxt "@item:valuesuffix lift height as a percentage of the font size"
 msgid "%1%"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:559
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:505
 msgid "Brightening:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:561
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:507
 msgid "Brighten the word being sung"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:566
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:512
 msgid "Brightness:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:573
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:519
 #, javascript-format
 msgctxt "@item:valuesuffix how far the sung word is brightened"
 msgid "%1%"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:576
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:522
 msgid "Blurred glow:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:578
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:524
 msgid "Turn on lyric glow"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:592
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:536
 msgid ""
 "With this on, a glow is overlaid on word-by-word lyrics for a more elegant "
 "look, at a slight performance cost."
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:598
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:540
 msgid "Particles:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:600
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:542
 msgid "Turn on lyric particle animation"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:614
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:554
 msgid ""
 "With this on, particles show the live progress of word-by-word lyrics, at a "
 "slight performance cost."
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:618
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:558
 msgid "Particle color:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:620
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:560
 msgid "Use a separate particle color"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:637
+#: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:577
 msgid "Track info colors"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:23
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:22
 #: frontend/qmlmodule/lyricsource.cpp:161
 msgid "Local files"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:24
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:23
 #: frontend/qmlmodule/lyricsource.cpp:160
 msgid "NetEase"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:25
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:24
 #: frontend/qmlmodule/lyricsource.cpp:159
 msgid "AMLL"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:26
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:25
 #: frontend/qmlmodule/lyricsource.cpp:162
 msgid "QQ Music"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:40
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:39
 msgid ""
 "These service settings affect every Desktop Lyrics widget. Restart plasma-"
 "lyricsd after saving."
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:47
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:46
 msgid ""
 "The lyrics service is not running. Showing the built-in source list; "
 "unavailable sources will be preserved when saving."
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:54
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:53
 msgid "Could not save the lyrics service settings."
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:68
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:67
 msgid "Lyrics source priority:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:102
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:101
 msgid "Drag to reorder"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:120
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:119
 msgid "Move source up"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:127
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:126
 msgid "Move source down"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:157
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:156
 msgid "Local lyrics directory:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:162
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:161
 msgid "NetEase API URL:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:167
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:166
 msgid "Initial network timeout:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:172
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:191
-#: frontend/plasmoid/package/contents/ui/config/ConfigDesktopAppearance.qml:372
-#: frontend/plasmoid/package/contents/ui/config/ConfigDesktopAppearance.qml:409
-#: frontend/plasmoid/package/contents/ui/config/ConfigGlobal.qml:120
-#: frontend/plasmoid/package/contents/ui/config/ConfigGlobal.qml:141
-#: frontend/plasmoid/package/contents/ui/config/OffsetSaver.qml:31
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:171
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:190
+#: frontend/plasmoid/package/contents/ui/config/ConfigDesktopAppearance.qml:340
+#: frontend/plasmoid/package/contents/ui/config/ConfigDesktopAppearance.qml:376
+#: frontend/plasmoid/package/contents/ui/config/ConfigGlobal.qml:108
+#: frontend/plasmoid/package/contents/ui/config/ConfigGlobal.qml:128
+#: frontend/plasmoid/package/contents/ui/config/OffsetSaver.qml:26
 msgid "%1 ms"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:176
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:175
 msgid "AMLL index URL:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:181
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:180
 msgid "AMLL content base URL:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:186
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:185
 msgid "AMLL network timeout:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:195
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:194
 msgid "AMLL index refresh interval:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:199
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:198
 msgid "%1 hour"
 msgid_plural "%1 hours"
 msgstr[0] ""
 msgstr[1] ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:203
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:202
 msgid "Network proxy:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:204
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:203
 msgid "Direct connection"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:204
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:203
 msgid "System proxy"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:204
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:203
 msgid "Custom address"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:218
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:217
 msgid ""
 "Formats: socks5://host:port or http://host:port. Credentials may be given as "
 "user:password@host:port and are stored in plain text in plasma-lyricsd.ini."
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:230
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:229
 msgid "Music detection:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:231
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:230
 msgid "Use metadata heuristic"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:236
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:235
 msgid "Lyrics cleanup:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:237
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:236
 msgid "Hide leading production credits"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:242
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:241
 msgid "Enable lyrics for these platforms:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:243
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:242
 msgid "NetEase Cloud Music (music.163.com)"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:248
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:247
 msgid "Apple Music (music.apple.com, Cider, Sidra)"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:253
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:252
 msgid "Custom URL prefixes:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:255
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:254
 msgid "One prefix per line"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:259
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:258
 msgid "Player blacklist:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:261
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:260
 msgid "One D-Bus service wildcard per line"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:265
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:264
 msgid "Diagnostics:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:266
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:265
 msgid "Also write a log file"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:271
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:270
 msgid "Record debug details"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:278
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:277
 msgid ""
 "Adds request URLs, match scoring and player events to the log. Takes effect "
 "after the service restarts."
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:284
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:283
 msgid "Log file:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:294
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:293
 msgid "Reload"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:302
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:301
 msgid "Save service settings"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:309
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:308
 msgid "Save and restart service"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigDesktopAppearance.qml:196
-#: frontend/plasmoid/package/contents/ui/config/ConfigPanelAppearance.qml:173
-#: frontend/plasmoid/package/contents/ui/config/ConfigText.qml:34
+#: frontend/plasmoid/package/contents/ui/config/ConfigDesktopAppearance.qml:174
+#: frontend/plasmoid/package/contents/ui/config/ConfigPanelAppearance.qml:158
+#: frontend/plasmoid/package/contents/ui/config/ConfigText.qml:32
 msgid "These settings affect this widget only; other widgets are not affected."
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigDesktopAppearance.qml:361
+#: frontend/plasmoid/package/contents/ui/config/ConfigDesktopAppearance.qml:330
 msgid "Behavior"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigDesktopAppearance.qml:366
+#: frontend/plasmoid/package/contents/ui/config/ConfigDesktopAppearance.qml:334
 msgid "Next line lead:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigDesktopAppearance.qml:384
+#: frontend/plasmoid/package/contents/ui/config/ConfigDesktopAppearance.qml:351
 msgid ""
 "The next line becomes the current line up to this long before it is sung. If "
 "the gap between lines is shorter, it moves up as soon as the previous line "
 "ends. At 0 ms it moves up when it starts."
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigDesktopAppearance.qml:387
-#: frontend/plasmoid/package/contents/ui/config/ConfigPanelAppearance.qml:343
+#: frontend/plasmoid/package/contents/ui/config/ConfigDesktopAppearance.qml:354
+#: frontend/plasmoid/package/contents/ui/config/ConfigPanelAppearance.qml:321
 msgid "Auto-hide:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigDesktopAppearance.qml:388
-#: frontend/plasmoid/package/contents/ui/config/ConfigPanelAppearance.qml:344
+#: frontend/plasmoid/package/contents/ui/config/ConfigDesktopAppearance.qml:355
+#: frontend/plasmoid/package/contents/ui/config/ConfigPanelAppearance.qml:322
 msgid "Hide the widget when nothing is playing"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigDesktopAppearance.qml:393
-#: frontend/plasmoid/package/contents/ui/config/ConfigPanelAppearance.qml:349
+#: frontend/plasmoid/package/contents/ui/config/ConfigDesktopAppearance.qml:360
+#: frontend/plasmoid/package/contents/ui/config/ConfigPanelAppearance.qml:327
 msgid "Delay:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigDesktopAppearance.qml:399
-#: frontend/plasmoid/package/contents/ui/config/ConfigPanelAppearance.qml:355
+#: frontend/plasmoid/package/contents/ui/config/ConfigDesktopAppearance.qml:366
+#: frontend/plasmoid/package/contents/ui/config/ConfigPanelAppearance.qml:333
 msgid "%1 second"
 msgid_plural "%1 seconds"
 msgstr[0] ""
 msgstr[1] ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigDesktopAppearance.qml:402
+#: frontend/plasmoid/package/contents/ui/config/ConfigDesktopAppearance.qml:369
 msgid "Fade duration:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigDesktopAppearance.qml:412
-#: frontend/plasmoid/package/contents/ui/config/ConfigPanelAppearance.qml:358
+#: frontend/plasmoid/package/contents/ui/config/ConfigDesktopAppearance.qml:379
+#: frontend/plasmoid/package/contents/ui/config/ConfigPanelAppearance.qml:336
 msgid "Non-music media:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigDesktopAppearance.qml:414
-#: frontend/plasmoid/package/contents/ui/config/ConfigPanelAppearance.qml:360
+#: frontend/plasmoid/package/contents/ui/config/ConfigDesktopAppearance.qml:381
+#: frontend/plasmoid/package/contents/ui/config/ConfigPanelAppearance.qml:338
 msgid "Also hide while playing non-music media"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigGlobal.qml:72
+#: frontend/plasmoid/package/contents/ui/config/ConfigGlobal.qml:61
 msgid ""
 "This setting affects every Desktop Lyrics widget and takes effect "
 "immediately, without restarting the lyrics service."
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigGlobal.qml:79
+#: frontend/plasmoid/package/contents/ui/config/ConfigGlobal.qml:68
 msgid "Could not save the global offset. The setting was not applied."
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigGlobal.qml:89
-#: frontend/plasmoid/package/contents/ui/config/ConfigGlobal.qml:91
+#: frontend/plasmoid/package/contents/ui/config/ConfigGlobal.qml:77
+#: frontend/plasmoid/package/contents/ui/config/ConfigGlobal.qml:79
 msgid "Could not save this song's offset. The setting was not applied."
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigGlobal.qml:97
+#: frontend/plasmoid/package/contents/ui/config/ConfigGlobal.qml:85
 msgid "Lyric offset:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigGlobal.qml:98
+#: frontend/plasmoid/package/contents/ui/config/ConfigGlobal.qml:86
 msgid "Use one offset for all songs"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigGlobal.qml:111
+#: frontend/plasmoid/package/contents/ui/config/ConfigGlobal.qml:99
 msgid ""
 "Each song's effective offset is the global offset plus its own offset. The "
 "context menu only changes the song's own offset."
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigGlobal.qml:114
+#: frontend/plasmoid/package/contents/ui/config/ConfigGlobal.qml:102
 msgid "Global offset:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigGlobal.qml:124
+#: frontend/plasmoid/package/contents/ui/config/ConfigGlobal.qml:112
 msgid "Current song:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigGlobal.qml:132
+#: frontend/plasmoid/package/contents/ui/config/ConfigGlobal.qml:120
 msgid "This song's offset:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigGlobal.qml:151
+#: frontend/plasmoid/package/contents/ui/config/ConfigGlobal.qml:138
 msgid "Effective offset:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigPanelAppearance.qml:324
+#: frontend/plasmoid/package/contents/ui/config/ConfigPanelAppearance.qml:302
 msgctxt "@label:spinbox"
 msgid "Width:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigPanelAppearance.qml:340
+#: frontend/plasmoid/package/contents/ui/config/ConfigPanelAppearance.qml:318
 msgid "Auto-hide"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigText.qml:41
+#: frontend/plasmoid/package/contents/ui/config/ConfigText.qml:39
 msgid "Empty text:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigText.qml:42
+#: frontend/plasmoid/package/contents/ui/config/ConfigText.qml:40
 msgid "Use localized default messages"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigText.qml:47
+#: frontend/plasmoid/package/contents/ui/config/ConfigText.qml:45
 msgid "Not playing text:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigText.qml:53
+#: frontend/plasmoid/package/contents/ui/config/ConfigText.qml:51
 msgid "Lyrics not found text:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigText.qml:59
+#: frontend/plasmoid/package/contents/ui/config/ConfigText.qml:57
 msgid "No lyrics text:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigText.qml:65
+#: frontend/plasmoid/package/contents/ui/config/ConfigText.qml:63
 msgid "Network error text:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/FontPicker.qml:68
+#: frontend/plasmoid/package/contents/ui/config/FontPicker.qml:54
 msgid "Same as lyrics"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/FontPicker.qml:70
+#: frontend/plasmoid/package/contents/ui/config/FontPicker.qml:56
 msgid "Follow system font (%1)"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/FontPicker.qml:72
+#: frontend/plasmoid/package/contents/ui/config/FontPicker.qml:58
 msgid "%1 (not installed)"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/FontPicker.qml:266
+#: frontend/plasmoid/package/contents/ui/config/FontPicker.qml:251
 msgid "Search fonts"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/FontPicker.qml:360
+#: frontend/plasmoid/package/contents/ui/config/FontPicker.qml:337
 msgid "No matching fonts"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/OffsetSaver.qml:28
+#: frontend/plasmoid/package/contents/ui/config/OffsetSaver.qml:23
 msgid "+%1 ms (after applying)"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/OffsetSaver.qml:29
+#: frontend/plasmoid/package/contents/ui/config/OffsetSaver.qml:24
 msgid "%1 ms (after applying)"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/OffsetSaver.qml:31
+#: frontend/plasmoid/package/contents/ui/config/OffsetSaver.qml:26
 msgid "+%1 ms"
 msgstr ""
 
@@ -793,82 +793,82 @@ msgstr ""
 msgid "Could not restart lyrics service: %1"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ThemeTabs.qml:43
+#: frontend/plasmoid/package/contents/ui/config/ThemeTabs.qml:35
 msgctxt "@action:button"
 msgid "Sync from light theme"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ThemeTabs.qml:44
+#: frontend/plasmoid/package/contents/ui/config/ThemeTabs.qml:36
 msgctxt "@action:button"
 msgid "Sync from dark theme"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ThemeTabs.qml:55
+#: frontend/plasmoid/package/contents/ui/config/ThemeTabs.qml:47
 msgid "Theme mode:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ThemeTabs.qml:57
+#: frontend/plasmoid/package/contents/ui/config/ThemeTabs.qml:49
 msgctxt "@item:inlistbox theme mode"
 msgid "Follow system"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ThemeTabs.qml:58
+#: frontend/plasmoid/package/contents/ui/config/ThemeTabs.qml:50
 msgctxt "@item:inlistbox theme mode"
 msgid "Always light"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ThemeTabs.qml:59
+#: frontend/plasmoid/package/contents/ui/config/ThemeTabs.qml:51
 msgctxt "@item:inlistbox theme mode"
 msgid "Always dark"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ThemeTabs.qml:82
+#: frontend/plasmoid/package/contents/ui/config/ThemeTabs.qml:70
 msgid ""
 "When set to follow the system, allows plasma-lyrics to follow changes to the "
 "system theme."
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ThemeTabs.qml:104
+#: frontend/plasmoid/package/contents/ui/config/ThemeTabs.qml:90
 msgctxt "@title:tab light Plasma style"
 msgid "Light"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ThemeTabs.qml:105
+#: frontend/plasmoid/package/contents/ui/config/ThemeTabs.qml:91
 msgctxt "@title:tab light Plasma style, the set in effect"
 msgid "Light (current)"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ThemeTabs.qml:109
+#: frontend/plasmoid/package/contents/ui/config/ThemeTabs.qml:95
 msgctxt "@title:tab dark Plasma style, the set in effect"
 msgid "Dark (current)"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ThemeTabs.qml:110
+#: frontend/plasmoid/package/contents/ui/config/ThemeTabs.qml:96
 msgctxt "@title:tab dark Plasma style"
 msgid "Dark"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ThemeTabs.qml:133
+#: frontend/plasmoid/package/contents/ui/config/ThemeTabs.qml:116
 msgid ""
 "The theme mode is “Always light”, so these settings are not used for now."
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ThemeTabs.qml:136
+#: frontend/plasmoid/package/contents/ui/config/ThemeTabs.qml:119
 msgid ""
 "The theme mode is “Always dark”, so these settings are not used for now."
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ThemeTabs.qml:139
+#: frontend/plasmoid/package/contents/ui/config/ThemeTabs.qml:122
 msgid ""
 "The system theme is currently dark, and the matching colors are in effect."
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ThemeTabs.qml:140
+#: frontend/plasmoid/package/contents/ui/config/ThemeTabs.qml:123
 msgid ""
 "The system theme is currently light, and the matching colors are in effect."
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ThemeTabs.qml:168
+#: frontend/plasmoid/package/contents/ui/config/ThemeTabs.qml:149
 msgid ""
 "This replaces the %1 setting of the dark theme with that of the light theme. "
 "Nothing is saved until you click Apply or OK."
@@ -878,7 +878,7 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: frontend/plasmoid/package/contents/ui/config/ThemeTabs.qml:171
+#: frontend/plasmoid/package/contents/ui/config/ThemeTabs.qml:152
 msgid ""
 "This replaces the %1 setting of the light theme with that of the dark theme. "
 "Nothing is saved until you click Apply or OK."
@@ -888,101 +888,101 @@ msgid_plural ""
 msgstr[0] ""
 msgstr[1] ""
 
-#: frontend/plasmoid/package/contents/ui/config/ThemeTabs.qml:177
+#: frontend/plasmoid/package/contents/ui/config/ThemeTabs.qml:158
 msgctxt "@action:button"
 msgid "Sync"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ThemeTabs.qml:185
+#: frontend/plasmoid/package/contents/ui/config/ThemeTabs.qml:166
 msgctxt "@action:button"
 msgid "Cancel"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/TrackInfoSection.qml:68
+#: frontend/plasmoid/package/contents/ui/config/TrackInfoSection.qml:60
 msgid "Track info"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/TrackInfoSection.qml:71
+#: frontend/plasmoid/package/contents/ui/config/TrackInfoSection.qml:63
 msgid "Show track info:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/TrackInfoSection.qml:76
+#: frontend/plasmoid/package/contents/ui/config/TrackInfoSection.qml:68
 msgid "Layout:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/TrackInfoSection.qml:78
+#: frontend/plasmoid/package/contents/ui/config/TrackInfoSection.qml:70
 msgid "Single line"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/TrackInfoSection.qml:78
+#: frontend/plasmoid/package/contents/ui/config/TrackInfoSection.qml:70
 msgid "Two lines"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/TrackInfoSection.qml:116
+#: frontend/plasmoid/package/contents/ui/config/TrackInfoSection.qml:107
 msgid "Overflow:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/TrackInfoSection.qml:118
+#: frontend/plasmoid/package/contents/ui/config/TrackInfoSection.qml:109
 msgid "Shrink to fit"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/TrackInfoSection.qml:118
+#: frontend/plasmoid/package/contents/ui/config/TrackInfoSection.qml:109
 msgid "Truncate"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/TrackOffsetEditor.qml:61
+#: frontend/plasmoid/package/contents/ui/config/TrackOffsetEditor.qml:58
 msgid "No song is playing"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/TrackOffsetEditor.qml:68
+#: frontend/plasmoid/package/contents/ui/config/TrackOffsetEditor.qml:65
 msgid "%1 (song changed)"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/TrackOffsetEditor.qml:75
+#: frontend/plasmoid/package/contents/ui/config/TrackOffsetEditor.qml:72
 msgid "The current song has no lyrics"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/WeightComboBox.qml:52
+#: frontend/plasmoid/package/contents/ui/config/WeightComboBox.qml:46
 msgctxt "@item:inlistbox font weight"
 msgid "Thin"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/WeightComboBox.qml:54
+#: frontend/plasmoid/package/contents/ui/config/WeightComboBox.qml:48
 msgctxt "@item:inlistbox font weight"
 msgid "Extra light"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/WeightComboBox.qml:56
+#: frontend/plasmoid/package/contents/ui/config/WeightComboBox.qml:50
 msgctxt "@item:inlistbox font weight"
 msgid "Light"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/WeightComboBox.qml:58
+#: frontend/plasmoid/package/contents/ui/config/WeightComboBox.qml:52
 msgctxt "@item:inlistbox font weight"
 msgid "Regular"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/WeightComboBox.qml:60
+#: frontend/plasmoid/package/contents/ui/config/WeightComboBox.qml:54
 msgctxt "@item:inlistbox font weight"
 msgid "Medium"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/WeightComboBox.qml:62
+#: frontend/plasmoid/package/contents/ui/config/WeightComboBox.qml:56
 msgctxt "@item:inlistbox font weight"
 msgid "Demi bold"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/WeightComboBox.qml:64
+#: frontend/plasmoid/package/contents/ui/config/WeightComboBox.qml:58
 msgctxt "@item:inlistbox font weight"
 msgid "Bold"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/WeightComboBox.qml:66
+#: frontend/plasmoid/package/contents/ui/config/WeightComboBox.qml:60
 msgctxt "@item:inlistbox font weight"
 msgid "Extra bold"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/WeightComboBox.qml:68
+#: frontend/plasmoid/package/contents/ui/config/WeightComboBox.qml:62
 msgctxt "@item:inlistbox font weight"
 msgid "Black"
 msgstr ""
@@ -1039,22 +1039,22 @@ msgstr ""
 msgid "Other lyrics source (%1)"
 msgstr ""
 
-#: frontend/qmlmodule/backendconfig.cpp:252
+#: frontend/qmlmodule/backendconfig.cpp:251
 msgid "Could not parse the address."
 msgstr ""
 
-#: frontend/qmlmodule/backendconfig.cpp:254
+#: frontend/qmlmodule/backendconfig.cpp:253
 msgid "Unsupported protocol. Only socks5 and http are supported."
 msgstr ""
 
-#: frontend/qmlmodule/backendconfig.cpp:256
+#: frontend/qmlmodule/backendconfig.cpp:255
 msgid "The address is missing a host."
 msgstr ""
 
-#: frontend/qmlmodule/backendconfig.cpp:258
+#: frontend/qmlmodule/backendconfig.cpp:257
 msgid "The address is missing a port."
 msgstr ""
 
-#: frontend/qmlmodule/backendconfig.cpp:260
+#: frontend/qmlmodule/backendconfig.cpp:259
 msgid "The address must not include a path or query."
 msgstr ""

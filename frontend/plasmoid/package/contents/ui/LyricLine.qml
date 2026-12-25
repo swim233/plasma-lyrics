@@ -18,36 +18,29 @@ Item {
     property color textColor: "white"
     property bool strokeEnabled: false
     property color strokeColor: "black"
-    // Already resolved by main.qml through FontPolicy.js: an installed family
-    // exactly as FontCatalog lists it, never "" and never a stored name that
-    // is not installed -- either would leave the choice to fontconfig's
-    // substitution. The whole-line Text, the word glyphs and the TextMetrics
-    // that sizes both read this one property, so what is measured is what
-    // is drawn.
+    // Already resolved by main.qml through FontPolicy.js to an installed
+    // family: "" or a stored name that is not installed would leave the choice
+    // to fontconfig's substitution. Every text and the TextMetrics below read
+    // this one property, so what is measured is what is drawn.
     property string fontFamily: Kirigami.Theme.defaultFont.family
     property int fontSize: 34
     property int fontWeight: Font.Normal
     // Only the secondary lyrics are ever drawn in italic (DESIGN.md decision
-    // 78). It reaches every font below, the TextMetrics included, for the
-    // reason given for fontFamily.
+    // 78).
     property bool fontItalic: false
     property string overflowMode: "fit"
-    // The next line's static shape (DESIGN.md decision 80): the whole line,
-    // shrunk as "fit" shrinks it and elided at the floor, whatever
-    // overflowMode says -- wrapping would make its height jump between one
-    // line and two, and scrolling would make its blur render anew on every
-    // frame. No words and no marquee. The line box itself, lift headroom
-    // included, still follows overflowMode, so the line keeps its layout
-    // when it becomes the current one.
+    // The next line's static shape (DESIGN.md decision 80): "fit" whatever
+    // overflowMode says -- wrapping would make its height jump between one line
+    // and two, and scrolling would make its blur render anew on every frame.
+    // The line box itself, lift headroom included, still follows overflowMode,
+    // so the line keeps its layout when it becomes the current one.
     property bool staticFit: false
     readonly property string layoutMode: root.staticFit ? "fit" : root.overflowMode
 
-    // Word-by-word. `words` carries LyricSource.currentWords verbatim --
-    // [{ startMs, endMs, text }] -- and `positionMs` is the lyric-time
-    // position the widget is at, offset already applied by LyricSource, so the
-    // two can be compared directly. Empty `words` is the normal case, not an
-    // error: only some sources carry word timings at all (DESIGN.md 5), so the
-    // whole-line path below has to stay the resting shape of this component.
+    // `words` is LyricSource.currentWords, [{ startMs, endMs, text }].
+    // LyricSource has already applied the offset to `positionMs`, so the two
+    // can be compared directly. Empty `words` is the normal case, not an error:
+    // only some sources carry word timings at all (DESIGN.md 5).
     property var words: []
     property real positionMs: 0
     property color unsungColor: root.textColor
@@ -60,12 +53,9 @@ Item {
     property bool blurGlowEnabled: false
     property real lineHeightFactor: 1.25
 
-    // How much of the next line's look (DESIGN.md decision 80) this line
-    // still wears: 1 while it is the next line, down to 0 as it becomes the
-    // current one. Every colour drawn goes towards nextLineColor and the
-    // outline towards nextLineStrokeColor by that share, and the lift, the
-    // brightening and the halo shrink by it, so a line taking over as the
-    // current one grows into the word colours instead of switching to them.
+    // How much of the next line's look (DESIGN.md decision 80) this line still
+    // wears: 1 while it is the next line, down to 0 as it becomes the current
+    // one, so that it grows into the word colours instead of switching to them.
     property color nextLineColor: root.textColor
     property color nextLineStrokeColor: root.strokeColor
     property real nextLineShare: 0
@@ -85,19 +75,16 @@ Item {
     readonly property color strokeShade: root.toward(root.strokeColor, root.nextLineStrokeColor,
                                                      root.nextLineShare)
 
-    // Word-lift dynamics (DESIGN.md decision 73). Constants, not
-    // configuration: properties only so that tests can pin them. A word's
-    // envelope is a damped-spring step response in absolute time -- it rises
-    // to liftEm in liftArriveMs however long it is sung, holds there, and is
-    // released at its endMs with the same damping ratio, so it dips under the
-    // baseline once before it rests. Not a progress-based sin(p·π), because
-    // most words are short and would twitch up and down without ever resting.
+    // Word-lift dynamics (DESIGN.md decision 73). Constants, not configuration:
+    // properties only so that tests can pin them. A damped-spring step response
+    // in absolute time, not a progress-based sin(p·π), because most words are
+    // short and would twitch up and down without ever resting.
     property real liftArriveMs: 150     // startMs to the first peak
     property real liftOvershoot: 0.10   // how far that peak exceeds liftEm
     property real liftReleaseMs: 300    // endMs to the lowest point
 
-    // ζ from the overshoot (Spring.js, shared with AnimatedLyric's line
-    // spring). Headroom below uses the raw overshoot, not this clamped one.
+    // ζ from the overshoot. Headroom below uses the raw overshoot, not this
+    // clamped one.
     readonly property real liftDamping: Spring.damping(root.liftOvershoot)
     readonly property real liftDampingRoot: Spring.dampingRoot(root.liftDamping)
     // Natural frequencies (rad/s) that put the first peak of the rise at
@@ -109,18 +96,14 @@ Item {
     // the line would carry a sub-pixel y that changes on every frame, forever.
     readonly property real liftSettleMs: Spring.settleMs(root.liftDamping, root.liftReleaseOmega)
 
-    // Unit step response of the under-damped second-order system, tau in ms.
     function stepResponse(tauMs, omega) {
         return Spring.step(tauMs, root.liftDamping, omega);
     }
 
-    // One word's lift at lyric time t, in units of liftEm: 0 before startMs;
-    // the rise from startMs, held for as long as the word is sung (a word
-    // shorter than liftArriveMs is released part-way up); from endMs a release
-    // from wherever it was, discarding the rise's velocity; exactly 0 once
-    // settled. The release scales the step response instead of superposing a
-    // second one so that a short word cannot be driven under the baseline by
-    // a release that outruns its own rise.
+    // One word's lift at lyric time t, in units of liftEm. The release scales
+    // the step response instead of superposing a second one so that a short
+    // word cannot be driven under the baseline by a release that outruns its
+    // own rise.
     function liftEnvelope(t, startMs, endMs) {
         if (t < startMs) {
             return 0;
@@ -135,9 +118,7 @@ Item {
             * (1 - root.stepResponse(t - endMs, root.liftReleaseOmega));
     }
 
-    // Two overflow modes word rendering cannot take over, both falling back to
-    // the whole-line path -- the same shape a source without word timings
-    // gets.
+    // Two overflow modes word rendering cannot take over.
     //
     // "wrap": the words are a single horizontal run, and two runs stacked by a
     // positioner cannot reproduce the centred two-line block Text.WordWrap
@@ -155,14 +136,11 @@ Item {
         && (root.layoutMode === "marquee" || root.width <= 0
             || metrics.width * root.minimumPixelSize / root.fontSize <= root.width)
 
-    // Reserved above the text so a lifted word has somewhere to go: the line
-    // box alone leaves less than the lift needs, and the (1 + overshoot)
-    // factor covers the spring's peak. Nothing is reserved below for the
-    // release's dip under the baseline; glyphSpill below covers it alongside
-    // the font's own descent. Keyed on the lift setting alone, never on
-    // whether this song happens to carry words -- otherwise the text baseline
-    // would hop every time playback moved between a word-timed source and a
-    // plain one.
+    // Room for a lifted word, the spring's peak included; glyphSpill below
+    // covers the release's dip under the baseline. Keyed on the lift setting
+    // alone, never on whether this song happens to carry words -- otherwise the
+    // text baseline would hop every time playback moved between a word-timed
+    // source and a plain one.
     readonly property real liftHeadroom: root.liftEnabled && root.overflowMode !== "wrap"
         ? Math.ceil(root.fontSize * root.liftEm * (1 + root.liftOvershoot))
         : 0
@@ -172,18 +150,12 @@ Item {
 
     readonly property int minimumPixelSize: Math.round(root.fontSize * 0.6)
 
-    // Kirigami.Units.longDuration <= 1 is how the rest of the widget reads
-    // "the user turned animations off in System Settings" (see LyricsView's
-    // fade Behavior). Colour still advances word by word there, because that
-    // is information rather than decoration; the lift and brightness envelopes
-    // are decoration and go flat, and the line spawns no particles. Writable
-    // only so that tests can turn it off: Kirigami.Units is a global the
-    // suite cannot vary.
+    // Kirigami.Units.longDuration <= 1 means the user turned animations off in
+    // System Settings. Colour still advances word by word there, because that
+    // is information rather than decoration. Writable only so that tests can
+    // turn it off: Kirigami.Units is a global the suite cannot vary.
     property bool envelopesAnimate: Kirigami.Units.longDuration > 1
 
-    // Measured at the nominal size, for wordMode's test of whether the line
-    // fits at all at minimumPixelSize. The size the words share comes from
-    // the whole-line Text instead (wordPixelSize).
     TextMetrics {
         id: metrics
         // Non-visual, so absent from `children`; the tests find it by name
@@ -196,14 +168,11 @@ Item {
         text: root.lineText
     }
 
-    // The font's own line height (ascent + descent + leading), measured rather
-    // than assumed: with a CJK font it runs well past fontSize ×
-    // lineHeightFactor, and AlignVCenter splits that excess evenly above and
-    // below the text box -- the top half lands in blank space above the caps
-    // and is invisible, the bottom half is real ink (descenders) that clip
-    // would otherwise cut. glyphSpill is that bottom half, added on both edges
-    // of clipper below so the clip rectangle is exactly as tall as the glyphs
-    // need.
+    // The font's own line height, measured rather than assumed: with a CJK font
+    // it runs well past fontSize × lineHeightFactor, and AlignVCenter splits
+    // that excess evenly above and below the text box, where the bottom half is
+    // real ink (descenders) that clip would otherwise cut. glyphSpill is that
+    // half.
     FontMetrics {
         id: fontMetrics
         font: metrics.font
@@ -236,30 +205,22 @@ Item {
     // would strand the line at whatever negative x it had reached.
     property real marqueeOffset: 0
 
-    // Split in two deliberately. `marqueeApplies` is what the x binding reads,
-    // and it leaves `visible` out: Item.visible is ancestor-combined and reads
-    // false throughout the QML test suite, so folding it in here would pin x
-    // at 0 in every test. `marqueeRunning` adds the conditions that only
-    // decide whether running the animation is worth the power.
+    // `visible` stays out of what the x binding reads: Item.visible is
+    // ancestor-combined and reads false throughout the QML test suite, so
+    // folding it in here would pin x at 0 in every test.
     readonly property bool marqueeApplies: root.layoutMode === "marquee"
         && root.contentWidth > width
-    // Split again for the same reason: a condition containing `visible` cannot
-    // be observed in the QML test suite, so everything testable lives in
-    // marqueeWanted, which the tests assert on.
+    // Without `visible` for the same reason: the tests assert on this one.
     //
     // Word mode scrolls by following the current word instead (see
-    // wordScrollOffset), so the timed sweep must not also be running -- two
-    // things writing the horizontal position would fight for it.
+    // wordScrollOffset).
     //
-    // NOT COVERED BY ANY TEST: the longDuration clause below. It guards the
-    // reduced-animation setting in System Settings, which is a real user
-    // configuration and an accessibility-adjacent one, but Kirigami.Units is a
-    // global the suite cannot vary -- it reads 200 throughout, so the clause is
-    // never the reason for anything. Closing it needs a second ctest entry that
-    // runs this whole suite again under an animation-factor-zero
-    // XDG_CONFIG_HOME; judged not worth an ongoing double test run for one
-    // clause, and the gap predates word-by-word. The other three clauses are
-    // each load-bearing: deleting any one of them fails a test.
+    // NOT COVERED BY ANY TEST: the longDuration clause below, which guards the
+    // reduced-animation setting in System Settings. Kirigami.Units is a global
+    // the suite cannot vary -- it reads 200 throughout, so the clause is never
+    // the reason for anything. Closing it needs a second ctest entry that runs
+    // this whole suite again under an animation-factor-zero XDG_CONFIG_HOME;
+    // judged not worth an ongoing double test run for one clause.
     readonly property bool marqueeWanted: marqueeApplies
         && !root.wordMode
         && Kirigami.Units.longDuration > 0
@@ -290,10 +251,9 @@ Item {
         [1, 0], [-1, 1], [0, 1], [1, 1]
     ]
 
-    // The last word whose start time has passed, or -1 before the line's first
-    // word. Not "the word containing the position": between two words -- QRC
-    // and yrc both leave gaps -- the word just sung stays the current one
-    // rather than the line briefly having none.
+    // Not "the word containing the position": QRC and yrc both leave gaps
+    // between words, and there the word just sung stays the current one rather
+    // than the line briefly having none.
     readonly property int activeWordIndex: {
         if (!root.wordMode) {
             return -1;
@@ -316,11 +276,10 @@ Item {
         ? wordRepeater.itemAt(root.activeWordIndex)
         : null
 
-    // Word mode's marquee follows the current word rather than sweeping the
-    // line on a timer, so that the word being sung is on screen. A separate
-    // property from marqueeOffset on purpose -- that one is owned by the sweep
-    // animation and has to stay a plain property, while this one is a binding
-    // with a Behavior intercepting it, and one property cannot be both.
+    // Word mode's marquee follows the current word. A separate property from
+    // marqueeOffset, because that one is owned by the sweep animation and has
+    // to stay a plain property, while this one is a binding with a Behavior
+    // intercepting it, and one property cannot be both.
     property real wordScrollOffset: root.marqueeApplies && root.wordMode && root.activeWordItem
         ? Math.max(Math.min(0, root.width - wordRow.width),
                    Math.min(0, root.width / 2
@@ -333,31 +292,25 @@ Item {
 
     // Set on the lyric line of AnimatedLyric's current block while particles
     // are on, and nowhere else. Read first in particleLine, so that off it is
-    // the binding's only dependency and nothing below is ever evaluated.
+    // the binding's only dependency.
     property bool particlesWanted: false
     // Bumped each time the Row has laid the words out, which is the one
     // moment every delegate's x and baseline are final.
     property int particleLayoutRevision: 0
 
     // What AnimatedLyric's particle layer needs to know about this line
-    // (DESIGN.md decision 77): each word's timing, text and delegate, whose x
-    // and resting baseline the layer reads itself; the row's position in this
-    // item, through clipper and before any marquee scroll; and the font the
-    // glyphs are drawn in, which the layer measures the ink and the CJK ascent
-    // with. The baseline is per word because each word is its own Text centred
-    // on its own line height: a word drawn in the fallback CJK font sits lower
-    // than a Latin one. startMs is the first word's: the line's own timestamp
-    // never reaches the renderer. null whenever the line spawns nothing: not
-    // wanted, not in word mode (wrap, or a line too long to fit), or with
-    // animations off.
+    // (DESIGN.md decision 77); null whenever the line spawns nothing. x and y
+    // are the row's position before any marquee scroll. The layer reads the
+    // baseline per word, because each word is its own Text centred on its own
+    // line height: a word drawn in the fallback CJK font sits lower than a
+    // Latin one. startMs is the first word's: the line's own timestamp never
+    // reaches the renderer.
     //
-    // The delegates go in through itemAt(), a function call, and none of their
-    // properties is read here: reading each x would run this binding again for
-    // every word the Row places, quadratic in the word count on every line
-    // switch. It runs when the words or the text change, so that the layer
-    // knows at once which line is current, and once more when the Row reports
-    // the layout done. Reads Repeater.count for the reason activeWordItem
-    // does.
+    // None of the delegates' properties is read here: reading each x would run
+    // this binding again for every word the Row places, quadratic in the word
+    // count on every line switch. particleLayoutRevision runs it once more when
+    // the Row reports the layout done. Reads Repeater.count for the reason
+    // activeWordItem does.
     readonly property var particleLine: {
         if (!root.particlesWanted || !root.envelopesAnimate || !root.wordMode
             || wordRepeater.count !== root.words.length) {
@@ -383,21 +336,16 @@ Item {
             layout: root.particleLayoutRevision
         };
     }
-    // The row's x without the marquee scroll, and the scroll: the particles
-    // are born where the unscrolled row puts them and follow the scroll for as
-    // long as the line is current. particleRowX is a property of its own so
-    // that particleLine only sees it change when its value does. Not inlined
-    // there as `marqueeApplies ? 0 : wordRow.x`, because once marqueeApplies
-    // has been false particleLine goes on re-running as the scroll moves
-    // wordRow.x, although that branch is no longer taken.
+    // particleRowX is a property of its own so that particleLine only sees it
+    // change when its value does. Not inlined there as `marqueeApplies ? 0 :
+    // wordRow.x`, because once marqueeApplies has been false particleLine goes
+    // on re-running as the scroll moves wordRow.x, although that branch is no
+    // longer taken.
     readonly property real particleRowX: root.marqueeApplies ? 0 : wordRow.x
     readonly property real particleScrollOffset: root.marqueeApplies ? root.wordScrollOffset : 0
 
     // Not Qt.lighter(), because it raises HSV value, and the colours this is
-    // applied to are already at full value (near-white over a wallpaper), so
-    // nothing would visibly change. Fading toward opaque white moves both the
-    // translucency and the remaining colour cast, which is where the headroom
-    // actually is.
+    // applied to are already at full value, so nothing would visibly change.
     function brightened(base, amount) {
         if (amount <= 0) {
             return base;
@@ -411,8 +359,7 @@ Item {
 
     // Clips horizontally at exactly [0, root.width], the cutoff marquee, fit
     // and elide depend on, but grown by glyphSpill on the top and bottom edges
-    // so a glyph's full content box (including descenders) fits inside the
-    // clip rectangle.
+    // so that descenders fit inside.
     Item {
         id: clipper
         objectName: "lineClipper"
@@ -445,13 +392,8 @@ Item {
             }
         }
 
-        // Marquee lays the line out at its own width, flush left, only while
-        // it overflows (marqueeApplies, whether or not the sweep is running);
-        // a line that fits spans the item and is centred, as in every other
-        // mode and on the word path's Row. The outline copies bind to x,
-        // width and alignment here, so they follow.
-        // Reading marqueeApplies cannot loop: under NoWrap and ElideNone the
-        // implicitWidth it compares does not depend on width.
+        // Reading marqueeApplies here cannot loop: under NoWrap and ElideNone
+        // the implicitWidth it compares does not depend on width.
         LyricText {
             id: mainText
             visible: !root.wordMode
@@ -460,12 +402,10 @@ Item {
             width: root.marqueeApplies ? implicitWidth : root.width
             height: root.height - root.liftHeadroom
             text: root.lineText
+            // The colour never follows the theme, because lyrics sit on the
+            // wallpaper, where a theme colour is not guaranteed to be readable
+            // -- DESIGN.md decision 30.
             color: root.toward(root.textColor, root.nextLineColor, root.nextLineShare)
-            // Family, size, weight and colour are all the widget's own
-            // configuration; the family defaults to the Plasma font. The
-            // colour in particular never follows the theme, because lyrics
-            // sit on the wallpaper, where a theme colour is not guaranteed
-            // to be readable -- DESIGN.md decision 30.
             font.family: root.fontFamily
             font.pixelSize: root.fontSize
             font.weight: root.fontWeight
@@ -509,22 +449,17 @@ Item {
                     // Still moving: from its start until the release has
                     // settled, which runs on past endMs, so several words are
                     // in flight at once. A time window rather than a threshold
-                    // on the envelope's value, because the release crosses
-                    // zero more than once and a value test would flip this at
-                    // every crossing. Zero-length tokens never move -- the
-                    // rise is released at 0, so the envelope is identically 0
-                    // -- and are kept out so they hold nothing alive.
+                    // on the envelope's value, because the release crosses zero
+                    // more than once. Zero-length tokens never move and are
+                    // kept out so they hold nothing alive.
                     readonly property bool inFlight: root.envelopesAnimate && word.started
                         && modelData.endMs > modelData.startMs
                         && root.positionMs < modelData.endMs + root.liftSettleMs
-                    // The halo's shorter window. By endMs + liftReleaseMs the
-                    // clipped glow is as good as gone, so a halo kept alive to
-                    // the settle point would be an invisible MultiEffect.
-                    // Still a window, not a threshold, for the reason above.
+                    // By endMs + liftReleaseMs the clipped glow is as good as
+                    // gone, so a halo kept alive to the settle point would be
+                    // an invisible MultiEffect.
                     readonly property bool haloAlive: word.inFlight
                         && root.positionMs < modelData.endMs + root.liftReleaseMs
-                    // In units of liftEm: reaches 1 + liftOvershoot at the peak and
-                    // dips under 0 once during the release.
                     readonly property real envelope: word.inFlight
                         ? root.liftEnvelope(root.positionMs, modelData.startMs, modelData.endMs)
                         : 0
@@ -533,10 +468,6 @@ Item {
                     // darken a word that has just been sung.
                     readonly property real glow: Math.max(0, Math.min(1, word.envelope))
                         * (1 - root.nextLineShare)
-                    // Colour switches for the whole word at its own start time and
-                    // is not interpolated inside it; the lift and the brightening
-                    // move within a word and go on moving after it -- a word
-                    // already in the sung colour is still coming down.
                     readonly property color shade: word.finished
                         ? root.sungColor
                         : (word.started ? root.activeColor : root.unsungColor)
@@ -547,24 +478,19 @@ Item {
                     // the particle layer, through particleLine.
                     baselineOffset: glyph.baselineOffset
 
-                    // Alive for as long as the halo can be seen, so it fades
-                    // with the glyph instead of vanishing at endMs while the
-                    // glyph is still coming down. Several can be alive at
-                    // once, and there is no cap (decision 73). Off by default,
-                    // and the config page says what it costs.
+                    // Several can be alive at once, and there is no cap
+                    // (decision 73).
                     Loader {
                         active: root.blurGlowEnabled && word.haloAlive
                         anchors.fill: glyph
                         sourceComponent: Item {
-                            // MultiEffect hides its source and maps it 1:1
-                            // onto its own geometry, and both
-                            // autoPaddingEnabled and paddingRect scale the
-                            // glyph down instead of growing the sampled area,
-                            // so a halo wider than the glyph has to come from
-                            // a source that is already that wide. Hence a
-                            // padded copy of the word rather than the glyph
-                            // itself, which also leaves the crisp glyph free
-                            // to draw over the top.
+                            // MultiEffect hides its source and maps it 1:1 onto
+                            // its own geometry, and both autoPaddingEnabled and
+                            // paddingRect scale the glyph down instead of
+                            // growing the sampled area, so a halo wider than
+                            // the glyph has to come from a source that is
+                            // already that wide. Hence a padded copy of the
+                            // word rather than the glyph itself.
                             Item {
                                 id: haloSource
                                 anchors.fill: parent
@@ -592,9 +518,8 @@ Item {
 
                     LyricText {
                         id: glyph
-                        // The whole-line Text and its stroke copies are Texts too,
-                        // so the QML tests need something that says "this is a word
-                        // glyph" rather than a shape check that also matches them.
+                        // What the QML tests find the word glyphs by: the
+                        // whole-line Text and its stroke copies are Texts too.
                         objectName: "lyricWord"
                         y: -word.lift
                         height: word.height

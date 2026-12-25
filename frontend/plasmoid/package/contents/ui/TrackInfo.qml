@@ -31,8 +31,6 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         anchors.top: parent.top
-        // In double mode this is the title alone; in single mode it carries
-        // the whole "title — artist" text, DESIGN.md's persistent track row.
         lineText: root.layoutMode === "double"
             ? root.title
             : (root.artists.length > 0
@@ -54,8 +52,7 @@ Item {
         anchors.top: titleLine.bottom
         visible: root.showArtistLine
         lineText: root.artists
-        // Same idiom as LyricBlock.qml's translation line, but the alpha is
-        // multiplied against the configured colour's own alpha rather than a
+        // Multiplied against the configured colour's own alpha rather than a
         // flat 0.75, because that colour already carries its own alpha byte.
         textColor: Qt.rgba(root.textColor.r, root.textColor.g, root.textColor.b, root.textColor.a * 0.75)
         strokeEnabled: root.strokeEnabled

@@ -15,26 +15,20 @@ Item {
     property bool strokeEnabled: false
     property color strokeColor: "#cc000000"
     // fontFamily/trackInfoFontFamily and the two weights arrive already
-    // resolved by main.qml through FontPolicy.js: a stored family that is not
-    // installed comes in as the Plasma font, and each weight as one of its
-    // family's real faces. The defaults are what an instance with nothing
-    // configured renders in.
+    // resolved by main.qml through FontPolicy.js: an installed family, and one
+    // of its real faces.
     property string fontFamily: Kirigami.Theme.defaultFont.family
     property int fontSize: 34
     property int fontWeight: Font.Normal
     property string overflowMode: "fit"
     property string animationMode: "slide"
-    // DESIGN.md decision 78: what the secondary lyrics under each line show,
-    // "translation", "romanization" or "none". Any other value shows the
-    // translation, as the appearance pages' combo box reads it.
+    // DESIGN.md decision 78: "translation", "romanization" or "none". Any other
+    // value shows the translation, as the appearance pages' combo box reads it.
     property string secondaryLyricSource: "translation"
     property bool secondaryLyricColorEnabled: false
     property color secondaryLyricColor: "#adfffaf5"
-    // The secondary lyrics' own font, which applies only while
-    // secondaryLyricFontEnabled is on (decision 78). main.qml resolves the
-    // family and weight through FontPolicy.js as it does the lyric's: an
-    // installed family, and one of its real faces in the slant drawn. The
-    // size is in pixels, not relative to fontSize.
+    // The secondary lyrics' own font (decision 78). main.qml resolves the
+    // family and weight through FontPolicy.js as it does the lyric's.
     property bool secondaryLyricFontEnabled: false
     property string secondaryLyricFontFamily: Kirigami.Theme.defaultFont.family
     property int secondaryLyricFontSize: 34
@@ -43,23 +37,18 @@ Item {
     property int lineHeightPercent: 125
     // Floor applied at render time, independent of what is actually stored in
     // the configuration. main.qml's fullRepresentation raises it for the
-    // desktop; the panel keeps this default. Clamped here rather than in
-    // main.qml, which is a PlasmoidItem the QML test suite cannot instantiate.
+    // desktop. Clamped here rather than in main.qml, which is a PlasmoidItem
+    // the QML test suite cannot instantiate.
     property int lineHeightMinPercent: 100
 
-    // DESIGN.md decision 80: the next line under the current one. Desktop
-    // only: main.qml's fullRepresentation sets both from the appearance set
-    // in effect (desktopShowNextLine / desktopNextLineBlur), and the panel
-    // leaves showNextLine at false. nextLineBlurPercent is 0-100, 0 for no
-    // blur, and scales with fontSize.
+    // DESIGN.md decision 80: the next line under the current one. Desktop only:
+    // the panel leaves showNextLine at false.
     property bool showNextLine: false
     property int nextLineBlurPercent: 25
 
     property bool wordByWord: true
-    // Off by default (DESIGN.md's synthetic word-by-word decision): when on,
-    // and only when the *whole* current document carries no real word timings,
-    // effectiveWords below reads source.currentSyntheticWords instead of
-    // source.currentWords.
+    // DESIGN.md's synthetic word-by-word decision: takes effect only when the
+    // *whole* current document carries no real word timings.
     property bool syntheticWordByWord: false
     property color wordUnsungColor: "#8cfffaf5"
     property color wordActiveColor: "#e6fffaf5"
@@ -69,11 +58,7 @@ Item {
     property bool wordBrightness: true
     property int wordBrightnessPercent: 60
     property bool wordBlurGlow: false
-    // Word particles (DESIGN.md decision 77). main.qml sets all three from
-    // the current appearance; the defaults mirror desktopWordParticles and
-    // friends. wordParticleColor only applies while
-    // wordParticleColorEnabled is on -- otherwise the particles take
-    // wordActiveColor at full opacity.
+    // Word particles (DESIGN.md decision 77).
     property bool wordParticles: true
     property bool wordParticleColorEnabled: false
     property color wordParticleColor: "#fffaf5"
@@ -88,15 +73,13 @@ Item {
     property int panelWidth: 280
 
     // Auto-hide (DESIGN.md decision 40) is desktop-only: the panel hides via
-    // Plasmoid.status instead (see main.qml), so panelMode short-circuits
-    // all three of these below. Defaults keep the view fully, statically
+    // Plasmoid.status instead (see main.qml). The defaults keep the view
     // visible when nothing wires them up -- autotests/tst_appearance.qml
     // instantiates LyricsView directly without a VisibilityPolicy at all.
     property bool shouldBeVisible: true
     property bool animationsArmed: false
-    // Whether this widget currently owns the ksvg plate rather than the shell.
-    // Driven by main.qml, which hands it back and forth around the fade -- see
-    // selfDrawnPlate below and main.qml's plateSelfDrawn.
+    // Whether this widget currently owns the ksvg plate rather than the shell;
+    // see main.qml's plateSelfDrawn.
     property bool ownsPlate: false
     property int hideAnimationMs: 1000
 
@@ -111,13 +94,10 @@ Item {
     property string trackInfoOverflow: "fit"
 
     // DESIGN.md decision 76: main.qml turns this on only while the appearance
-    // set in effect is switching (AppearanceTheme's `transitioning`), so the
-    // colours below fade into the other set's and every other edit applies
-    // at once. The Behaviors sit on this item's own colour properties rather
-    // than on each word: everything drawn reads its colour from one of them,
-    // effectiveSecondaryLyricColor included. Nothing that is not a colour
-    // animates -- the plate mode, stroke switches and fonts switch
-    // immediately.
+    // set in effect is switching (AppearanceTheme's `transitioning`), so that
+    // every other edit applies at once. The Behaviors sit on this item's own
+    // colour properties rather than on each word: everything drawn reads its
+    // colour from one of them.
     property bool animateColors: false
     property int colorTransitionMs: Kirigami.Units.veryLongDuration
 
@@ -172,21 +152,17 @@ Item {
         if (source.lyricState === "filtered") return "";
         return source.currentText;
     }
+    // A line with no romanization leaves the secondary lyrics empty rather than
+    // falling back to the translation, which would make the setting mean two
+    // different things depending on the track.
     readonly property string effectiveSecondaryLyric: {
         if (root.secondaryLyricSource === "none" || source.lyricState !== "ok") return "";
         return root.secondaryLyricSource === "romanization"
             ? source.currentRomanization : source.currentTranslation;
     }
-    // A line with no romanization at all is the normal case, not a failure:
-    // only one source carries any, so picking romanization on a track from
-    // anywhere else leaves the secondary lyrics empty rather than falling
-    // back to the translation, which would make the setting mean two
-    // different things depending on the track.
     readonly property color effectiveSecondaryLyricColor: root.secondaryLyricColorEnabled
         ? root.secondaryLyricColor
         : Qt.rgba(root.textColor.r, root.textColor.g, root.textColor.b, 0.68)
-    // What the secondary lyrics are drawn in: their own font while its
-    // switch is on, otherwise the lyric's family, size and weight, upright.
     // The weight need not be snapped again when it is the lyric's: the same
     // family and the same upright faces give the same face.
     readonly property string effectiveSecondaryLyricFontFamily: root.secondaryLyricFontEnabled
@@ -197,38 +173,29 @@ Item {
         ? root.secondaryLyricFontWeight : root.fontWeight
     readonly property bool effectiveSecondaryLyricFontItalic: root.secondaryLyricFontEnabled
         && root.secondaryLyricFontItalic
-    // Whether the lyric slot is showing the track's lyrics: exactly the
-    // branch of effectiveText above that returns source.currentText, a line
-    // without words and a filtered-out one aside. Anything else there -- the
-    // idle text after a Stop, a search, a not-found or error message --
-    // drops every particle rather than leaving them frozen over it. Paused
-    // is still lyrics, and the particles stay where they are.
+    // Whether the lyric slot is showing the track's lyrics: the branch of
+    // effectiveText above that returns source.currentText. Anything else there
+    // drops every particle rather than leaving them frozen over it. Paused is
+    // still lyrics, and the particles stay where they are.
     readonly property bool showingLyrics: root.source.serviceAvailable && !root.source.stale
         && root.source.lyricState === "ok"
         && root.source.playbackStatus !== "Stopped" && root.source.trackTitle.length > 0
 
-    // DESIGN.md decision 80: the next line is shown on the desktop, with the
-    // switch on, only while the slot shows the track's lyrics -- the
-    // particles' condition, so a search, an error or a Stop takes it away
-    // and a pause keeps it -- and only when there is one. Nothing is shown
-    // otherwise and no height is kept for it. The test stand-ins for
-    // LyricSource carry no next line.
+    // DESIGN.md decision 80. The test stand-ins for LyricSource carry no next
+    // line.
     readonly property string effectiveNextText: root.showNextLine && !root.panelMode && root.showingLyrics
         ? (root.source.nextText ?? "") : ""
 
     // Opaque whichever colour it follows: each particle's own brightness
-    // envelope is its alpha, and the translucency the current-word colour
-    // carries by default would only dim every particle once more. Fades with
-    // the theme through the two colours' own Behaviors.
+    // envelope is its alpha, and a translucent colour would only dim every
+    // particle once more.
     readonly property color effectiveWordParticleColor: {
         const c = root.wordParticleColorEnabled ? root.wordParticleColor : root.wordActiveColor;
         return Qt.rgba(c.r, c.g, c.b, 1);
     }
 
-    // Word timings belong to the lyric line alone. Every other thing this slot
-    // can show -- "Searching…", the idle text, a custom not-found message --
-    // is plain text that merely occupies the same row, and handing it the
-    // current line's timings would highlight fragments of it.
+    // Word timings belong to the lyric line alone: handing them to a message
+    // shown in the same slot would highlight fragments of it.
     //
     // root.source.currentSyntheticWords is read only while both switches are
     // on and currentWords is empty: reading it is what computes the synthetic
@@ -264,22 +231,15 @@ Item {
     // Named rather than inlined into the FrameAnimation so that a test can
     // observe it: the animation is not an Item and cannot be reached from one.
     //
-    // Switching word-by-word off empties effectiveWords, which both clears the
-    // Repeater's model and stops this. Turning the effects off or setting
+    // Switching word-by-word off stops this. Turning the effects off or setting
     // three identical colours is not a substitute: the clock would go on
     // running, and the wakeup count, not the per-frame cost, is what is being
-    // protected here (DESIGN.md decision 38). As long as word-by-word is on,
-    // syntheticWordByWord makes a track without real word timings run this
-    // clock too.
+    // protected here (DESIGN.md decision 38).
     //
     // Word particles (DESIGN.md decision 77) keep it running past the last
-    // word, until particlesAliveUntilMs: a switch to a line without words --
-    // an interlude, a blank line, the end of the song -- would otherwise stop
-    // positionMs and leave every particle hanging in the air until the next
-    // line with words. Each such switch costs about one particle lifetime more
-    // of this clock. Particles off, word-by-word off and anything but lyrics
-    // in this slot all clear them at once, and -Infinity makes the clause
-    // false.
+    // word, until particlesAliveUntilMs: a switch to a line without words would
+    // otherwise stop positionMs and leave every particle hanging in the air
+    // until the next line with words. With no particles it is -Infinity.
     readonly property bool wordClockRunning: (root.effectiveWords.length > 0
             || root.lyricPositionMs < lyric.particlesAliveUntilMs)
         && root.source.playbackStatus === "Playing"
@@ -289,17 +249,13 @@ Item {
         running: root.wordClockRunning
         onTriggered: root.syncLyricPosition()
     }
-    // TrackInfo already collapses to zero height on an empty title (see
-    // TrackInfo.qml), so gating the config off just means feeding it an
-    // empty title too -- no separate visibility flag to keep in sync. It
-    // stays up through searching/not-found/filtered/no-lyric/network-error on purpose:
-    // those are exactly the states where the lyric area is otherwise blank.
+    // TrackInfo collapses to zero height on an empty title. It stays up through
+    // searching/not-found/filtered/no-lyric/network-error on purpose: those are
+    // exactly the states where the lyric area is otherwise blank.
     readonly property string trackInfoTitle: root.showTrackInfo ? root.source.trackTitle : ""
 
-    // DESIGN.md decision 40: on the desktop this item draws the "ksvg" plate
-    // itself only while it holds the plate (ownsPlate, which main.qml sets
-    // around the auto-hide fade); the comment on Plasmoid.backgroundHints
-    // there has the reason. Panels never self-draw: their containment paints
+    // DESIGN.md decision 40; the comment on Plasmoid.backgroundHints in
+    // main.qml has the reason. Panels never self-draw: their containment paints
     // no per-applet frame at all, so "ksvg" renders nothing there.
     readonly property bool selfDrawnPlate: root.plateMode === "ksvg"
         && !root.panelMode && root.ownsPlate
@@ -330,15 +286,11 @@ Item {
                      : Kirigami.Units.gridUnit * 7.5)
         + (root.selfDrawnPlate ? plate.margins.vertical : 0)
     // DESIGN.md decision 80, for that popup alone: the default height has no
-    // room for the next line under a line with secondary lyrics, so with the
-    // next line on the height grows to what the track info, the group and the
-    // margins take. It is keyed on the settings -- showNextLine and
-    // secondaryLyricSource, and nominal line boxes -- not on the line on show:
+    // room for the next line under a line with secondary lyrics. It is keyed on
+    // the settings and nominal line boxes, not on the line on show:
     // CompactApplet binds the popup's size to this, and the next line or the
     // secondary lyrics coming and going from one line to the next would resize
-    // it while it is open. Only the track info row is taken as it stands, and
-    // that changes from track to track, not from line to line (it has no
-    // height without a title).
+    // it while it is open.
     readonly property real nextLineRoom: trackInfo.implicitHeight + 2 * root.baseMargin
         + lyric.lineBoxHeight
         + (root.secondaryLyricSource !== "none" ? lyric.secondaryLineBoxHeight : 0)
@@ -452,8 +404,8 @@ Item {
             activeColor: root.wordActiveColor
             sungColor: root.wordSungColor
             // A panel sets the widget's height itself, so a lifted word would
-            // simply be clipped. Forced off here rather than left to the
-            // configuration, which has no panel key for it at all.
+            // simply be clipped. Forced off here because the configuration has
+            // no panel key for it.
             liftEnabled: !root.panelMode && root.wordLift
             liftEm: root.wordLiftPercent / 100
             brightnessEnabled: root.wordBrightness
@@ -461,8 +413,7 @@ Item {
             blurGlowEnabled: root.wordBlurGlow
             lineHeightFactor: Math.max(root.lineHeightMinPercent, root.lineHeightPercent) / 100
             nextText: root.effectiveNextText
-            // A value out of range in a hand-edited configuration counts as
-            // the nearest end; the settings page does not guard it.
+            // The settings page does not guard a hand-edited value.
             nextLineBlurPercent: Math.max(0, Math.min(100, root.nextLineBlurPercent))
             // Read whether or not the next line is on show: they are what
             // tells a line arriving in sequence from a jump (decision 28).
@@ -481,15 +432,12 @@ Item {
             particleColor: root.effectiveWordParticleColor
             // The test stand-ins for LyricSource carry no fingerprint.
             particleFingerprint: root.source.fingerprint ?? ""
-            // This whole item, clipped at its edges -- in a panel that is the
-            // applet's own bounds.
             particleArea: Qt.rect(-(content.x + lyric.x), -(content.y + lyric.y), root.width, root.height)
         }
     }
 
-    // Declared last but pinned behind everything above with z (same idiom as
-    // the shell's own popup plate, CompactApplet.qml's expandedItem):
-    // inserting it earlier would renumber the existing children, and
+    // Declared last but pinned behind everything above with z: inserting it
+    // earlier would renumber the existing children, and
     // autotests/tst_appearance.qml reaches into them by index.
     KSvg.FrameSvgItem {
         id: plate
@@ -499,12 +447,10 @@ Item {
         imagePath: "widgets/background"
 
         // The same frame graphics the shell picks, so the plate is as
-        // translucent here as it is under a shell-drawn widget: on ChromeOS
-        // the plain frame is far more opaque than the "blurred" one. The
-        // wallpaper still shows through sharp, because the shell's blur behind
-        // the frame cannot be reproduced here (main.qml,
-        // Plasmoid.backgroundHints). Themes without the prefix (Breeze ships
-        // none) fall back to the plain frame.
+        // translucent here as it is under a shell-drawn widget: on ChromeOS the
+        // plain frame is far more opaque than the "blurred" one. The shell's
+        // blur behind the frame cannot be reproduced here (main.qml,
+        // Plasmoid.backgroundHints).
         //
         // hasElementPrefix() is a plain function, not a bindable property, so
         // the binding is re-established whenever the frame reloads. The shell

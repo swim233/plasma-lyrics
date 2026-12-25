@@ -1,10 +1,8 @@
 import QtQuick
 
-// The state behind the Global settings page's "Current song" and "This
-// song's offset" rows (DESIGN.md decision 79), kept out of ConfigGlobal.qml
-// so the QML tests can drive it with a stand-in source: the page itself
-// opens the real LyricStore and snapshot and stays out of that suite, as
-// decision 41 records.
+// DESIGN.md decision 79. Kept out of ConfigGlobal.qml so the QML tests can
+// drive it with a stand-in source: the page itself opens the real LyricStore
+// and snapshot and stays out of that suite, as decision 41 records.
 //
 // Unedited, the rows follow the snapshot, so a song change or a menu
 // adjustment shows at once. The first edit pins them to that song's lyric
@@ -41,8 +39,7 @@ QtObject {
     readonly property bool hasSong: source.serviceAvailable && source.fingerprint.length > 0
     readonly property bool hasRef: source.lyricRefProvider.length > 0
         && source.lyricRefTrackId.length > 0
-    // Why the value cannot be edited: "no-song", "no-lyrics", or "" when it
-    // can. A pinned value stays editable whatever is playing now.
+    // A pinned value stays editable whatever is playing now.
     readonly property string disabledReason: edited ? ""
         : !hasSong ? "no-song"
         : !hasRef ? "no-lyrics"

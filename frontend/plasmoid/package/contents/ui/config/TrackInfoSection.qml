@@ -7,14 +7,11 @@ import "../FontPolicy.js" as FontPolicy
 
 // The track-info rows of an appearance page that both of its sets share
 // (DESIGN.md decision 76), a FormLayout of their own rather than the tail of
-// AppearanceSection's because they sit below the frame that holds the set
-// being edited. The three colour rows are AppearanceSection's, inside that
-// frame. The page lists AppearanceSection in this form's twinFormLayouts, so
-// the label columns still line up.
+// AppearanceSection's because they sit below the frame that holds the set being
+// edited.
 Kirigami.FormLayout {
     id: root
 
-    // The FontCatalog singleton, or a stand-in, as for AppearanceSection.
     required property var fontCatalog
     property bool showTrackInfo: true
     property string trackInfoLayout: "single"
@@ -31,24 +28,19 @@ Kirigami.FormLayout {
     signal trackInfoFontWeightEdited(int value)
     signal trackInfoOverflowEdited(string value)
 
-    // The families the lyrics and the track info render in, computed by the
-    // page for the reason AppearanceSection's lyricEffectiveFamily gives.
-    // The lyric family is that of the set on the page's tab;
-    // `lyricSetInEffect` is whether that set is the one the widget renders
-    // with, as AppearanceSection's `setInEffect`.
+    // Computed by the page for the reason AppearanceSection's
+    // lyricEffectiveFamily gives. `lyricSetInEffect` is AppearanceSection's
+    // `setInEffect`.
     required property string lyricEffectiveFamily
     property bool lyricSetInEffect: true
     required property string trackInfoEffectiveFamily
     readonly property string systemFamily: Kirigami.Theme.defaultFont.family
 
-    // A pick that moves the track info onto another family also writes its
-    // weight, snapped onto one of the new family's real faces, as
-    // AppearanceSection's editLyricFamily does for the lyrics -- except
-    // "Same as lyrics" on the set not in effect: the track info renders in
-    // the lyric font of the set in effect, not in this one, so the weight is
-    // left for the renderer to snap. "Same as lyrics" leaves
-    // trackInfoFontFamily as it is, so turning it back off restores the
-    // family chosen before.
+    // As AppearanceSection's editLyricFamily does for the lyrics -- except
+    // "Same as lyrics" on the set not in effect: the track info renders in the
+    // lyric font of the set in effect, not in this one, so the weight is left
+    // for the renderer to snap. "Same as lyrics" leaves trackInfoFontFamily as
+    // it is, so turning it back off restores the family chosen before.
     function editTrackInfoFont(sameAsLyrics, stored) {
         const before = root.trackInfoEffectiveFamily;
         const after = FontPolicy.trackInfoFamily(root.fontCatalog, sameAsLyrics, stored,
@@ -83,7 +75,6 @@ Kirigami.FormLayout {
         objectName: "trackInfoFontPicker"
         Kirigami.FormData.label: i18n("Font:")
         visible: root.showTrackInfo
-        // The same cap as AppearanceSection's lyricFontPicker.
         Layout.fillWidth: true
         Layout.maximumWidth: Kirigami.Units.gridUnit * 20
         fontCatalog: root.fontCatalog

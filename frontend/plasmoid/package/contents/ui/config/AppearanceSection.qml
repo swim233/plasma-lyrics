@@ -28,24 +28,18 @@ Kirigami.FormLayout {
     property string overflowMode: "fit"
     property string animationMode: "slide"
     property int lineHeightPercent: 125
-    // Floor for the SpinBox below, not for lineHeightPercent itself: the
-    // desktop and panel config pages share this one component, and only the
-    // desktop page raises it (see ConfigDesktopAppearance.qml).
+    // Floor for the SpinBox below, not for lineHeightPercent itself.
     property int lineHeightMin: 100
     required property var fontSizeControl
 
-    // DESIGN.md decision 80: the next line, desktop only. The desktop page
-    // turns nextLineSupported on; the panel has no next line keys, so both
-    // rows stay hidden there.
+    // DESIGN.md decision 80: desktop only; the panel has no next line keys.
     property bool nextLineSupported: false
     property bool showNextLine: true
     property int nextLineBlurPercent: 25
 
-    // DESIGN.md decision 78: the secondary lyrics, a section of their own.
-    // The *Default properties are the defaults of the keys of the set on
-    // screen (the page reads them from the config dialog, see
-    // ConfigDesktopAppearance.qml), which the two switches compare against
-    // when they are turned on.
+    // DESIGN.md decision 78. The *Default properties are the defaults of the
+    // keys of the set on screen, which the two switches compare against when
+    // they are turned on.
     property string secondaryLyricSource: "translation"
     property bool secondaryLyricColorEnabled: false
     property string secondaryLyricColor: "#adfffaf5"
@@ -61,13 +55,9 @@ Kirigami.FormLayout {
     property bool secondaryLyricFontItalicDefault
     readonly property bool secondaryLyricShown: root.secondaryLyricSource !== "none"
 
-    // The panel has no lift keys at all, so the row below stands there
-    // disabled rather than pretending to store anything.
+    // The panel has no lift keys, so the row below stands there disabled.
     property bool liftSupported: true
     property bool wordByWord: true
-    // DESIGN.md's synthetic word-by-word decision. Read-only pass-through
-    // like the other word-mode properties on this component; the page below
-    // owns the actual cfg_ binding.
     property bool syntheticWordByWord: false
     // Computed by the page rather than as a conjunction here: Kirigami reports
     // a binding loop when that row's `visible` is `wordByWord && wordLift`
@@ -90,18 +80,15 @@ Kirigami.FormLayout {
     property string wordParticleColor: "#fffaf5"
 
     // DESIGN.md decision 76: the track info's colours come in a light and a
-    // dark copy like every row above, so their three rows close this form;
-    // TrackInfoSection holds the rest, which both sets share. showTrackInfo
-    // hides these three, heading included, along with TrackInfoSection's.
+    // dark copy like every row above, so their three rows are here;
+    // TrackInfoSection holds the rest, which both sets share.
     property bool showTrackInfo: true
     property string trackInfoColor: "#b3fffaf5"
     property bool trackInfoStrokeEnabled: false
     property string trackInfoStrokeColor: "#cc000000"
-    // Picking a lyric font also writes the track-info weight when the track
-    // info follows the lyric font, so editLyricFamily needs these three and
-    // trackInfoFontWeightEdited below. `setInEffect` is whether these rows
-    // show the set the widget renders with: the track info follows the
-    // lyric font of that set only.
+    // For editLyricFamily. `setInEffect` is whether these rows show the set the
+    // widget renders with: the track info follows the lyric font of that set
+    // only.
     property bool trackInfoFontSameAsLyrics: true
     property int trackInfoFontWeight: Font.Normal
     property bool setInEffect: true
@@ -146,33 +133,28 @@ Kirigami.FormLayout {
     signal trackInfoStrokeColorEdited(string value)
     signal trackInfoFontWeightEdited(int value)
 
-    // What the lyrics render in: FontPolicy.lyricFamily() of the same key, the
-    // call main.qml makes, so the weight row below lists the faces actually
-    // drawn. Computed by the page and passed in, the same remedy as
-    // wordLiftRowVisible above: computed here from fontFamily instead, it
-    // loops, and so does TrackInfoSection's trackInfoEffectiveFamily. The
-    // loops appear only for a stored value that differs from the default
-    // declared in the component, which is why tst_fontpicker.qml's
-    // test_pagesCreatedWithStoredFontKeys passes stored values.
+    // FontPolicy.lyricFamily() of the same key. Computed by the page and passed
+    // in, the same remedy as wordLiftRowVisible above: computed here from
+    // fontFamily instead, it loops, and so does TrackInfoSection's
+    // trackInfoEffectiveFamily. The loops appear only for a stored value that
+    // differs from the default declared in the component, which is why
+    // tst_fontpicker.qml's test_pagesCreatedWithStoredFontKeys passes stored
+    // values.
     required property string lyricEffectiveFamily
-    // What the secondary lyrics render in while their font switch is on:
-    // FontPolicy.lyricFamily() of their own family key, computed by the page
-    // for the same reason.
+    // Computed by the page for the same reason.
     required property string secondaryLyricEffectiveFamily
     readonly property string systemFamily: Kirigami.Theme.defaultFont.family
 
     // A pick that moves the lyrics onto another family also writes their
-    // weight, snapped onto one of the new family's real faces, so the stored
-    // weight is always one the family has -- and the track-info weight too
-    // while the track info renders in that family, which is while it follows
-    // the lyric font and these rows are the set in effect. The track-info
-    // weight is one key for both sets (DESIGN.md decision 76), so a pick on
-    // the other set leaves it for the renderer to snap, as it does for any
-    // family. Only from this handler and TrackInfoSection's
-    // editTrackInfoFont, never from a binding: the weight rows merely display
-    // the snapped value, for the reason lineHeightSpinBox's comment gives. It
-    // captures what it compares against before emitting, since each emit
-    // flows back into this component's properties through the page.
+    // weight, snapped onto one of the new family's real faces, and the
+    // track-info weight too while the track info renders in that family. The
+    // track-info weight is one key for both sets (DESIGN.md decision 76), so a
+    // pick on the other set leaves it for the renderer to snap. Only from this
+    // handler and TrackInfoSection's editTrackInfoFont, never from a binding:
+    // the weight rows merely display the snapped value, for the reason
+    // lineHeightSpinBox's comment gives. It captures what it compares against
+    // before emitting, since each emit flows back into this component's
+    // properties through the page.
     function editLyricFamily(stored) {
         const before = root.lyricEffectiveFamily;
         const after = FontPolicy.lyricFamily(root.fontCatalog, stored, root.systemFamily);
@@ -190,14 +172,11 @@ Kirigami.FormLayout {
     }
 
     // Turning the colour switch on over a colour still at its key's default
-    // copies the text colour in, at the alpha the secondary lyrics take from
-    // it while the switch is off (decision 78), so nothing on screen moves.
-    // A colour set before is kept, so turning the switch off and on again
-    // brings it back. A text colour that is no colour at all, as a
-    // configuration edited by hand can hold, makes Qt.color() throw: then
-    // nothing is copied, and the switch is written all the same, so the
-    // check box never shows a state the configuration does not have. Only
-    // from the check box, never from a binding.
+    // copies the text colour in, at the alpha the secondary lyrics take from it
+    // while the switch is off (decision 78), so nothing on screen moves. A text
+    // colour that is no colour at all, as a configuration edited by hand can
+    // hold, makes Qt.color() throw: the switch is written all the same, so that
+    // the check box never shows a state the configuration does not have.
     function editSecondaryLyricColorEnabled(enabled) {
         if (enabled && ThemePolicy.isDefaultValue(root.secondaryLyricColor, root.secondaryLyricColorDefault)) {
             let copy = "";
@@ -214,12 +193,8 @@ Kirigami.FormLayout {
         root.secondaryLyricColorEnabledEdited(enabled);
     }
 
-    // The same for the font switch (decision 78): turned on while family,
-    // size, weight and italic are all still at their keys' defaults, it
-    // copies the main lyrics' family as stored, their size and their weight
-    // in, so the preview does not move -- italic stays off. Values set
-    // before are kept, so turning the switch off and on again brings them
-    // back.
+    // The same for the font switch (decision 78): it copies the main lyrics'
+    // font in, so the preview does not move.
     function editSecondaryLyricFontEnabled(enabled) {
         const untouched = root.secondaryLyricFontFamily === root.secondaryLyricFontFamilyDefault
             && root.secondaryLyricFontSize === root.secondaryLyricFontSizeDefault
@@ -236,11 +211,8 @@ Kirigami.FormLayout {
         root.secondaryLyricFontEnabledEdited(enabled);
     }
 
-    // A pick that moves the secondary lyrics onto another family writes
-    // their weight too, snapped onto the new family's faces in the slant
-    // drawn, as editLyricFamily does for the main lyrics. Turning italic on
-    // or off moves no family, so it writes no weight: the weight row and the
-    // renderer snap the stored one.
+    // As editLyricFamily does for the main lyrics. Turning italic on or off
+    // writes no weight: the weight row and the renderer snap the stored one.
     function editSecondaryLyricFamily(stored) {
         const before = root.secondaryLyricEffectiveFamily;
         const after = FontPolicy.lyricFamily(root.fontCatalog, stored, root.systemFamily);
@@ -273,11 +245,9 @@ Kirigami.FormLayout {
     FontPicker {
         objectName: "lyricFontPicker"
         Kirigami.FormData.label: i18n("Font:")
-        // Fills the column up to a cap rather than sizing to its text, the
-        // same mechanism formDescription below uses, so no family name can
-        // become what the page sizes itself to. The cap fits "Follow system
-        // font (Noto Sans CJK SC)" in English and Chinese, and does not widen
-        // the page.
+        // Fills the column up to a cap rather than sizing to its text, so no
+        // family name can become what the page sizes itself to (see
+        // formDescription below).
         Layout.fillWidth: true
         Layout.maximumWidth: Kirigami.Units.gridUnit * 20
         fontCatalog: root.fontCatalog
@@ -329,9 +299,8 @@ Kirigami.FormLayout {
         value: root.strokeColor
         onEdited: hexColor => root.strokeColorEdited(hexColor)
     }
-    // Above the secondary lyrics section, like the next line rows after
-    // them: its heading would otherwise take them in. These two apply to the
-    // main lyrics as well.
+    // Above the secondary lyrics section, like the next line rows after them:
+    // its heading would otherwise take them in.
     QQC2.ComboBox {
         Kirigami.FormData.label: i18n("Long lyrics:")
         model: [i18n("Fit text"), i18n("Wrap to two lines"), i18n("Marquee")]
@@ -344,9 +313,6 @@ Kirigami.FormLayout {
         currentIndex: ["none", "fade", "slide"].indexOf(root.animationMode)
         onActivated: root.animationModeEdited(["none", "fade", "slide"][currentIndex])
     }
-    // DESIGN.md decision 80, on the desktop page only; the strength shows
-    // while the next line does. Named for the tests that check which of
-    // them show.
     QQC2.CheckBox {
         objectName: "showNextLineCheckBox"
         Kirigami.FormData.label: i18n("Next line:")
@@ -367,9 +333,6 @@ Kirigami.FormLayout {
         textFromValue: (value, locale) => i18nc("@item:valuesuffix blur strength of the next line", "%1%", value)
     }
 
-    // DESIGN.md decision 78. Every row after the first shows only while the
-    // secondary lyrics do. The rows are named for the tests that check which
-    // of them show.
     Kirigami.Separator {
         objectName: "secondaryLyricSeparator"
         Kirigami.FormData.isSection: true
@@ -378,8 +341,6 @@ Kirigami.FormLayout {
     QQC2.ComboBox {
         objectName: "secondaryLyricSourceComboBox"
         Kirigami.FormData.label: i18n("Secondary lyrics:")
-        // "None" with a context of its own: decision 78 words it 不显示,
-        // where the background and line transition rows' "None" is 无.
         model: [i18n("Translation"), i18n("Romanization"),
                 i18nc("@item:inlistbox secondary lyrics source", "None")]
         // What LyricsView shows for each value, an unknown one included.
@@ -415,7 +376,6 @@ Kirigami.FormLayout {
         objectName: "secondaryLyricFontPicker"
         Kirigami.FormData.label: i18n("Font:")
         visible: root.secondaryLyricShown && root.secondaryLyricFontEnabled
-        // The same cap as lyricFontPicker's.
         Layout.fillWidth: true
         Layout.maximumWidth: Kirigami.Units.gridUnit * 20
         fontCatalog: root.fontCatalog
@@ -461,9 +421,6 @@ Kirigami.FormLayout {
         onToggled: root.wordByWordEdited(checked)
     }
     QQC2.Label {
-        // Named so the regression test can find these descriptions without a
-        // shape check that would also match every other Label on the page,
-        // the same reason LyricLine.qml's word glyphs carry one.
         objectName: "formDescription"
         Layout.fillWidth: true
         // A wrapping Text still reports its *unwrapped* single-line width as
@@ -472,28 +429,19 @@ Kirigami.FormLayout {
         // whole config page. Neither Layout.fillWidth nor
         // Layout.preferredWidth: 0 prevents that; only an explicit cap does.
         //
-        // Why this cap: Plasma's applet config dialog is gridUnit * 45 wide
-        // and does not grow with its content, and FormLayout drops to one
-        // column once this section's implicitWidth exceeds what the dialog
-        // leaves it, which a cap only slightly wider already does in Chinese.
-        // A narrower one wraps the Chinese glow and particle descriptions onto
-        // a second line (DESIGN.md decision 77). With Plasma's default font,
-        // English is within a few pixels of the one-column limit with all of
-        // decision 78's secondary lyrics rows shown, so a longer English label
-        // or check box text on this page is likely to tip it into one column.
-        //
-        // The Chinese label of decision 80's next line blur row is 模糊强度：, not
-        // 待唱行模糊强度：, because that would be the longest label on the page and
-        // widen the label column whenever the next line is switched on.
+        // Why this cap: Plasma's applet config dialog is gridUnit * 45 wide and
+        // does not grow with its content, and FormLayout drops to one column
+        // once this section's implicitWidth exceeds what the dialog leaves it,
+        // which a cap only slightly wider already does in Chinese. A narrower
+        // one wraps the Chinese glow and particle descriptions onto a second
+        // line. With Plasma's default font, English is within a few pixels of
+        // the one-column limit with all of the secondary lyrics rows shown, so
+        // a longer English label or check box text on this page is likely to
+        // tip it into one column.
         Layout.maximumWidth: Kirigami.Units.gridUnit * 26
         wrapMode: Text.WordWrap
-        // Same styling as the "Record debug details" description on the
-        // Lyrics Service page: this is secondary copy about the checkbox
-        // above it, not a control label.
         color: Kirigami.Theme.disabledTextColor
         font: Kirigami.Theme.smallFont
-        // Names what the user has to do to get the effect -- pick a source
-        // that carries word timings -- rather than when it runs.
         text: i18n("Turn this on for word-by-word lyrics. The lyrics source has to support it (QQ Music and AMLL are the recommended first choices).")
     }
     QQC2.CheckBox {
@@ -505,8 +453,6 @@ Kirigami.FormLayout {
         onToggled: root.syntheticWordByWordEdited(checked)
     }
     QQC2.Label {
-        // Named, capped and styled like the formDescription above, whose
-        // comments have the reasons.
         objectName: "formDescription"
         Layout.fillWidth: true
         Layout.maximumWidth: Kirigami.Units.gridUnit * 26
@@ -580,8 +526,6 @@ Kirigami.FormLayout {
         onToggled: root.wordBlurGlowEdited(checked)
     }
     QQC2.Label {
-        // Named, capped and styled like the formDescription labels above; the
-        // first one's comments have the reasons.
         objectName: "formDescription"
         Layout.fillWidth: true
         Layout.maximumWidth: Kirigami.Units.gridUnit * 26
@@ -591,8 +535,6 @@ Kirigami.FormLayout {
         font: Kirigami.Theme.smallFont
         text: i18n("With this on, a glow is overlaid on word-by-word lyrics for a more elegant look, at a slight performance cost.")
     }
-    // DESIGN.md decision 77. The three control rows are named for the tests
-    // that check which of them show.
     QQC2.CheckBox {
         objectName: "wordParticlesCheckBox"
         Kirigami.FormData.label: i18n("Particles:")
@@ -602,8 +544,6 @@ Kirigami.FormLayout {
         onToggled: root.wordParticlesEdited(checked)
     }
     QQC2.Label {
-        // As the glow's description above. Shown with its row, so it stays
-        // while the particles themselves are off.
         objectName: "formDescription"
         Layout.fillWidth: true
         Layout.maximumWidth: Kirigami.Units.gridUnit * 26

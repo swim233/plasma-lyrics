@@ -1,34 +1,23 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-2.0-only
 #
-# Regenerates the .pot from the current source and compares it against
-# what's checked in at HEAD, so a QML string edited without a matching
-# `sh messages.sh` re-run -- or a keyword flag dropping off messages.sh
-# itself, as happened once with i18np, see its own comment -- gets caught.
+# Regenerates the .pot from the current source and compares it against what's
+# checked in at HEAD, so a QML string edited without a matching `sh messages.sh`
+# re-run -- or a keyword flag dropping off messages.sh itself -- gets caught.
 #
-# The regenerated copy is written outside the repository (via messages.sh's
-# own `podir` override, same trick check-message-coverage.sh uses) instead
-# of letting messages.sh overwrite the checked-in .pot in place. A checker
-# must not modify the thing it is checking: writing into the repo would
-# leave a stray, uncommitted change behind after every local run -- and
-# specifically a change to POT-Creation-Date, the one field this script
-# deliberately does not compare (see below), so this exact check would
-# never flag the stray write as a problem, and someone could commit that
-# timestamp noise without ever finding out where it came from.
+# The regenerated copy is written outside the repository (via messages.sh's own
+# `podir` override). A checker must not modify the thing it is checking: writing
+# into the repo would leave an uncommitted change to POT-Creation-Date behind
+# after every local run, the one field this script does not compare, so this
+# check would never flag it.
 #
-# The one thing this deliberately does NOT compare is the
-# POT-Creation-Date header line. xgettext stamps it with the current
-# wall-clock time (minute resolution) on every single run, with no flag to
-# suppress or pin it -- and --omit-header would throw away the rest of the
-# header (Content-Type/charset) along with it. A byte-for-byte comparison
-# would therefore differ on this line on every CI run no matter how long
-# ago the .pot was actually regenerated, which is not a real drift to
-# report: it would just make this check permanently red until someone
-# neuters it. Every other line -- #: location comments (these are what
-# catch a stale re-run: a source edit that shifted line numbers without
-# anyone re-running messages.sh) and msgid/msgid_plural/msgstr text -- is
-# still compared exactly; only POT-Creation-Date is filtered out of both
-# sides before the diff.
+# The one thing this deliberately does NOT compare is the POT-Creation-Date
+# header line. xgettext stamps it with the current wall-clock time on every
+# single run, with no flag to suppress or pin it -- and --omit-header would
+# throw away the rest of the header (Content-Type/charset) along with it. Every
+# other line is still compared exactly, #: location comments included: these are
+# what catch a source edit that shifted line numbers without anyone re-running
+# messages.sh.
 set -eu
 
 script_dir=$(cd "$(dirname "$0")" && pwd)

@@ -17,9 +17,8 @@
     <entry name="emptyTextUseDefault" type="Bool"><default>true</default></entry>
     <entry name="textConfigVersion" type="Int"><default>0</default></entry>
     <!-- DESIGN.md decisions 76 and 78. The version
-         ThemePolicy.migrateConfiguration last brought this instance to, 0
-         until it has run once; see that function for what each version
-         copies. -->
+         ThemePolicy.migrateConfiguration last brought this instance to; see
+         that function for what each version copies. -->
     <entry name="themeConfigVersion" type="Int"><default>0</default></entry>
 
     <entry name="desktopPlateMode" type="String"><default>ksvg</default></entry>
@@ -27,42 +26,31 @@
     <entry name="desktopTextColor" type="String"><default>#fffaf5</default></entry>
     <entry name="desktopStroke" type="Bool"><default>false</default></entry>
     <entry name="desktopStrokeColor" type="String"><default>#cc000000</default></entry>
-    <!-- Empty means follow the Plasma font (Kirigami.Theme.defaultFont), which
-         is what every instance did before this key existed, so an upgraded
-         instance renders exactly as before. A stored name that is no longer
-         installed renders in the Plasma font too, but is kept as is, so the
-         font comes back once it is reinstalled and plasmashell restarted. -->
+    <!-- Empty means follow the Plasma font (Kirigami.Theme.defaultFont). A
+         stored name that is no longer installed renders in the Plasma font too,
+         but is kept as is, so the font comes back once it is reinstalled and
+         plasmashell restarted. -->
     <entry name="desktopFontFamily" type="String"><default></default></entry>
     <entry name="desktopFontSize" type="Int"><default>34</default></entry>
     <entry name="desktopFontWeight" type="Int"><default>700</default></entry>
     <entry name="desktopOverflow" type="String"><default>fit</default></entry>
     <entry name="desktopAnimation" type="String"><default>slide</default></entry>
     <!-- DESIGN.md decision 80: the next line under the current one, blurred
-         until it becomes the current line. The blur is a percentage from 0,
-         no blur, to 100, in steps of 5, and scales with the font size. No
-         panel counterpart for either key: a panel has no room for a third
-         line of text (decision 39), and the widget never shows the next
-         line there. -->
+         until it becomes the current line. No panel counterpart for either key:
+         a panel has no room for a third line of text (decision 39). -->
     <entry name="desktopShowNextLine" type="Bool"><default>true</default></entry>
     <entry name="desktopNextLineBlur" type="Int"><default>25</default></entry>
     <!-- DESIGN.md decision 78: what the secondary lyrics under each line
          show, translation, romanization or none. -->
     <entry name="desktopSecondaryLyricSource" type="String"><default>translation</default></entry>
     <entry name="desktopSecondaryLyricColorEnabled" type="Bool"><default>false</default></entry>
-    <!-- Matches the alpha the secondary lyrics take from the text colour
-         while desktopSecondaryLyricColorEnabled is off, and the appearance
-         pages copy the text colour in at that alpha when the switch is
-         turned on over this default, so turning it on changes nothing until
-         the colour is actually edited. -->
+    <!-- Matches the alpha the secondary lyrics take from the text colour while
+         desktopSecondaryLyricColorEnabled is off, so turning that on changes
+         nothing until the colour is actually edited. -->
     <entry name="desktopSecondaryLyricColor" type="String"><default>#adfffaf5</default></entry>
     <!-- Off: the secondary lyrics take the family, size and weight the main
          lyrics are drawn in, upright. On: the four entries after it apply
-         instead. The family follows desktopFontFamily's rule; the size is in
-         pixels, not relative to the main lyrics'; the weight snaps onto a
-         real face of the family in the slant drawn. Size and weight default
-         to the main lyrics' defaults, and the appearance pages copy the
-         main lyrics' family, size and weight in when the switch is turned on
-         while all four are still at their defaults. -->
+         instead. -->
     <entry name="desktopSecondaryLyricFontEnabled" type="Bool"><default>false</default></entry>
     <entry name="desktopSecondaryLyricFontFamily" type="String"><default></default></entry>
     <entry name="desktopSecondaryLyricFontSize" type="Int"><default>34</default></entry>
@@ -70,11 +58,8 @@
     <entry name="desktopSecondaryLyricFontItalic" type="Bool"><default>false</default></entry>
     <!-- The four entries below are retained only so that
          ThemePolicy.migrateConfiguration can carry a version 0 or 1 instance
-         over to desktopSecondaryLyricSource,
-         desktopSecondaryLyricColorEnabled and desktopSecondaryLyricColor;
-         nothing reads them after that.
-         desktopShowTranslation said whether to show the second line and
-         desktopSecondLineSource which line it was. -->
+         over to desktopSecondaryLyricSource, desktopSecondaryLyricColorEnabled
+         and desktopSecondaryLyricColor; nothing reads them after that. -->
     <entry name="desktopShowTranslation" type="Bool"><default>true</default></entry>
     <entry name="desktopSecondLineSource" type="String"><default>translation</default></entry>
     <entry name="desktopSecondLineColorEnabled" type="Bool"><default>false</default></entry>
@@ -83,53 +68,35 @@
 
     <!-- Off restores DESIGN.md decision 38's wakeup profile exactly: it empties
          the word Repeater's model and the particle layer, which is also what
-         stops the per-frame FrameAnimation. Since decision 77 that clock runs
-         while (effectiveWords.length > 0 || lyricPositionMs < lyric.particlesAliveUntilMs)
-         && Playing && (panelMode || shouldBeVisible): with this entry on, it
-         no longer stops the moment the line without words (an interlude, a
-         blank line, the end of the track) begins, but runs on until the last
-         particle of the lines before has faded, up to about 2 s after
-         them; desktopWordParticles off drops that extension. No combination
-         of the colour and effect settings below substitutes for this entry:
-         three identical colours neutralise the look, but the clock keeps
-         running because nothing can tell it the colours match.
-         desktopWordByWordSynthetic below does not weaken this claim: it is only
-         ever consulted while this entry is true (see LyricsView.qml's
-         effectiveWords), so turning this off silences the synthesized clock
-         along with the real one no matter what the synthetic entry holds. What
-         it does change, independently of this entry, is the previously-free
-         case: a track whose document carries no real word timings used to
-         leave this clock permanently disarmed at zero cost; with the synthetic
-         entry on, such a track now arms it too. -->
+         stops the per-frame FrameAnimation. No combination of the colour and
+         effect settings below substitutes for this entry: three identical
+         colours neutralise the look, but the clock keeps running because
+         nothing can tell it the colours match. desktopWordByWordSynthetic below
+         is only ever consulted while this entry is true. -->
     <entry name="desktopWordByWord" type="Bool"><default>true</default></entry>
     <!-- DESIGN.md's synthetic word-by-word decision: fabricates a per-character
-         timeline, evenly dividing the line's own duration by character count,
-         for a document whose lyric source provides no word timings at all.
-         Document-level, not line-level (see LyricSource::currentSyntheticWords):
-         a document with real words on even one line never synthesizes on any
-         of its other lines. Off by default, unlike desktopWordByWord above
-         (which is opt-out): this one is opt-in, because it spends the wakeup
-         budget decision 38 exists to protect on tracks that cost nothing today. -->
+         timeline for a document whose lyric source provides no word timings at
+         all. Document-level, not line-level (see
+         LyricSource::currentSyntheticWords): a document with real words on even
+         one line never synthesizes on any of its other lines. Opt-in, because
+         it spends the wakeup budget decision 38 exists to protect on tracks
+         that cost nothing today. -->
     <entry name="desktopWordByWordSynthetic" type="Bool"><default>false</default></entry>
     <entry name="desktopWordUnsungColor" type="String"><default>#8cfffaf5</default></entry>
     <entry name="desktopWordActiveColor" type="String"><default>#e6fffaf5</default></entry>
     <entry name="desktopWordSungColor" type="String"><default>#c4fffaf5</default></entry>
-    <!-- No panel counterpart for the two lift keys, the same asymmetry
-         decision 40 settled for desktopHideAnimationMs: a panel sets the
-         widget's height itself, so a lifted word is clipped and the setting
-         would be a control that visibly does nothing. -->
+    <!-- No panel counterpart for the two lift keys, as for
+         desktopHideAnimationMs (decision 40): a panel sets the widget's height
+         itself, so a lifted word is clipped. -->
     <entry name="desktopWordLift" type="Bool"><default>true</default></entry>
     <entry name="desktopWordLiftPercent" type="Int"><default>14</default></entry>
     <entry name="desktopWordBrightness" type="Bool"><default>true</default></entry>
     <entry name="desktopWordBrightnessPercent" type="Int"><default>60</default></entry>
     <entry name="desktopWordBlurGlow" type="Bool"><default>false</default></entry>
     <!-- DESIGN.md decision 77. With desktopWordParticleColorEnabled off, the
-         particles take desktopWordActiveColor at full opacity.
+         particles take desktopWordActiveColor at full opacity;
          desktopWordParticleColor defaults to that key's default at full
-         opacity, so turning desktopWordParticleColorEnabled on leaves the
-         particles as they were only while desktopWordActiveColor is still at
-         its default; once that has been edited, the particles take
-         desktopWordParticleColor instead. -->
+         opacity. -->
     <entry name="desktopWordParticles" type="Bool"><default>true</default></entry>
     <entry name="desktopWordParticleColorEnabled" type="Bool"><default>false</default></entry>
     <entry name="desktopWordParticleColor" type="String"><default>#fffaf5</default></entry>
@@ -137,11 +104,8 @@
     <entry name="desktopShowTrackInfo" type="Bool"><default>true</default></entry>
     <entry name="desktopTrackInfoLayout" type="String"><default>single</default></entry>
     <!-- True: track info uses whatever family the lyrics actually render in,
-         and desktopTrackInfoFontFamily is ignored. False: that key applies,
-         with the same empty-means-Plasma-font rule as desktopFontFamily. Two
-         keys, like desktopSecondaryLyricColorEnabled and
-         desktopSecondaryLyricColor, rather than one string with a reserved
-         marker value. -->
+         and desktopTrackInfoFontFamily is ignored. Two keys rather than one
+         string with a reserved marker value. -->
     <entry name="desktopTrackInfoFontSameAsLyrics" type="Bool"><default>true</default></entry>
     <entry name="desktopTrackInfoFontFamily" type="String"><default></default></entry>
     <entry name="desktopTrackInfoFontSize" type="Int"><default>19</default></entry>
@@ -151,41 +115,33 @@
     <entry name="desktopTrackInfoStrokeColor" type="String"><default>#cc000000</default></entry>
     <entry name="desktopTrackInfoOverflow" type="String"><default>fit</default></entry>
 
-    <!-- DESIGN.md decision 40: deliberately asymmetric with the panel group
-         below. desktopHideAnimationMs has no panel counterpart because the
-         panel never animates, it hides via Plasmoid.status, not opacity,
-         so a panel copy would be a SpinBox that visibly does nothing. -->
+    <!-- DESIGN.md decision 40: desktopHideAnimationMs has no panel counterpart
+         because the panel never animates: it hides via Plasmoid.status, not
+         opacity. -->
     <entry name="desktopAutoHide" type="Bool"><default>false</default></entry>
     <entry name="desktopHideDelaySec" type="Int"><default>5</default></entry>
     <entry name="desktopHideAnimationMs" type="Int"><default>1000</default></entry>
     <entry name="desktopHideNonMusic" type="Bool"><default>true</default></entry>
-    <!-- DESIGN.md decision 81: how long before its start the next line may
-         move into the current place. Shared by both sets, like
-         desktopHideAnimationMs: it is timing, not looks. No panel
-         counterpart: a panel widget, popup included, keeps a lead of 0.
-         min and max do not hold while the applet loads. Measured with
-         KConfig 6.30.0: a KConfigLoader built from a KConfigGroup, as
-         libplasma builds it, reads an out of range value as stored and
-         clamps it only after read() or load(). With libplasma 6.7.5 under
-         plasmoidviewer, gdb saw neither called after
-         Plasma::Applet::configScheme() built the loader; the disassembly of
-         Plasma::Applet::configChanged() shows it calls load(), so the value
-         is in range only once that has run. So main.qml clamps a hand
+    <!-- DESIGN.md decision 81: how long before its start the next line may move
+         into the current place. No panel counterpart: a panel widget, popup
+         included, keeps a lead of 0. min and max do not hold while the applet
+         loads: a KConfigLoader built from a KConfigGroup, as libplasma builds
+         it, reads an out of range value as stored and clamps it only after
+         read() or load() (KConfig 6.30.0). libplasma 6.7.5 calls neither after
+         Plasma::Applet::configScheme() has built the loader;
+         Plasma::Applet::configChanged() calls load(). So main.qml clamps a hand
          edited value itself. -->
     <entry name="desktopLeadInMs" type="Int"><default>2000</default><min>0</min><max>5000</max></entry>
 
     <!-- DESIGN.md decision 76: auto follows whether the Plasma style, which
-         draws the plate and the panel, is light or dark; light and dark pin
-         one set. The desktopXxx keys above are the dark set; each
-         desktopLightXxx below is the light copy of the key with the same
-         suffix, read instead of it while the light set is in effect.
-         ThemePolicy.js lists the suffixes that have a copy. The light
-         defaults put warm near black ink, at the dark set's alphas, on the
-         plate a light style draws; the solid plate and outline turn white.
-         Brightening is off because it fades a word toward opaque white,
-         which on dark ink makes the word being sung the palest one on the
-         line. Particles are off for the same kind of reason: in the colour
-         of dark ink they are specks on the plate, not points of light. -->
+         draws the plate and the panel, is light or dark; light and dark pin one
+         set. The desktopXxx keys above are the dark set; each desktopLightXxx
+         below is the light copy of the key with the same suffix. ThemePolicy.js
+         lists the suffixes that have a copy. Brightening is off because it
+         fades a word toward opaque white, which on dark ink makes the word
+         being sung the palest one on the line. Particles are off because in the
+         colour of dark ink they are specks on the plate, not points of light.
+         -->
     <entry name="desktopThemeMode" type="String"><default>auto</default></entry>
     <entry name="desktopLightPlateMode" type="String"><default>ksvg</default></entry>
     <entry name="desktopLightSolidColor" type="String"><default>#99ffffff</default></entry>
@@ -236,19 +192,14 @@
     <entry name="panelTextColor" type="String"><default>#fffaf5</default></entry>
     <entry name="panelStroke" type="Bool"><default>false</default></entry>
     <entry name="panelStrokeColor" type="String"><default>#cc000000</default></entry>
-    <!-- See desktopFontFamily's comment above; same rule, panel copy. -->
     <entry name="panelFontFamily" type="String"><default></default></entry>
     <entry name="panelFontSize" type="Int"><default>16</default></entry>
     <entry name="panelFontWeight" type="Int"><default>400</default></entry>
     <entry name="panelOverflow" type="String"><default>fit</default></entry>
     <entry name="panelAnimation" type="String"><default>fade</default></entry>
-    <!-- See desktopSecondaryLyricSource's comment above; panel copy, off by
-         default. -->
     <entry name="panelSecondaryLyricSource" type="String"><default>none</default></entry>
     <entry name="panelSecondaryLyricColorEnabled" type="Bool"><default>false</default></entry>
     <entry name="panelSecondaryLyricColor" type="String"><default>#adfffaf5</default></entry>
-    <!-- See desktopSecondaryLyricFontEnabled's comment above; panel copy,
-         with the panel's main lyric defaults. -->
     <entry name="panelSecondaryLyricFontEnabled" type="Bool"><default>false</default></entry>
     <entry name="panelSecondaryLyricFontFamily" type="String"><default></default></entry>
     <entry name="panelSecondaryLyricFontSize" type="Int"><default>16</default></entry>
@@ -262,7 +213,6 @@
     <entry name="panelLineHeight" type="Int"><default>125</default></entry>
 
     <entry name="panelWordByWord" type="Bool"><default>true</default></entry>
-    <!-- See desktopWordByWordSynthetic's comment above; same decision, panel copy. -->
     <entry name="panelWordByWordSynthetic" type="Bool"><default>false</default></entry>
     <entry name="panelWordUnsungColor" type="String"><default>#8cfffaf5</default></entry>
     <entry name="panelWordActiveColor" type="String"><default>#e6fffaf5</default></entry>
@@ -270,17 +220,15 @@
     <entry name="panelWordBrightness" type="Bool"><default>true</default></entry>
     <entry name="panelWordBrightnessPercent" type="Int"><default>60</default></entry>
     <entry name="panelWordBlurGlow" type="Bool"><default>false</default></entry>
-    <!-- See desktopWordParticles's comment above; same decision, panel copy.
-         Unlike the lift keys these do have one: in a panel the particle layer
-         is clipped to the widget's own bounds, and the particles show within
-         them. -->
+    <!-- Unlike the lift keys these do have a panel copy: in a panel the
+         particle layer is clipped to the widget's own bounds, and the particles
+         show within them. -->
     <entry name="panelWordParticles" type="Bool"><default>true</default></entry>
     <entry name="panelWordParticleColorEnabled" type="Bool"><default>false</default></entry>
     <entry name="panelWordParticleColor" type="String"><default>#fffaf5</default></entry>
 
     <entry name="panelShowTrackInfo" type="Bool"><default>false</default></entry>
     <entry name="panelTrackInfoLayout" type="String"><default>single</default></entry>
-    <!-- See desktopTrackInfoFontSameAsLyrics's comment above; panel copy. -->
     <entry name="panelTrackInfoFontSameAsLyrics" type="Bool"><default>true</default></entry>
     <entry name="panelTrackInfoFontFamily" type="String"><default></default></entry>
     <entry name="panelTrackInfoFontSize" type="Int"><default>12</default></entry>
@@ -294,9 +242,6 @@
     <entry name="panelHideDelaySec" type="Int"><default>5</default></entry>
     <entry name="panelHideNonMusic" type="Bool"><default>true</default></entry>
 
-    <!-- See the desktopLight block above; same decision, panel copy, minus
-         the two lift keys and the two next line keys the panel does not
-         have. -->
     <entry name="panelThemeMode" type="String"><default>auto</default></entry>
     <entry name="panelLightPlateMode" type="String"><default>ksvg</default></entry>
     <entry name="panelLightSolidColor" type="String"><default>#99ffffff</default></entry>

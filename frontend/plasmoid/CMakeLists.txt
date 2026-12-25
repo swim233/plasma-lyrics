@@ -1,7 +1,6 @@
 # metadata.json's KPlugin.Version is what Plasma shows the user (widget list,
 # System Settings) and cannot be generated from project(VERSION) --
-# plasma_install_package() takes the package directory as-is. Catch drift
-# between the two at configure time instead of at release time.
+# plasma_install_package() takes the package directory as-is.
 file(READ "${CMAKE_CURRENT_SOURCE_DIR}/package/metadata.json" _metadata_json)
 string(JSON _metadata_version GET "${_metadata_json}" KPlugin Version)
 if(NOT _metadata_version STREQUAL PROJECT_VERSION)
@@ -37,27 +36,17 @@ if(BUILD_TESTING)
     # the run and would swallow one installed around it.
     #
     # NOT COVERED: a loop raised while THE FIRST TEST FILE QuickTest LOADS is
-    # being loaded -- tst_appearance.qml, by sort order -- on a
-    # journald-enabled Qt (Arch's) in a ctest run without a controlling
-    # terminal: an agent's shell, or CI's Arch job. QTestLog is not active yet,
-    # so Qt's default handler applies: the warning carries no "QWARN :" prefix
-    # and goes to sd_journal_send() (see core/tests/CMakeLists.txt) instead of
-    # ctest's pipe -- into the real journal on a developer machine, dropped in
-    # CI's container, which has no journal socket. Run from a terminal, the
-    # same handler writes to stderr and ctest fails; so does CI's Debian 13
-    # job, whose Qt has no journald output at all.
+    # being loaded -- tst_appearance.qml, by sort order -- on a journald-enabled
+    # Qt (Arch's) in a ctest run without a controlling terminal: an agent's
+    # shell, or CI's Arch job. QTestLog is not active yet, so Qt's default
+    # handler applies: the warning carries no "QWARN :" prefix and goes to
+    # sd_journal_send() (see core/tests/CMakeLists.txt) instead of ctest's pipe.
     #
-    # The hole is exactly one file wide because QuickTest loads and runs each
-    # file in sequence rather than loading all documents up front. It is empty
-    # as long as tst_appearance.qml's top-level declarations inside the
-    # TestCase are Component blocks that only a test function creates and
-    # binding-free QtObject stubs, which emit nothing while loading. Adding a
-    # test file that sorts earlier would move the uncovered region to that
+    # The hole is empty as long as tst_appearance.qml's top-level declarations
+    # inside the TestCase are Component blocks that only a test function creates
+    # and binding-free QtObject stubs, which emit nothing while loading. Adding
+    # a test file that sorts earlier would move the uncovered region to that
     # file.
-    #
-    # The prefix is the marker: a loop you can see with
-    # QT_FORCE_STDERR_LOGGING=1 but which carries no "QWARN :" is one this gate
-    # cannot catch on a journald-enabled Qt without a controlling terminal.
     set_tests_properties(tst_appearance PROPERTIES
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;LC_ALL=C.UTF-8"
         FAIL_REGULAR_EXPRESSION "Binding loop")

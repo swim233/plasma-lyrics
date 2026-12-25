@@ -7,11 +7,8 @@ import io.github.swim233.lyrics
 // DESIGN.md decisions 41 and 79. The global offset lives in the LyricStore
 // SQLite database rather than kcfg (unlike every other tab), so this page
 // cannot use the cfg_ auto-binding the other tabs rely on -- it goes through
-// KDE's official non-kcfg hooks instead (`AppletConfiguration.qml`'s
-// Apply/OK path calls saveConfig() and gates the Apply button on
-// unsavedChanges), the same pair the shell already offers third-party config
-// pages for exactly this case. The current song's own offset is committed by
-// the same Apply, through the daemon's SetOffsetForTrack.
+// KDE's official non-kcfg hooks instead: `AppletConfiguration.qml`'s Apply/OK
+// path calls saveConfig() and gates the Apply button on unsavedChanges.
 Kirigami.ScrollablePage {
     id: page
 
@@ -39,13 +36,9 @@ Kirigami.ScrollablePage {
     // - After Apply, Cancel or Escape (:472-481) and switching to another
     //   page (openCategory(), :290-296) no longer prompt, since Apply
     //   disabled the button, so a per-song answer still on its way is lost.
-    // Kept anyway (DESIGN.md decision 41's accepted-residue note): it is
-    // free, strictly better than nothing, and someone dialing in an offset by
-    // ear mostly lives on the Apply path.
+    // Kept anyway: see DESIGN.md decision 41's accepted-residue note.
 
     GlobalConfig { id: globalConfig }
-    // A snapshot reader like each widget's own, for the current song and its
-    // offset. It only reads the daemon's snapshot file.
     LyricSource { id: lyricSource }
     TrackOffsetEditor {
         id: trackOffset
@@ -61,10 +54,6 @@ Kirigami.ScrollablePage {
         width: parent.width
         spacing: Kirigami.Units.largeSpacing
 
-        // Unlike the "Lyrics Service" tab (restart required) or the three
-        // per-instance tabs (this widget only), this page takes effect
-        // immediately and reaches every widget without a restart -- worth
-        // spelling out since it disagrees with both of its neighbors.
         Kirigami.InlineMessage {
             Layout.fillWidth: true
             visible: true
@@ -83,8 +72,7 @@ Kirigami.ScrollablePage {
             Layout.fillWidth: true
             visible: trackOffset.saveError.length > 0
             type: Kirigami.MessageType.Error
-            // Complete sentences, each translated whole: what failed, then
-            // the daemon's own reason when that says more.
+            // Complete sentences, each translated whole.
             text: trackOffset.saveErrorDetail.length > 0
                 ? i18n("Could not save this song's offset. The setting was not applied.")
                     + "\n" + trackOffset.saveErrorDetail
@@ -102,8 +90,8 @@ Kirigami.ScrollablePage {
             QQC2.Label {
                 visible: globalConfig.enabled
                 Layout.fillWidth: true
-                // Capped and styled as AppearanceSection's formDescription
-                // labels; the first one's comments there have the reasons.
+                // Capped for the reason AppearanceSection's formDescription
+                // gives.
                 Layout.maximumWidth: Kirigami.Units.gridUnit * 26
                 wrapMode: Text.WordWrap
                 color: Kirigami.Theme.disabledTextColor
@@ -132,7 +120,6 @@ Kirigami.ScrollablePage {
                 Kirigami.FormData.label: i18n("This song's offset:")
                 spacing: Kirigami.Units.smallSpacing
                 QQC2.SpinBox {
-                    // Both SpinBoxes share the store's range (decision 79).
                     from: -globalConfig.maximumOffsetMs
                     to: globalConfig.maximumOffsetMs
                     stepSize: 100

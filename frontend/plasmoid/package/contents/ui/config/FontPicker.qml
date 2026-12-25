@@ -11,25 +11,15 @@ import "../FontPolicy.js" as FontPolicy
 // A combo box whose popup is a searchable list of the installed families. The
 // model stays empty on purpose: the desktop style sizes a ComboBox from the
 // widest entry in its model, and with every family name in it that would make
-// this the widest control on the page. displayText is set directly instead,
-// and the list lives in the popup, which sits in the window's overlay and so
-// cannot widen the form at all.
+// this the widest control on the page.
 //
-// This only reports what the user picked; AppearanceSection turns that into
-// config keys. Picking the "(not installed)" entry reports nothing, so a
-// stored family that is missing stays stored until the user picks another.
+// Picking the "(not installed)" entry reports nothing, so a stored family that
+// is missing stays stored until the user picks another.
 QQC2.ComboBox {
     id: root
 
-    // The FontCatalog singleton, or a stand-in with the same functions in
-    // tests.
     required property var fontCatalog
-    // <form>FontFamily, or <form>TrackInfoFontFamily for the track-info
-    // picker: empty follows the Plasma font.
     property string storedFamily: ""
-    // The track-info picker offers "Same as lyrics" as well; `sameAsLyrics`
-    // is <form>TrackInfoFontSameAsLyrics and `lyricFamily` the family the
-    // lyrics actually render in, which that entry is drawn in.
     property bool offerSameAsLyrics: false
     property bool sameAsLyrics: false
     property string lyricFamily: ""
@@ -42,8 +32,6 @@ QQC2.ComboBox {
     readonly property alias entryList: entryList
 
     readonly property string systemFamily: Kirigami.Theme.defaultFont.family
-    // One of "same", "system", "missing" or "font": which entry the stored
-    // configuration corresponds to.
     readonly property string currentKind: {
         if (root.offerSameAsLyrics && root.sameAsLyrics) {
             return "same";
@@ -53,12 +41,10 @@ QQC2.ComboBox {
         }
         return FontPolicy.isMissing(root.fontCatalog, root.storedFamily) ? "missing" : "font";
     }
-    // The listed name of the stored family when currentKind is "font": a
-    // name saved under another locale is shown as this locale lists it.
+    // A name saved under another locale is shown as this locale lists it.
     readonly property string currentFamily: root.currentKind === "font"
         ? root.fontCatalog.resolveFamily(root.storedFamily)
         : ""
-    // What the closed box says, before the box elides it to its width.
     readonly property string currentLabel: root.entryText(root.currentKind,
         root.currentKind === "missing" ? root.storedFamily : root.currentFamily)
 
@@ -75,8 +61,8 @@ QQC2.ComboBox {
         }
     }
 
-    // A missing family cannot be drawn in itself; it renders in the Plasma
-    // font, which is also what the widget falls back to.
+    // A missing family renders in the Plasma font, which is also what the
+    // widget falls back to.
     function renderFamily(kind, family) {
         switch (kind) {
         case "same":
@@ -169,7 +155,6 @@ QQC2.ComboBox {
     // Nothing to step through with the wheel, and accepting the event would
     // stop the page from scrolling while the pointer is over this control.
     wheelEnabled: false
-    // The closed box shows the current choice in the family it stands for.
     font.family: root.renderFamily(root.currentKind, root.currentFamily)
     // Drawn by the field below rather than by the style. org.kde.desktop,
     // the style plasmashell's config dialog uses, paints displayText from
@@ -286,9 +271,6 @@ QQC2.ComboBox {
                         id: entryList
 
                         property var entries: []
-                        // How many rows at the top are pinned entries
-                        // rather than families; the last one draws a
-                        // separator.
                         property int pinnedCount: 0
 
                         clip: true
@@ -315,9 +297,6 @@ QQC2.ComboBox {
                                     id: nameLabel
                                     anchors.left: parent.left
                                     anchors.verticalCenter: parent.verticalCenter
-                                    // The name keeps its full width whenever
-                                    // it fits; the other names get what is
-                                    // left.
                                     width: Math.min(implicitWidth, parent.width)
                                     text: entryDelegate.modelData.text
                                     font.family: entryDelegate.modelData.renderFamily
@@ -335,8 +314,6 @@ QQC2.ComboBox {
                                         ? root.fontCatalog.alternateNames(entryDelegate.modelData.family).join(", ")
                                         : ""
                                     elide: Text.ElideRight
-                                    // Same styling as the formDescription
-                                    // labels in AppearanceSection.
                                     color: entryDelegate.highlighted ? Kirigami.Theme.highlightedTextColor : Kirigami.Theme.disabledTextColor
                                     font: Kirigami.Theme.smallFont
                                 }

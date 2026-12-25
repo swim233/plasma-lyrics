@@ -9,10 +9,9 @@ Kirigami.ScrollablePage {
 
     property bool unsavedChanges: backend.dirty
     property bool saveFailed: false
-    // save() itself refuses an empty manual address just as much as a
-    // malformed one, so the buttons stay disabled either way -- but an
-    // empty field is what every "Custom address" selection starts from, not
-    // a mistake the user made yet, so the error banner waits for actual
+    // save() refuses an empty manual address just as much as a malformed one,
+    // but an empty field is what every "Custom address" selection starts from,
+    // not a mistake the user made yet, so the error banner waits for actual
     // input before judging it.
     readonly property bool proxySaveBlocked: backend.proxyMode === "manual"
         && backend.proxyUrlError(backend.proxyUrl) !== ""

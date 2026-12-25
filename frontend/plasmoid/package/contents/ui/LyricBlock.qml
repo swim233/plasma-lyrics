@@ -6,7 +6,6 @@ Item {
     id: root
 
     property string lyricText: ""
-    // The secondary lyrics the user picked -- translation or romanization.
     property string secondaryLyricText: ""
     property color textColor: "white"
     // Defaults to the alpha the secondary lyrics take from the text colour
@@ -18,9 +17,6 @@ Item {
     property string fontFamily: Kirigami.Theme.defaultFont.family
     property int fontSize: 34
     property int fontWeight: Font.Normal
-    // The secondary lyrics' font as drawn (DESIGN.md decision 78): LyricsView
-    // passes the lyric's own unless the secondary lyrics have one of their
-    // own, so by default they follow it. Only these are ever italic.
     property string secondaryLyricFontFamily: root.fontFamily
     property int secondaryLyricFontSize: root.fontSize
     property int secondaryLyricFontWeight: root.fontWeight
@@ -40,10 +36,8 @@ Item {
     property real lineHeightFactor: 1.25
 
     // The next line's shape and look (DESIGN.md decision 80), for the lyric
-    // itself: LyricLine's staticFit, and the share of nextLineColor and
-    // nextLineStrokeColor it is drawn in. The secondary lyrics are never
-    // shown on a next line; secondaryLyricOpacity fades them in as the line
-    // becomes the current one.
+    // itself. The secondary lyrics are never shown on a next line;
+    // secondaryLyricOpacity fades them in as the line becomes the current one.
     property bool staticFit: false
     property color nextLineColor: root.textColor
     property color nextLineStrokeColor: root.strokeColor
@@ -52,8 +46,7 @@ Item {
 
     // How blurred the block is, both lines of it, as the standard deviation
     // (logical pixels, in this block's own unscaled coordinates) of the
-    // Gaussian it is meant to look like. 0 is no effect at all: no layer, no
-    // MultiEffect.
+    // Gaussian it is meant to look like.
     property real blurSigma: 0
     // Room left around the lines in the blur's source, so the blur fades out
     // inside the texture instead of stopping at its edge. Fixed while the
@@ -63,28 +56,22 @@ Item {
 
     implicitHeight: origin.implicitHeight + (secondaryLyric.visible ? secondaryLyric.implicitHeight : 0)
     height: implicitHeight
-    // One line box of the lyric, and of the secondary lyrics, whatever the
-    // two hold right now.
     readonly property real lineHeight: origin.lineHeight
     readonly property real secondaryLineHeight: secondaryLyric.lineHeight
 
     // For AnimatedLyric's particle layer (DESIGN.md decision 77). Only the
-    // lyric itself spawns particles, never the secondary lyrics; its line
-    // sits at this block's top left. particlesWanted only on the current
-    // block.
+    // lyric itself spawns particles, never the secondary lyrics.
     property bool particlesWanted: false
     readonly property var particleLine: origin.particleLine
     readonly property real particleScrollOffset: origin.particleScrollOffset
 
     // MultiEffect does not blur the item it is given in place: it draws a
-    // blurred copy over its own geometry and leaves the source to be drawn
-    // too, so the source is made transparent while the effect draws it
-    // (opacity 0 hides it from the scene, not from the effect, and unlike
-    // `visible` it leaves LyricLine's marquee condition alone). The copy is
-    // exactly as large as the source, and neither autoPaddingEnabled nor
-    // paddingRect widens what is sampled (see LyricLine's halo), so the room
-    // for the blur is part of the source itself: this holder, larger than the
-    // block by blurPadding on every side.
+    // blurred copy over its own geometry and leaves the source to be drawn too,
+    // so the source is made transparent while the effect draws it (opacity 0
+    // hides it from the scene, not from the effect, and unlike `visible` it
+    // leaves LyricLine's marquee condition alone). Neither autoPaddingEnabled
+    // nor paddingRect widens what is sampled (see LyricLine's halo), so the
+    // room for the blur is part of the source itself.
     Item {
         id: lyricHolder
         x: -root.blurPadding
@@ -125,9 +112,8 @@ Item {
         }
 
         // The secondary lyrics stay whole-line on purpose: word timings belong
-        // to the lyric itself, and neither a translation nor a romanization line
-        // is aligned to them (DESIGN.md 26 already treats the secondary lyrics as
-        // the weaker of the two).
+        // to the lyric itself, and neither a translation nor a romanization
+        // line is aligned to them (DESIGN.md 26).
         LyricLine {
             id: secondaryLyric
             x: root.blurPadding
