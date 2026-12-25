@@ -11,9 +11,8 @@ class VisibilityPolicyTest : public QObject
     Q_OBJECT
 
 private Q_SLOTS:
-    // The six-input truth table, including the "undetermined" row and the
-    // service-unavailable exception. determined is set last, after the other
-    // five, so every row goes through evaluateColdStart().
+    // determined is set last, after the other five, so every row goes through
+    // evaluateColdStart().
     void truthTable()
     {
         struct Row
@@ -80,12 +79,10 @@ private Q_SLOTS:
         }
     }
 
-    // With auto-hide off (the default, DESIGN.md decision 40) every property
-    // main.qml binds may equal its C++ default, so each setter returns early
-    // and evaluate() has not run when main.qml's Component.onCompleted first
-    // reads shouldBeVisible, ahead of LyricSource's deferred first reload().
-    // That read has to see "visible", not "hidden" from the undetermined rule
-    // below, which protects a feature that here is not even switched on.
+    // With auto-hide off (DESIGN.md decision 40) every property main.qml binds
+    // may equal its C++ default, so each setter returns early and evaluate()
+    // has not run when main.qml's Component.onCompleted first reads
+    // shouldBeVisible, ahead of LyricSource's deferred first reload().
     void staysVisibleBeforeAnythingIsEverSet()
     {
         VisibilityPolicy policy;
@@ -139,10 +136,8 @@ private Q_SLOTS:
         QVERIFY(policy.shouldBeVisible());
     }
 
-    // Re-arming the hide timer has to react to delayMs changing mid-buffer by
-    // exactly the right amount: neither keeping the original deadline nor
-    // counting a fresh full delayMs from *now*, which would double-count the
-    // time already elapsed.
+    // Neither wrong deadline may pass: the original one, or a fresh full
+    // delayMs from *now*, which would double-count the time already elapsed.
     void adjustsTheHideDeadlineWhenDelayChangesMidBuffer()
     {
         VisibilityPolicy policy;
@@ -169,11 +164,8 @@ private Q_SLOTS:
         QVERIFY(!policy.shouldBeVisible());
     }
 
-    // Companion to the test above: a property that does not change *why* we
-    // are hide-worthy (idle here, so hideNonMusic is irrelevant) still
-    // re-evaluates and must leave the deadline exactly where it was.
     // Restarting the timer with a fresh m_delayMs on every evaluate() call
-    // would push it out.
+    // would push the deadline out.
     void irrelevantPropertyChangeMidBufferDoesNotMoveTheDeadline()
     {
         VisibilityPolicy policy;
@@ -220,15 +212,11 @@ private Q_SLOTS:
 
         policy.setPlaybackStatus(QStringLiteral("Playing"));
         policy.setTrackTitle(QStringLiteral("song2"));
-        // Showing again is never buffered -- this has to be true right away,
-        // no QTRY_VERIFY needed.
+        // No QTRY_VERIFY: showing again is never buffered.
         QVERIFY(policy.shouldBeVisible());
     }
 
-    // Idle beginning *after* cold start, while auto-hide is still off, must be
-    // tracked exactly like idle-already-true-at-cold-start is: cold start here
-    // is *playing*, so evaluateColdStart() records nothing, and flipping the
-    // switch on later must hide immediately rather than start a fresh buffer.
+    // Cold start here is *playing*, so evaluateColdStart() records nothing.
     // Guards against gating m_hideWorthySinceMs's own bookkeeping behind
     // m_enabled.
     void tracksIdleStartEvenWhileDisabledSoEnablingLaterHidesImmediately()
@@ -242,7 +230,7 @@ private Q_SLOTS:
         policy.setLyricState(QStringLiteral("ok"));
         policy.setPlaybackStatus(QStringLiteral("Playing"));
         policy.setTrackTitle(QStringLiteral("song"));
-        policy.setEnabled(false); // the default, spelled out for clarity
+        policy.setEnabled(false);
         policy.setDetermined(true); // cold start: playing, not hide-worthy yet
         QVERIFY(policy.shouldBeVisible());
 
@@ -251,15 +239,12 @@ private Q_SLOTS:
 
         now += 20000; // far past the 5s delay, still disabled
         policy.setEnabled(true);
-        // Hides right away: idle's start was tracked while the switch was off.
         QVERIFY(!policy.shouldBeVisible());
     }
 
     // The `filtered()` conjunct of evaluate()'s rawHideWorthy. truthTable()
     // only reaches evaluateColdStart()'s copy of that logic, because it calls
-    // setDetermined(true) *last*; here "filtered" arrives after it. Without
-    // the conjunct a video starting mid-session, after the widget has settled,
-    // would never hide it.
+    // setDetermined(true) *last*; here "filtered" arrives after it.
     void filteredBecomingTruePostDeterminationHidesAfterTheBuffer()
     {
         VisibilityPolicy policy;
@@ -279,12 +264,11 @@ private Q_SLOTS:
         QTRY_VERIFY(!policy.shouldBeVisible()); // buffer elapses for real
     }
 
-    // The `!m_stale` conjunct on the same evaluate() path: stale and idle
-    // arrive together after cold start. Decision 40: never hide while
-    // !serviceAvailable || stale, and no setting changes that. A daemon crash
-    // mid-session typically also makes the last-known playback state look
-    // idle, and would otherwise hide LyricsView.qml's Loader, the one surface
-    // telling the user about the crash.
+    // The `!m_stale` conjunct on the same evaluate() path. Decision 40: never
+    // hide while !serviceAvailable || stale. A daemon crash mid-session
+    // typically also makes the last-known playback state look idle, and hiding
+    // would take away LyricsView.qml's Loader, the one surface telling the
+    // user about the crash.
     void staleBecomingTruePostDeterminationStaysVisibleWithNoTimerArmed()
     {
         VisibilityPolicy policy;
@@ -329,8 +313,6 @@ private Q_SLOTS:
 
         now += 10000; // idle for 10s -- far past the 5s delay -- switch still off
         policy.setEnabled(true); // user ticks the master switch on
-        // Hides right away: the buffer had already run out while the switch
-        // was off, so there is nothing left to wait for.
         QVERIFY(!policy.shouldBeVisible());
     }
 };

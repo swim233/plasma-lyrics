@@ -4,9 +4,7 @@ import org.kde.kirigami as Kirigami
 import "../package/contents/ui" as LyricsUi
 import "../package/contents/ui/FontPolicy.js" as FontPolicy
 
-// The font family the renderer draws in (DESIGN.md decision 30): which family
-// reaches which drawn and measuring text item, and FontPolicy.js's rules for
-// turning the stored settings into that family and a real face's weight.
+// The font family the renderer draws in (DESIGN.md decision 30).
 //
 // Every top-level object below is a Component, for the load-time reason
 // tst_appearance.qml's header gives. This file sorts after that one, so a
@@ -33,7 +31,6 @@ TestCase {
         { startMs: 1000, endMs: 2000, text: "cd" }
     ]
 
-    // tst_appearance.qml's stand-in for LyricSource, with secondary lyrics.
     Component {
         id: fakeSourceComponent
         QtObject {
@@ -96,8 +93,7 @@ TestCase {
         return findAll(item, o => o.font !== undefined && o.text !== undefined);
     }
 
-    // The TextMetrics and FontMetrics each LyricLine sizes itself with. They
-    // are not Items, so they live in `resources`, not `children`.
+    // They are not Items, so they live in `resources`, not `children`.
     function metricsUnder(item) {
         const out = [];
         const lines = findAll(item, o => o.lineText !== undefined && o.wordMode !== undefined);
@@ -132,8 +128,6 @@ TestCase {
     function test_curveRenderingIncludesOutlinesAndHalos() {
         const view = createView({ currentWords: twoWords, positionMs: 500 }, { wordBlurGlow: true });
         const lyric = lyricOf(view);
-        // The secondary line has eight outline copies. The active word also
-        // has a separate Text in its halo, which must use the same renderer.
         tryVerify(() => textsUnder(lyric).filter(t => t.text === "second line").length === 9);
         tryVerify(() => textsUnder(lyric).filter(t => t.text === "ab").length === 2);
         for (const item of textsUnder(view)) {
@@ -154,15 +148,14 @@ TestCase {
     function test_wholeLineLyricAndSecondaryLyricsUseTheLyricFamily() {
         const view = createView({}, { fontFamily: lyricTestFamily, trackInfoFontFamily: trackTestFamily });
         const lyric = lyricOf(view);
-        // Each line is the Text itself plus eight outline copies; asserting
-        // the counts keeps the loop below from passing over an empty list.
+        // Asserting the counts keeps the loop below from passing over an empty
+        // list.
         tryVerify(() => textsUnder(lyric).filter(t => t.text === "abcd").length === 9);
         const texts = textsUnder(lyric);
         compare(texts.filter(t => t.text === "second line").length, 9);
         compareFamilies(texts, lyricTestFamily);
     }
 
-    // The TextMetrics and FontMetrics of the lines showing `text`.
     function metricsOfLines(item, text) {
         const out = [];
         const lines = findAll(item, o => o.lineText === text && o.wordMode !== undefined);
@@ -188,12 +181,7 @@ TestCase {
         }
     }
 
-    // DESIGN.md decision 78. The secondary lyrics' own font -- here given
-    // to LyricsView already resolved, as main.qml does -- applies only while
-    // its switch is on; off, they draw and measure in the lyric's family,
-    // size and weight, upright, whatever their own keys hold. Either way the
-    // lyric itself is unaffected, and the switch takes effect without a
-    // rebuild.
+    // DESIGN.md decision 78.
     function test_secondaryLyricsTakeTheirOwnFontOnlyWhileItIsOn() {
         const view = createView({}, {
             fontFamily: lyricTestFamily, fontSize: 30, fontWeight: Font.Bold,
@@ -235,10 +223,8 @@ TestCase {
         compareFamilies(texts, lyricTestFamily);
     }
 
-    // Whether a word-timed line fits or falls back to the whole line, and
-    // the pixel size its words share, come from the TextMetrics; the clip
-    // height comes from the FontMetrics. Measuring another family than the
-    // one drawn gets the size or the clip wrong.
+    // Measuring another family than the one drawn gets the words' shared pixel
+    // size or the clip height wrong.
     function test_measuringFollowsTheFamilyThatIsDrawn() {
         const view = createView({ currentWords: twoWords }, { fontFamily: lyricTestFamily, trackInfoFontFamily: trackTestFamily });
         const lyric = lyricOf(view);
@@ -279,17 +265,14 @@ TestCase {
 
     readonly property string plasmaFamily: "Plasma Sans"
 
-    // A stand-in for FontCatalog with a fixed set of families, so these
-    // results do not depend on what is installed (CI has next to nothing).
-    // "Beta Alias" is another name for "Beta Sans", the way a family saved
-    // under one locale is listed under another, and "Microsoft YaHei" the
-    // same for "微软雅黑". Like FontCatalog's contract, weights() knows only
-    // listed names, so a weight snapped against an unlisted name shows up as
-    // an empty face list in snapCalls. Only "Beta Sans" has italic faces,
-    // and not the weights of its upright ones. snapWeight records its
-    // arguments, keeps a weight that is one of the faces and otherwise
-    // returns the heaviest face -- a rule neither nearest-weight nor CSS
-    // matching follows, so such a result can only have come from here.
+    // A fixed set of families, so these results do not depend on what is
+    // installed (CI has next to nothing). The aliases stand for a family saved
+    // under one locale and listed under another. Like FontCatalog's contract,
+    // weights() knows only listed names, so a weight snapped against an
+    // unlisted name shows up as an empty face list in snapCalls. A target that
+    // is none of the faces snaps to the heaviest one -- a rule neither
+    // nearest-weight nor CSS matching follows, so such a result can only have
+    // come from here.
     function fakeCatalog() {
         const faces = { "Alpha": [400], "Beta Sans": [300, 700], "Plasma Sans": [400, 700], "微软雅黑": [400, 700] };
         const italicFaces = { "Beta Sans": [400, 500] };
@@ -333,7 +316,6 @@ TestCase {
 
     function test_policyTrackInfoSameAsLyricsTakesTheLyricsEffectiveFamily() {
         const catalog = fakeCatalog();
-        // Its own stored family is ignored while the switch is on.
         const lyric = FontPolicy.lyricFamily(catalog, "Beta Alias", plasmaFamily);
         compare(FontPolicy.trackInfoFamily(catalog, true, "Alpha", lyric, plasmaFamily), "Beta Sans");
         // The lyric's effective family, not its stored one: with the lyric
@@ -370,9 +352,8 @@ TestCase {
         compare(catalog.snapCalls[1], { weights: [400, 700], target: 600 });
     }
 
-    // DESIGN.md decision 78: in italic, a family with italic faces snaps
-    // among those alone; one without, which Qt slants itself, among its
-    // upright faces. Upright never looks at the italics.
+    // DESIGN.md decision 78: a family without italic faces is one Qt slants
+    // itself, so italic snaps among its upright ones.
     function test_policyRenderWeightSnapsWithinTheSlantDrawn() {
         const catalog = fakeCatalog();
         compare(FontPolicy.renderWeight(catalog, "Beta Sans", 700, true), 500);
@@ -381,7 +362,6 @@ TestCase {
         compare(catalog.snapCalls[1], { weights: [300, 700], target: 700 });
         compare(FontPolicy.renderWeight(catalog, "Alpha", 700, true), 400);
         compare(catalog.snapCalls[2], { weights: [400], target: 700 });
-        // Left out, italic is off: the callers that never draw in italic.
         compare(FontPolicy.renderWeight(catalog, "Beta Sans", 400), 700);
         compare(catalog.snapCalls[3], { weights: [300, 700], target: 400 });
 
@@ -393,8 +373,7 @@ TestCase {
 
     function test_policyLeavesAnUnconfiguredInstanceAsItWas() {
         const catalog = fakeCatalog();
-        // The defaults in config/main.xml: no family, the lyric at 700 and
-        // the track info at 400, both real faces of the Plasma font.
+        // config/main.xml's defaults, both real faces of the Plasma font.
         const lyric = FontPolicy.lyricFamily(catalog, "", plasmaFamily);
         const trackInfo = FontPolicy.trackInfoFamily(catalog, true, "", lyric, plasmaFamily);
         compare(lyric, plasmaFamily);
@@ -404,9 +383,7 @@ TestCase {
         compare(catalog.snapCalls, [{ weights: [400, 700], target: 700 },
                                     { weights: [400, 700], target: 400 }]);
 
-        // The same with the Plasma font stored under another locale's name:
-        // it still renders in the Plasma font, and its weights snap against
-        // that font's faces.
+        // The same with the Plasma font stored under another locale's name.
         const localized = FontPolicy.lyricFamily(catalog, "", "Microsoft YaHei");
         compare(localized, "微软雅黑");
         compare(FontPolicy.trackInfoFamily(catalog, true, "", localized, "Microsoft YaHei"), "微软雅黑");
@@ -426,7 +403,6 @@ TestCase {
         compare(following, "微软雅黑");
         compare(FontPolicy.lyricFamily(catalog, "微软雅黑", system), following);
         compare(FontPolicy.lyricFamily(catalog, "Microsoft YaHei", system), following);
-        // The not-installed fallback names it the same way.
         compare(FontPolicy.lyricFamily(catalog, "Gone Font", system), "微软雅黑");
         compare(FontPolicy.trackInfoFamily(catalog, false, "", "Alpha", system), "微软雅黑");
         compare(FontPolicy.trackInfoFamily(catalog, false, "Gone Font", "Alpha", system), "微软雅黑");

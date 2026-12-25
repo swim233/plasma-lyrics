@@ -3,18 +3,14 @@ import QtTest
 import "../package/contents/ui" as LyricsUi
 import "../package/contents/ui/ThemePolicy.js" as ThemePolicy
 
-// DESIGN.md decision 76: the light/dark appearance sets. ThemePolicy.js's key
-// table and migration, AppearanceTheme's choice of set and its gate on
-// colour animation, and LyricsView's colour fade driven by that gate.
+// DESIGN.md decision 76: the light/dark appearance sets.
 TestCase {
     name: "Theme"
     when: windowShown
 
-    // A configuration object for the migration: every themed key of both
-    // form factors, the dark ones at their defaults and the light ones at a
-    // marker, so a test sees exactly which light keys the migration wrote;
-    // and the four keys version 2 retires, in all four sets, at their
-    // main.xml defaults.
+    // The dark keys are at their defaults and the light ones at a marker, so a
+    // test sees exactly which light keys the migration wrote; the four keys
+    // version 2 retires are at their main.xml defaults.
     readonly property string untouched: "untouched light default"
     function freshConfiguration() {
         const configuration = { themeConfigVersion: 0 };
@@ -32,8 +28,7 @@ TestCase {
         }
         return configuration;
     }
-    // DESIGN.md decision 78: what main.xml gives the keys version 2 folds
-    // into the secondary lyric keys.
+    // DESIGN.md decision 78: the retired keys' main.xml defaults.
     function legacyDefaults(formFactor, dark) {
         return {
             ShowTranslation: formFactor === "desktop",
@@ -42,8 +37,8 @@ TestCase {
             SecondLineColor: dark ? "#adfffaf5" : "#ad1f1b16"
         };
     }
-    // The themed keys version 2 writes in every set, which lightKeysAt()
-    // leaves to secondaryKeysAt() when it looks for the marker.
+    // Version 2 writes these in every set, so lightKeysAt() leaves them to
+    // secondaryKeysAt() when it looks for the marker.
     readonly property var secondarySuffixes: ["SecondaryLyricSource", "SecondaryLyricColorEnabled",
                                               "SecondaryLyricColor"]
     function lightKeysAt(configuration, formFactor, expected) {
@@ -59,7 +54,6 @@ TestCase {
         }
         return "";
     }
-    // The three secondary lyric keys of the set `prefix` names.
     function secondaryKeysAt(configuration, prefix, source, colorEnabled, color) {
         const want = [source, colorEnabled, color];
         for (let i = 0; i < secondarySuffixes.length; ++i) {
@@ -76,16 +70,12 @@ TestCase {
         const panel = ThemePolicy.themedSuffixes("panel");
         compare(desktop.length, 37);
         compare(panel.length, 33);
-        // Neither the lift keys nor decision 80's next line keys have a
-        // panel copy.
         for (const suffix of ["WordLift", "WordLiftPercent", "ShowNextLine", "NextLineBlur"]) {
             verify(desktop.includes(suffix), suffix);
             verify(!panel.includes(suffix), suffix);
         }
         compare(ThemePolicy.darkDefaults.desktop.ShowNextLine, true);
         compare(ThemePolicy.darkDefaults.desktop.NextLineBlur, 25);
-        // Decision 77: unlike the lift keys, the particle keys have a panel
-        // copy; decision 78's secondary lyric keys do too.
         for (const suffix of ["TrackInfoColor", "TrackInfoStroke", "TrackInfoStrokeColor",
                               "WordParticles", "WordParticleColorEnabled", "WordParticleColor",
                               "SecondaryLyricSource", "SecondaryLyricColorEnabled", "SecondaryLyricColor",
@@ -102,8 +92,6 @@ TestCase {
         }
         compare(ThemePolicy.darkDefaults.desktop.SecondaryLyricSource, "translation");
         compare(ThemePolicy.darkDefaults.panel.SecondaryLyricSource, "none");
-        // The secondary lyric font defaults to the main lyric font's
-        // defaults, its switch off.
         for (const formFactor of ["desktop", "panel"]) {
             const defaults = ThemePolicy.darkDefaults[formFactor];
             compare(defaults.SecondaryLyricFontEnabled, false, formFactor);
@@ -147,8 +135,7 @@ TestCase {
         compare(ThemePolicy.isDarkBackground(Qt.rgba(191 / 255, 191 / 255, 191 / 255, 1)), true);
     }
 
-    // Also what a freshly added instance goes through: every key ends up at
-    // its main.xml default.
+    // Also what a freshly added instance goes through.
     function test_migrationKeepsLightDefaultsOfUntouchedSets() {
         const configuration = freshConfiguration();
         compare(ThemePolicy.migrateConfiguration(configuration), true);
@@ -166,13 +153,12 @@ TestCase {
         const configuration = freshConfiguration();
         configuration.desktopTextColor = "#ffcc00";
         compare(ThemePolicy.migrateConfiguration(configuration), true);
-        // Every desktop key, the untouched ones too, so the light set is
-        // exactly the look the instance had.
+        // The untouched keys too, so the light set is exactly the look the
+        // instance had.
         compare(lightKeysAt(configuration, "desktop"), "");
         compare(configuration.desktopLightTextColor, "#ffcc00");
         compare(configuration.desktopLightSolidColor, "#99000000");
         compare(configuration.desktopLightWordBrightness, true);
-        // The other form factor is judged on its own keys.
         compare(lightKeysAt(configuration, "panel", untouched), "");
     }
 
@@ -206,11 +192,7 @@ TestCase {
 
     // DESIGN.md decision 80's keys came after version 1 and have no version of
     // their own. An instance that predates them reads them at their main.xml
-    // defaults, the same in both sets: KConfig returns a key's default until
-    // it is stored. At those values the pair does not make an untouched set
-    // count as customised, and whether the migration copies the desktop set or
-    // leaves it, whatever version it starts from, both sets come out at those
-    // defaults.
+    // defaults: KConfig returns a key's default until it is stored.
     function test_migrationLeavesTheNextLineAtItsDefaults_data() {
         return [
             { tag: "version 0, untouched", version: 0, customised: false, copied: false },
@@ -236,9 +218,7 @@ TestCase {
         }
     }
 
-    // DESIGN.md decision 78: in each of the four sets, the source is the old
-    // one while the line was shown and "none" while it was not, whatever the
-    // old source said; the colour keys come across as they are.
+    // DESIGN.md decision 78.
     function test_migrationFoldsTheSecondLineKeys_data() {
         return [
             { tag: "translation shown", show: true, source: "translation", expected: "translation" },
@@ -260,16 +240,14 @@ TestCase {
                 compare(ThemePolicy.migrateConfiguration(configuration), true, tag);
                 compare(configuration.themeConfigVersion, 2, tag);
                 compare(secondaryKeysAt(configuration, prefix, data.expected, true, "#80123456"), "", tag);
-                // The old keys are left as they were.
                 compare(configuration[prefix + "ShowTranslation"], data.show, tag);
                 compare(configuration[prefix + "SecondLineSource"], data.source, tag);
             }
         }
     }
 
-    // Version 0: the dark set moves onto the new keys first, so a second line
-    // turned off counts as a customisation, and the light copy of it lands
-    // on the new keys as well.
+    // The dark set moves onto the new keys first, so a second line turned off
+    // counts as a customisation.
     function test_migrationFromVersion0MovesTheKeysBeforeCopying() {
         const configuration = freshConfiguration();
         configuration.desktopShowTranslation = false;
@@ -280,13 +258,12 @@ TestCase {
         compare(lightKeysAt(configuration, "desktop"), "");
         compare(secondaryKeysAt(configuration, "desktopLight", "none", true, "#80ff0000"), "");
         compare(configuration.desktopLightTextColor, "#fffaf5");
-        // The panel set is untouched and keeps its light defaults.
         compare(lightKeysAt(configuration, "panel", untouched), "");
         compare(secondaryKeysAt(configuration, "panelLight", "none", false, "#ad1f1b16"), "");
     }
 
-    // A source stored while the line was off is no longer a customisation:
-    // it folds into "none", the panel's default.
+    // The source folds into "none", the panel's default, so it is no longer a
+    // customisation.
     function test_migrationFromVersion0IgnoresTheSourceOfAHiddenLine() {
         const configuration = freshConfiguration();
         configuration.panelSecondLineSource = "romanization";
@@ -295,8 +272,6 @@ TestCase {
         compare(lightKeysAt(configuration, "panel", untouched), "");
     }
 
-    // Version 1 already has a light set of its own: version 2 moves each set
-    // onto the new keys from its own old ones, and nothing is copied across.
     function test_migrationFromVersion1KeepsEachSetsOwnKeys() {
         const configuration = freshConfiguration();
         configuration.themeConfigVersion = 1;
@@ -322,8 +297,7 @@ TestCase {
             property string desktopLightTextColor: "#1f1b16"
             property bool styleDark: false
             property int transitionMs: 400
-            // What `transitioning` read at the moment `dark` changed, i.e.
-            // what a Behavior's `enabled` would see when its colour updates.
+            // What a Behavior's `enabled` would see when its colour updates.
             property var transitioningWhenDarkChanged: undefined
             property int darkChanges: 0
             property LyricsUi.AppearanceTheme theme: LyricsUi.AppearanceTheme {
@@ -411,8 +385,7 @@ TestCase {
     }
 
     // main.qml binds `mounted` to the root item having a parent: without one
-    // styleDark is not the style's yet, and the theme must not settle on it
-    // however many turns go by.
+    // styleDark is not the style's yet.
     function test_themeDoesNotSettleUnmounted() {
         const harness = createSettled(themeComponent, { styleDark: true });
         harness.theme.mounted = false;
@@ -454,7 +427,6 @@ TestCase {
         harness.styleDark = false;
         harness.styleDark = true;
         compare(harness.darkChanges, 0);
-        // Changing the mode is a switch like any other.
         harness.desktopThemeMode = "auto";
         compare(harness.theme.dark, true);
         compare(harness.transitioningWhenDarkChanged, true);
@@ -473,13 +445,11 @@ TestCase {
         harness.desktopLightTextColor = "#003366";
         compare(harness.textColor, "#003366");
         compare(harness.theme.transitioning, false);
-        // The set not in effect is not read at all.
         harness.desktopTextColor = "#ffffff";
         compare(harness.textColor, "#003366");
         compare(harness.darkChanges, 0);
     }
 
-    // tst_appearance.qml's stand-in for LyricSource.
     Component {
         id: fakeSourceComponent
         QtObject {
@@ -540,7 +510,6 @@ TestCase {
         for (const name in colours) {
             verify(!Qt.colorEqual(view[name], colours[name]), name + " did not fade");
         }
-        // Not colours: these switch at once even while colours fade.
         view.plateMode = "solid";
         view.strokeEnabled = true;
         view.fontSize = 20;
@@ -573,9 +542,7 @@ TestCase {
         }
     }
 
-    // main.qml's wiring, which the suite cannot instantiate: a view reading
-    // its keys through an AppearanceTheme, with the fade gated on the theme's
-    // `transitioning`.
+    // main.qml's wiring, which the suite cannot instantiate.
     Component {
         id: wiredViewComponent
         Item {
@@ -617,7 +584,6 @@ TestCase {
     function test_wiredViewFadesOnlyWhenTheSetSwitches() {
         const wired = createSettled(wiredViewComponent);
         const view = wired.view;
-        // Starting up is not a switch.
         verify(Qt.colorEqual(view.textColor, "#1f1b16"));
         compare(view.plateMode, "solid");
 
@@ -628,7 +594,6 @@ TestCase {
         tryVerify(() => Qt.colorEqual(view.textColor, "#fffaf5"), 5000);
         tryCompare(view, "animateColors", false, 5000);
 
-        // Editing the set in effect applies at once, colour or not.
         wired.configuration.desktopTextColor = "#336699";
         verify(Qt.colorEqual(view.textColor, "#336699"));
         wired.configuration.desktopPlateMode = "none";

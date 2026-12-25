@@ -2,15 +2,12 @@ import QtQuick
 import QtTest
 import "../package/contents/ui/config" as LyricsConfig
 
-// DESIGN.md decision 79: the Global settings page's per-song offset rows
-// and its Apply. TrackOffsetEditor carries the rows' state and OffsetSaver
-// what Apply does; ConfigGlobal.qml itself opens the real LyricStore and
+// DESIGN.md decision 79. ConfigGlobal.qml itself opens the real LyricStore and
 // snapshot and is not instantiated here (decision 41).
 TestCase {
     name: "TrackOffset"
 
-    // Stands in for LyricSource: the members TrackOffsetEditor reads, and a
-    // record of the SetOffsetForTrack requests it makes.
+    // Stands in for LyricSource.
     Component {
         id: sourceComponent
         QtObject {
@@ -48,8 +45,7 @@ TestCase {
         LyricsConfig.TrackOffsetEditor {}
     }
 
-    // Stands in for GlobalConfig: whether it has unsaved changes, and what
-    // its next save() returns.
+    // Stands in for GlobalConfig.
     Component {
         id: configComponent
         QtObject {
@@ -95,7 +91,6 @@ TestCase {
         compare(editor.disabledReason, "");
         verify(!editor.unsaved);
 
-        // A menu adjustment, then a song change.
         source.trackOffsetMs = 700;
         compare(editor.value, 700);
         source.playSongB();
@@ -148,14 +143,11 @@ TestCase {
         verify(editor.unsaved);
         compare(editor.value, 500);
 
-        // Menu adjustments to the pinned song no longer reach the value.
         source.trackOffsetMs = 1000;
         compare(editor.value, 500);
         editor.edit(600);
         compare(editor.value, 600);
 
-        // After a song change the title stays, marked; the value stays
-        // editable even with nothing playing.
         source.playSongB();
         verify(editor.songChanged);
         compare(editor.songText, "Song A — Artist A (song changed)");
@@ -166,13 +158,11 @@ TestCase {
         source.fingerprint = "mediaSrc:b";
         source.serviceAvailable = true;
 
-        // Apply writes the absolute value to the pinned ref.
         editor.save();
         compare(source.requests.length, 1);
         compare(source.requests[0].provider, "netease");
         compare(source.requests[0].trackId, "1");
         compare(source.requests[0].offsetMs, 600);
-        // On its way, it no longer counts as unsaved.
         verify(!editor.unsaved);
         verify(editor.edited);
 
@@ -181,7 +171,6 @@ TestCase {
         verify(!editor.edited);
         verify(!editor.unsaved);
         compare(editor.saveError, "");
-        // And the rows follow the current song again.
         compare(editor.value, -300);
         compare(editor.songText, "Song B");
     }
@@ -203,12 +192,10 @@ TestCase {
         compare(editor.value, -800);
         compare(source.reloads, 0);
 
-        // Apply again retries it and clears the message until it answers.
         editor.save();
         compare(source.requests.length, 2);
         compare(editor.saveError, "");
         compare(editor.saveErrorCode, "");
-        // Any other failure keeps its reason.
         source.offsetForTrackFinished("netease", "1", -800, "org.freedesktop.DBus.Error.ServiceUnknown",
                                       "Lyrics source command failed: gone");
         compare(editor.saveErrorDetail, "Lyrics source command failed: gone");
@@ -257,7 +244,6 @@ TestCase {
         verify(editor.edited);
         compare(editor.saveError, "");
 
-        // Nothing unsaved: Apply does not send again.
         editor.save();
         compare(source.requests.length, 1);
     }
@@ -323,7 +309,6 @@ TestCase {
         wait(0);
         // Only the real change to false; no resend after a success.
         compare(signals, 1);
-        // Nothing edited, nothing sent for the song.
         compare(saver.editor.source.requests.length, 0);
     }
 
@@ -337,7 +322,6 @@ TestCase {
         saver.config.offsetMs = -500;
         compare(saver.effectiveOffsetText, "-300 ms");
 
-        // Either value unsaved: the same, marked.
         saver.config.unsavedChanges = true;
         compare(saver.effectiveOffsetText, "-300 ms (after applying)");
         saver.config.offsetMs = -200;

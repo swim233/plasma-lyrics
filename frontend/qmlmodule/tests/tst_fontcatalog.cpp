@@ -140,13 +140,11 @@ private Q_SLOTS:
         QFETCH(int, expected);
         QCOMPARE(FontMatching::snapWeight(available, target), expected);
 
-        // Order of the list must not matter.
         QList<int> reversed = available;
         std::reverse(reversed.begin(), reversed.end());
         QCOMPARE(FontMatching::snapWeight(reversed, target), expected);
     }
 
-    // The QML-facing overload takes a weights() result: a list of maps.
     void snapWeightReadsWeightsResult()
     {
         const FontCatalog catalog;
@@ -222,7 +220,6 @@ private Q_SLOTS:
         QVERIFY(FontMatching::uprightWeights({}).isEmpty());
     }
 
-    // families() leaves out a family this is empty for.
     void uprightWeightsOfItalicOnlyFamilyIsEmpty()
     {
         // "Nimbus Sans [URW ]": the URW foundry ships only the italics.
@@ -232,8 +229,6 @@ private Q_SLOTS:
 
     // --- italicWeights ---
 
-    // The mirror of uprightWeights over the same DejaVu Sans faces: the
-    // oblique ones count as italic, with the same width tie-break.
     void italicWeightsKeepsSlantedFacesAndPrefersNormalWidth()
     {
         const QList<FontMatching::Face> faces = {
@@ -252,8 +247,6 @@ private Q_SLOTS:
         QCOMPARE(weights.at(1).styleName, u8("Bold Oblique"));
     }
 
-    // A family's italic weights need not be its upright ones; an italic
-    // weight is chosen among the italics alone.
     void italicWeightsAreTheirOwnSet()
     {
         const QList<FontMatching::Face> faces = {
@@ -435,8 +428,7 @@ private Q_SLOTS:
         QVERIFY(forward.backed == backward.backed);
     }
 
-    // A family's faces can carry different name sets; its alternates are the
-    // union, sorted case-insensitively rather than in fontconfig's order.
+    // A family's faces can carry different name sets.
     void nameIndexMergesAndSortsAlternates()
     {
         const FontMatching::NameIndex index = FontMatching::buildNameIndex(
@@ -600,12 +592,10 @@ private Q_SLOTS:
         }
     }
 
-    // Whatever is installed: each italic entry is a real face of the family
-    // that Qt builds slanted, one per weight, lightest first, and the
-    // weights are exactly those of the family's slanted faces as
-    // QFontDatabase reports them, so a family with italics lists them and
-    // one without lists none. A machine with no italic face at all checks
-    // only the latter; installedDejaVuSansMonoItalics pins one family.
+    // The weights have to be exactly those of the family's slanted faces as
+    // QFontDatabase reports them. A machine with no italic face at all only
+    // checks that a family without italics lists none;
+    // installedDejaVuSansMonoItalics pins one family.
     void installedItalicWeights()
     {
         const FontCatalog catalog;
@@ -639,10 +629,9 @@ private Q_SLOTS:
         }
     }
 
-    // One family's two lists spelled out, so the catalog's choice between its
-    // upright and its slanted faces is checked against known data. The Debian
-    // CI container has DejaVu Sans Mono with exactly these four faces, so it
-    // runs there too.
+    // One family's two lists spelled out against known data. The Debian CI
+    // container has DejaVu Sans Mono with exactly these four faces, so it runs
+    // there too.
     void installedDejaVuSansMonoItalics()
     {
         const FontCatalog catalog;
@@ -665,7 +654,6 @@ private Q_SLOTS:
         QCOMPARE(faces(catalog.italicWeights(family)), (QStringList{u8("400 Oblique"), u8("700 Bold Oblique")}));
     }
 
-    // A Plasma font set to one of Qt's generic names keeps its stored weight:
     // Qt's one synthetic 400 face is not offered. Debian's CI container has
     // "Sans Serif" as its default font.
     void installedGenericFamiliesHaveNoWeights()

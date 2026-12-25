@@ -19,7 +19,6 @@ void captureMessages(QtMsgType type, const QMessageLogContext &, const QString &
     }
 }
 
-// Mirrors daemon/tests/tst_controlservice.cpp's helper of the same name.
 class MessageCapture
 {
 public:
@@ -250,8 +249,6 @@ private Q_SLOTS:
         QCOMPARE(m_control.calls.first().oldValue, QStringLiteral("100"));
         QCOMPARE(m_control.calls.first().newValue, QStringLiteral("200"));
 
-        // A subsequent change on the old map, which is no longer connected,
-        // must not produce a second call.
         changeValue(firstMap.get(), QStringLiteral("desktopFontSize"), 999);
         QTest::qWait(50);
         QCOMPARE(m_control.calls.size(), 1);

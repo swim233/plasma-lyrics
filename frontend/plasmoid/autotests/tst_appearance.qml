@@ -24,15 +24,11 @@ TestCase {
     name: "Appearance"
     when: windowShown
 
-    // KSvg.ImageSet normally resolves the running Plasma session's theme via
-    // KConfig; QUICK_TEST_MAIN bootstraps a bare QGuiApplication with no such
-    // session, so it falls back to a nonexistent test-specific path and every
-    // KSvg.FrameSvgItem's `margins` reads all zero. "default" is guaranteed
-    // to exist wherever plasma-workspace itself is installed (a build-time
-    // dependency already, via ECM/Plasma frameworks), so pointing basePath at
-    // it directly gives test_selfDrawnPlateMarginsFoldIntoSizeOnlyWhenSelfDrawn
-    // real, nonzero margins to check the folding arithmetic against, rather
-    // than a test that would pass just as well with the folding deleted.
+    // Without a Plasma session KSvg.ImageSet falls back to a nonexistent path
+    // and every KSvg.FrameSvgItem's `margins` reads all zero, so
+    // test_selfDrawnPlateMarginsFoldIntoSizeOnlyWhenSelfDrawn would pass just
+    // as well with the folding deleted. The "default" theme exists wherever
+    // plasma-workspace is installed.
     function initTestCase() {
         KSvg.ImageSet.basePath = "/usr/share/plasma/desktoptheme";
     }
@@ -86,8 +82,6 @@ TestCase {
         }
     }
 
-    // One page per form factor (DESIGN.md decision 40), each carrying exactly
-    // one AppearanceSection.
     Component {
         id: configDesktopAppearanceComponent
         LyricsConfig.ConfigDesktopAppearance {}
@@ -98,8 +92,7 @@ TestCase {
         LyricsConfig.ConfigPanelAppearance {}
     }
 
-    // A shown window for a page, for the tests that need Item.visible or a
-    // click: the page is created into its contentItem. `overlay` is for
+    // For the tests that need Item.visible or a click. `overlay` is for
     // applicationWindow() below.
     Component {
         id: pageWindowComponent
@@ -112,13 +105,11 @@ TestCase {
     }
 
     // Kirigami.Dialog parents itself to applicationWindow().overlay. In the
-    // config dialog, AppletConfiguration.qml's applicationWindow() returns
-    // its Kirigami.ApplicationItem, whose `overlay` is an item covering the
-    // window; here the window's own Overlay.overlay stands in for it.
-    // Without one, the sync dialog falls back to the item it is declared in,
-    // and opening it there reported binding loops on its y. The window is
-    // the one createWindowedPage() made last; a page outside a window gets
-    // no overlay, and its dialog is never opened.
+    // config dialog AppletConfiguration.qml provides that; here the window's
+    // own Overlay.overlay stands in for it. Without one, the sync dialog falls
+    // back to the item it is declared in, and opening it there reported
+    // binding loops on its y. The window is the one createWindowedPage() made
+    // last.
     property Window dialogWindow: null
 
     function applicationWindow() {
@@ -138,10 +129,7 @@ TestCase {
         return page;
     }
 
-    // An AppearanceSection inside a window that is actually shown, for the
-    // same reason windowedLineComponent above exists: Item.visible is
-    // ancestor-combined and reads false everywhere else in this suite, and
-    // QQuickLayouts skips invisible items -- so outside a shown window the
+    // QQuickLayouts skips invisible items, so outside a shown window the
     // FormLayout never lays its children out at all, Layout.maximumWidth is
     // inert, and the width test below would pass vacuously. The config pages
     // above cannot stand in either: this suite never gives them a realistic
@@ -165,8 +153,6 @@ TestCase {
         }
     }
 
-    // What Kirigami.Theme.smallFont resolves to on a Label, for
-    // test_descriptionsAreStyledAsSecondaryCopy.
     Component {
         id: smallFontLabelComponent
         QQC2.Label {
@@ -226,9 +212,6 @@ TestCase {
         }
     }
 
-    // A minimal stand-in for LyricSource: LyricsView only ever reads these
-    // properties off `source`, so a plain QtObject with the same names is
-    // enough to drive it without pulling in the real snapshot machinery.
     Component {
         id: fakeSourceComponent
         QtObject {
@@ -243,10 +226,6 @@ TestCase {
             property string currentRomanization: ""
             property var currentWords: []
             property var currentSyntheticWords: []
-            // LyricsView pulls the position per frame rather than binding to
-            // it, so the stand-in needs the same invokable the real source
-            // exposes; driving this by hand is also how the word tests step
-            // time without waiting on a real animation.
             property real positionMs: 0
             function lyricPositionMs() { return positionMs; }
         }
@@ -273,14 +252,10 @@ TestCase {
         return out;
     }
 
-    // The outline is drawn as eight offset copies of the same Text, so most
-    // font assertions have to look at every Text under the line, not just
-    // one. LyricLine.qml wraps its whole-line Text and stroke copies in an
-    // inner `clipper` Item (objectName "lineClipper", one level below the
-    // line itself), so this explicitly steps through that one wrapper --
-    // not a full recursive descent -- and stops there: the word glyphs sit
-    // a Row and a delegate Item further down inside clipper, and this must
-    // not reach them (see wordTextsOf below, which is what does).
+    // The whole-line Text and its eight outline copies. Steps through
+    // LyricLine.qml's `lineClipper` wrapper only, not a full recursive
+    // descent, so that it does not reach the word glyphs further down
+    // (wordTextsOf below does).
     function textChildrenOf(item) {
         const out = [];
         for (let i = 0; i < item.children.length; ++i) {
@@ -309,19 +284,15 @@ TestCase {
         compare(line.height, line.lineHeight);
     }
 
-    // The marquee scrolls by animating LyricLine's own marqueeOffset, and the
-    // Text's x is a binding over it, so every way of leaving marquee mode
-    // lands back at 0 without anyone having to write x. Asserting on x rather
-    // than on marqueeOffset is the point: a regression that goes back to
-    // animating mainText.x directly would still leave marqueeOffset looking
-    // right here while stranding the visible line.
+    // Asserting on x rather than on marqueeOffset is the point: a regression
+    // that goes back to animating mainText.x directly would still leave
+    // marqueeOffset looking right here while stranding the visible line.
     //
-    // These drive marqueeOffset by hand instead of letting the animation run.
-    // It cannot run: marqueeRunning requires `visible`, which is
-    // ancestor-combined and false throughout this suite (see
-    // test_trackInfoStaysUpThroughBlankLyricStates). marqueeApplies, which is
-    // what the x binding reads, deliberately excludes `visible` so that these
-    // two tests have something to observe at all.
+    // These drive marqueeOffset by hand because the animation cannot run here:
+    // marqueeRunning requires `visible`, which is ancestor-combined and false
+    // in this test. marqueeApplies, which is what the x binding reads,
+    // deliberately excludes `visible` so that these two tests have something
+    // to observe at all.
     function test_marqueeOffsetClearsWhenLeavingMarqueeMode() {
         const line = createTemporaryObject(lyricLineComponent, this,
             { overflowMode: "marquee" });
@@ -348,10 +319,10 @@ TestCase {
         compare(texts[0].x, 0);
     }
 
-    // Where a whole-line Text's glyphs start, in its parent's coordinates:
-    // x plus whatever its own alignment leaves on the left. Derived from the
-    // alignment rather than read off x so that it pins the drawn position
-    // whether the centring is done by x or by horizontalAlignment.
+    // Where a whole-line Text's glyphs start, in its parent's coordinates.
+    // Derived from the alignment rather than read off x so that it pins the
+    // drawn position whether the centring is done by x or by
+    // horizontalAlignment.
     function wholeLineLeft(text) {
         const slack = text.width - text.contentWidth;
         if (text.horizontalAlignment === Text.AlignHCenter) {
@@ -363,18 +334,13 @@ TestCase {
         return text.x;
     }
 
-    // Every whole-line Text of the line, outline copies included, within a
-    // pixel of `left` -- the copies sit one pixel off in either direction.
+    // Within a pixel, because the outline copies sit one pixel off in either
+    // direction.
     function wholeLineStartsAt(line, left) {
         const texts = textChildrenOf(line);
         return texts.length > 0 && texts.every(t => Math.abs(wholeLineLeft(t) - left) <= 1);
     }
 
-    // Only a line that is actually scrolling starts at the left edge: one that
-    // fits is centred, as in every other overflow mode and in the word path's
-    // Row. Covered from all three directions: a line that fits from the start,
-    // and a scrolling line that stops overflowing because the text changes or
-    // the line widens.
     function test_marqueeCentresALineThatFits() {
         const longText = "A deliberately long lyric used to exercise overflow";
         const line = createTemporaryObject(lyricLineComponent, this,
@@ -438,8 +404,7 @@ TestCase {
 
     // A faded-out block would keep both of its lines alive and `visible`, so
     // secondary lyrics left behind there would go on driving an infinite
-    // marquee that nobody can see. Passes on either animation path: with
-    // animations off, switchLine releases the block synchronously instead.
+    // marquee that nobody can see.
     function test_transitionReleasesBothHalvesOfThePreviousBlock() {
         const lyric = createTemporaryObject(animatedLyricComponent, this,
             { animationMode: "fade" });
@@ -475,8 +440,7 @@ TestCase {
         const line = createTemporaryObject(lyricLineComponent, this);
         const texts = textChildrenOf(line);
         compare(texts.length, 1);
-        // DESIGN.md decision 30: the family tracks the Plasma font setting
-        // while size, weight and colour stay with the widget's own config.
+        // DESIGN.md decision 30.
         compare(texts[0].font.family, Kirigami.Theme.defaultFont.family);
         compare(line.fontWeight, Font.Normal);
     }
@@ -485,9 +449,6 @@ TestCase {
         const line = createTemporaryObject(lyricLineComponent, this);
         line.strokeEnabled = true;
         line.fontWeight = Font.Black;
-        // The copies bind `font: mainText.font` rather than rebuilding a font
-        // of their own, so a new font property has to reach all nine Texts
-        // without being threaded through the Repeater by hand.
         tryVerify(() => textChildrenOf(line).length === 9);
         const texts = textChildrenOf(line);
         for (let i = 0; i < texts.length; ++i) {
@@ -511,15 +472,13 @@ TestCase {
     function test_colorFieldKeepsSwatchAndHexInStep() {
         const field = createTemporaryObject(colorFieldComponent, this);
         verify(field !== null);
-        // Declaration order inside the row: the swatch, then the hex field.
         const swatch = field.children[0];
         const hexField = field.children[1];
         compare(hexField.text, "#99000000");
         compare(swatch.color.toString(), "#99000000");
 
-        // Accepting the colour dialog assigns selectedColor imperatively, which
-        // destroys any declarative binding on it for good. Reproduce that, then
-        // check the row still follows a later change to the configured value.
+        // Accepting the colour dialog assigns selectedColor imperatively,
+        // which destroys any declarative binding on it for good.
         swatch.color = "#ff0000";
         field.value = "#cc112233";
         compare(swatch.color.toString(), "#cc112233");
@@ -530,10 +489,6 @@ TestCase {
     }
 
     function test_sectionEditsReachTheirOwnConfigProperties() {
-        // Two page instances, one per form factor (decision 40). Crossing the
-        // two only shows up as "the panel setting moved the desktop widget".
-        // Opened on the Dark tab, whose keys are the original ones (decision
-        // 76).
         const desktopPage = createDarkPage(configDesktopAppearanceComponent, "desktop");
         const panelPage = createDarkPage(configPanelAppearanceComponent, "panel");
         verify(desktopPage !== null);
@@ -570,16 +525,11 @@ TestCase {
         const desktopSections = findAll(desktopPage, o => typeof o.textColorEdited === "function");
         const panelSections = findAll(panelPage, o => typeof o.textColorEdited === "function");
         desktopPage.cfg_desktopTextColor = "#0f0f0f";
-        // Background, text, outline, secondary lyrics, the three word-state
-        // colours, particles, track-info text, track-info outline -- in that
-        // order down the form.
+        // rows[0] is the background colour, rows[1] the text colour.
         const rows = findAll(desktopSections[0], o => typeof o.edited === "function");
         compare(rows.length, 10);
         compare(rows[1].value, "#0f0f0f");
 
-        // Same crosstalk guard as
-        // test_sectionEditsReachTheirOwnConfigProperties, for the track-info
-        // keys.
         desktopPage.cfg_desktopTrackInfoColor = "#111111";
         panelPage.cfg_panelTrackInfoColor = "#222222";
         compare(desktopSections[0].trackInfoColor, "#111111");
@@ -598,10 +548,7 @@ TestCase {
         const trackInfo = column.children[0];
         const lyric = column.children[1];
         tryCompare(trackInfo, "height", 0);
-        // An off/empty track row must not steal any of the vertical space
-        // AnimatedLyric centers its text within. A sub-pixel gap between the
-        // two is layout rounding, not a real bug, so this allows a 1px slop
-        // rather than an exact compare.
+        // A sub-pixel gap between the two is layout rounding, not a real bug.
         tryVerify(() => Math.abs(lyric.height - column.height) <= 1);
     }
 
@@ -659,10 +606,9 @@ TestCase {
     }
 
     function test_trackInfoStaysUpThroughBlankLyricStates() {
-        // DESIGN.md decision 39: the row's whole point is staying up while
-        // the lyric area is otherwise empty. Height, not `visible` -- Item's
-        // visible getter is ancestor-combined and reads false here for every
-        // state, since the TestCase root itself is not shown.
+        // DESIGN.md decision 39. Height, not `visible`, which is
+        // ancestor-combined and reads false here for every state, since the
+        // TestCase root itself is not shown.
         const states = ["searching", "not-found", "filtered", "no-lyric", "network-error"];
         for (let i = 0; i < states.length; ++i) {
             const source = createTemporaryObject(fakeSourceComponent, this, { lyricState: states[i] });
@@ -702,11 +648,8 @@ TestCase {
     ]
 
     function wordTextsOf(line) {
-        // Not textChildrenOf(): the word glyphs sit a Row and a delegate Item
-        // below clipper (itself one level below the line), where that helper
-        // deliberately does not reach. Matching on objectName rather than on
-        // shape, because the whole-line Text and its eight stroke copies are
-        // Texts with the same properties.
+        // Matched on objectName rather than on shape, because the whole-line
+        // Text and its eight stroke copies are Texts with the same properties.
         return findAll(line, o => o.objectName === "lyricWord");
     }
 
@@ -737,10 +680,9 @@ TestCase {
         verify(!line.marqueeWanted);
     }
 
-    // `visible` is the clause that made the whole condition unobservable, so
-    // it needs a case where it is genuinely true. Without a shown window every
-    // item here reads visible=false and marqueeRunning can never be anything
-    // but false, however broken the rest of the condition is.
+    // Without a shown window every item here reads visible=false and
+    // marqueeRunning can never be anything but false, however broken the rest
+    // of the condition is.
     function test_marqueeRunningNeedsAVisibleItem() {
         let text = "";
         for (let i = 0; i < 40; ++i) { text += "word" + i + " "; }
@@ -752,15 +694,11 @@ TestCase {
         tryVerify(() => line.marqueeWanted);
         tryVerify(() => line.marqueeRunning);
 
-        // Hiding the item stops the animation even though everything else
-        // still wants it to run.
         line.visible = false;
         verify(line.marqueeWanted);
         verify(!line.marqueeRunning);
     }
 
-    // `restarting` holds the sweep off for one event-loop turn so a new line
-    // scrolls from its start rather than continuing the previous one's offset.
     function test_aNewLineHoldsTheSweepOffForOneTurn() {
         let text = "";
         for (let i = 0; i < 40; ++i) { text += "word" + i + " "; }
@@ -783,7 +721,6 @@ TestCase {
         compare(texts[0].text, "abc");
         compare(texts[1].text, "def");
 
-        // Colour switches for a whole word at its own start time.
         compare(texts[0].color.toString(), "#ffffff");
         compare(texts[1].color.toString(), "#40ffffff");
         compare(line.activeWordIndex, 0);
@@ -803,15 +740,12 @@ TestCase {
         verify(line !== null);
         verify(!line.wordMode);
         compare(wordTextsOf(line).length, 0);
-        // The whole-line Text is the one that renders instead.
         const texts = textChildrenOf(line);
         compare(texts.length, 1);
         compare(texts[0].text, "abcdef");
         compare(line.activeWordIndex, -1);
     }
 
-    // "wrap" has no single horizontal run for the words to occupy, so it stays
-    // on the whole-line path even when word timings are available.
     function test_wrapOverflowKeepsTheWholeLinePath() {
         const line = createTemporaryObject(wordLineComponent, this,
             { words: twoWords, positionMs: 500, overflowMode: "wrap" });
@@ -824,16 +758,12 @@ TestCase {
             { words: twoWords, positionMs: 1500 });
         verify(line.wordMode);
 
-        // A track with no word timings: back to one whole line, with no word
-        // glyphs left behind.
         line.words = [];
         line.lineText = "plain line";
         verify(!line.wordMode);
         compare(wordTextsOf(line).length, 0);
         compare(textChildrenOf(line)[0].text, "plain line");
 
-        // And back again, at the start of the new track: the first word must
-        // read unsung rather than inheriting the previous line's progress.
         line.lineText = "abcdef";
         line.words = twoWords;
         line.positionMs = 0;
@@ -851,24 +781,20 @@ TestCase {
         compare(line.liftHeadroom, 0);
 
         line.liftEnabled = true;
-        // The item clips, so without this the lift would simply be cut off.
-        // The reserve is sized for the spring's peak, which sits liftOvershoot
-        // above the settled lift (decision 73).
+        // Sized for the spring's peak, which sits liftOvershoot above the
+        // settled lift (decision 73).
         compare(line.liftHeadroom, Math.ceil(40 * line.liftEm * (1 + line.liftOvershoot)));
         compare(line.liftHeadroom, 7);
         compare(line.height, plainHeight + line.liftHeadroom);
 
-        // Reserved by the setting alone. A track that carries no word timings
-        // must not change the line height, or the baseline would hop every
-        // time playback crossed between two kinds of source.
+        // Reserved by the setting alone, or the baseline would hop every time
+        // playback crossed between tracks with and without word timings.
         line.words = [];
         verify(!line.wordMode);
         compare(line.liftHeadroom, Math.ceil(40 * line.liftEm * (1 + line.liftOvershoot)));
         compare(line.height, plainHeight + line.liftHeadroom);
     }
 
-    // Finds the inner Item that carries the vertical clip (see LyricLine.qml)
-    // by its objectName, since it has no id visible from outside the file.
     function clipperOf(line) {
         const found = findAll(line, o => o.objectName === "lineClipper");
         return found.length > 0 ? found[0] : null;
@@ -901,9 +827,7 @@ TestCase {
             const texts = textChildrenOf(line);
             compare(texts.length, 1);
             const mainText = texts[0];
-            // The premise above: "fit" must not have shrunk the line. Any
-            // non-empty string would do -- contentHeight comes from the font
-            // and its pixel size, not from the characters.
+            // The premise above: "fit" must not have shrunk the line.
             compare(mainText.font.pixelSize, line.fontSize);
             // Prove the tight fixture really exercises clipping.
             if (factors[i] === 0.5) {
@@ -914,10 +838,8 @@ TestCase {
             // its actual rendered ink is centred inside that box too.
             const inkTop = mainText.y + (mainText.height - mainText.contentHeight) / 2;
             const inkBottom = inkTop + mainText.contentHeight;
-            // Both in clipper's own local frame, which is exactly the frame
-            // its clip rectangle applies in ([0, clipper.height)).
-            // 1.5px slop: mainText.contentHeight (QTextLayout's bounding
-            // rect) and the FontMetrics height glyphSpill is sized from can
+            // 1.5px slop: mainText.contentHeight (QTextLayout's bounding rect)
+            // and the FontMetrics height glyphSpill is sized from can
             // legitimately round a little differently for the same font.
             verify(inkTop >= -1.5, `factor ${factors[i]}: inkTop ${inkTop}`);
             verify(inkBottom <= clipper.height + 1.5,
@@ -925,12 +847,10 @@ TestCase {
         }
     }
 
-    // Pins the wiring between clipper and glyphSpill: a stray hardcoded
-    // margin, or the spill applied to the wrong side, is caught here. This
-    // does NOT prove glyphSpill's formula matches real glyph ink, since it
-    // compares the implementation to itself;
-    // test_glyphContentNeverClipsAtAnyLineHeight checks that against Qt's own
-    // rendered measurement.
+    // Pins only the wiring between clipper and glyphSpill. It compares the
+    // implementation to itself, so it does NOT prove glyphSpill's formula
+    // matches real glyph ink; test_glyphContentNeverClipsAtAnyLineHeight
+    // checks that.
     function test_clipperGeometryTracksGlyphSpill() {
         const line = createTemporaryObject(lyricLineComponent, this,
             { fontSize: 40, lineHeightFactor: 0.5 });
@@ -947,8 +867,6 @@ TestCase {
         verify(line.glyphSpill > 0);
     }
 
-    // "wrap" needs no special case: root.height is already the wrapped height
-    // there, so glyphSpill's own Math.max(0, …) floor lands on 0.
     function test_wrapOverflowNeedsNoGlyphSpill() {
         const line = createTemporaryObject(lyricLineComponent, this,
             { overflowMode: "wrap", fontSize: 40 });
@@ -956,10 +874,6 @@ TestCase {
         compare(line.glyphSpill, 0);
     }
 
-    // Two invariants glyphSpill must not disturb: the widget's own outer
-    // height (which LyricBlock/LyricsView lay out around) stays exactly
-    // lineHeight, and the clipper's horizontal extent stays pinned to [0,
-    // root.width], so marquee/fit/elide keep their pixel-for-pixel cutoff.
     function test_clipperLeavesImplicitHeightAndHorizontalClipUnchanged() {
         const line = createTemporaryObject(lyricLineComponent, this, { fontSize: 40 });
         verify(line !== null);
@@ -979,9 +893,6 @@ TestCase {
             { source: source, panelMode: true, wordLift: true });
         const lifted = o => o.liftEnabled !== undefined && o.liftEnabled;
         verify(findAll(desktop, lifted).length > 0);
-        // A panel sets the widget height itself, so a lifted word would only
-        // be clipped. There is no panel key for it either -- the row on that
-        // config tab is disabled and says so.
         compare(findAll(panel, lifted).length, 0);
     }
 
@@ -999,18 +910,15 @@ TestCase {
         // A Row lays its children out on the next polish, so the width this
         // reads is not yet there on the turn the object was created.
         tryVerify(() => line.marqueeApplies);
-        // The sweep animation must stay out of it: two things writing the
-        // horizontal position would fight over it. Asserted on marqueeWanted,
-        // not marqueeRunning -- the latter contains `visible`, which is false
-        // for every item in this suite, so it would read false here however
-        // broken the rest of the condition was.
+        // The sweep animation must stay out of it, or two things would write
+        // the horizontal position. Asserted on marqueeWanted, not
+        // marqueeRunning, which contains `visible` and so reads false here
+        // however broken the rest of the condition is.
         verify(!line.marqueeWanted);
 
         line.positionMs = 3500;
         tryVerify(() => line.activeWordItem !== null);
         const item = line.activeWordItem;
-        // A Behavior smooths the scroll, so this waits for it to settle rather
-        // than reading a value still in flight.
         tryVerify(() => {
             const visibleLeft = -line.wordScrollOffset;
             return item.x >= visibleLeft - 1
@@ -1018,8 +926,6 @@ TestCase {
         });
     }
 
-    // The existing whole-line regression, repeated for the word path: leaving
-    // marquee mode has to land back at zero there too.
     function test_wordScrollOffsetClearsWhenLeavingMarqueeMode() {
         const wordTimings = [];
         let text = "";
@@ -1050,15 +956,12 @@ TestCase {
         // combo box reads it.
         view.secondaryLyricSource = "hand edited";
         compare(view.effectiveSecondaryLyric, "translated");
-        // Only the lyrics themselves have secondary lyrics.
         source.lyricState = "searching";
         compare(view.effectiveSecondaryLyric, "");
     }
 
-    // Every source but one carries no romanization at all, so this is the
-    // normal case rather than a transient one: the row goes empty instead of
-    // quietly falling back to the translation, which would make the setting
-    // mean different things on different tracks.
+    // No fallback to the translation, which would make the setting mean
+    // different things on different tracks.
     function test_romanizationMissingLeavesTheSecondaryLyricsEmpty() {
         const source = createTemporaryObject(fakeSourceComponent, this,
             { currentTranslation: "translated", currentRomanization: "" });
@@ -1071,7 +974,6 @@ TestCase {
         const source = createTemporaryObject(fakeSourceComponent, this);
         const view = createTemporaryObject(lyricsViewComponent, this,
             { source: source, textColor: "#ff3366" });
-        // Unset, it takes the text colour at alpha 0xad.
         fuzzyCompare(view.effectiveSecondaryLyricColor.r, 1, 0.01);
         fuzzyCompare(view.effectiveSecondaryLyricColor.a, 0.68, 0.01);
         compare(view.effectiveSecondaryLyricColor.toString(), "#adff3366");
@@ -1083,8 +985,7 @@ TestCase {
 
     // The setting exists to restore DESIGN.md decision 38's wakeup profile, so
     // "off" has to mean the model is empty and the clock is stopped -- not
-    // merely that nothing is visible. Anything less and the widget still wakes
-    // every frame for a song it is rendering as one whole line.
+    // merely that nothing is visible.
     function test_wordByWordOffEmptiesTheModelAndStopsTheClock() {
         const source = createTemporaryObject(fakeSourceComponent, this,
             { currentWords: twoWords });
@@ -1101,8 +1002,8 @@ TestCase {
         tryVerify(() => findAll(view, o => o.objectName === "lyricWord").length === 0);
 
         // Turning the effects off instead is deliberately NOT equivalent: the
-        // colours and envelopes go quiet but the clock keeps running, which is
-        // the reason this setting had to exist separately.
+        // clock keeps running, which is the reason this setting had to exist
+        // separately.
         view.wordByWord = true;
         view.wordLift = false;
         view.wordBrightness = false;
@@ -1110,10 +1011,6 @@ TestCase {
         compare(view.wordClockRunning, true);
     }
 
-    // DESIGN.md's synthetic word-by-word decision: when the source has no real
-    // words for the current line and the synthetic switch is on, the synthetic
-    // words have to reach the same LyricLine.qml glyphs (objectName
-    // "lyricWord") that real word-by-word data renders through.
     function test_syntheticWordsReachTheRendererWhenRealWordsAreAbsent() {
         const source = createTemporaryObject(fakeSourceComponent, this,
             { currentWords: [], currentSyntheticWords: twoWords });
@@ -1125,11 +1022,9 @@ TestCase {
         tryVerify(() => findAll(view, o => o.objectName === "lyricWord").length === 2);
     }
 
-    // The synthetic switch never overrides real word data: LyricSource itself
-    // already guarantees currentSyntheticWords is empty whenever the document
-    // has real words anywhere, but effectiveWords' own `currentWords.length
-    // === 0` check is what protects against a source that breaks that
-    // guarantee.
+    // LyricSource already leaves currentSyntheticWords empty whenever the
+    // document has real words anywhere; this pins effectiveWords' own check
+    // against a source that breaks that guarantee.
     function test_realWordsAreNeverReplacedBySyntheticOnes() {
         const threeWords = [
             { startMs: 0, endMs: 500, text: "aa" },
@@ -1145,8 +1040,6 @@ TestCase {
         compare(view.effectiveWords, twoWords);
     }
 
-    // The switch itself gates whether currentSyntheticWords is ever read at
-    // all -- off means effectiveWords stays empty even on a wordless line.
     function test_syntheticWordByWordOffLeavesEffectiveWordsEmpty() {
         const source = createTemporaryObject(fakeSourceComponent, this,
             { currentWords: [], currentSyntheticWords: twoWords });
@@ -1157,10 +1050,6 @@ TestCase {
         compare(view.wordClockRunning, false);
     }
 
-    // wordClockRunning's second conjunct: a paused (or otherwise non-Playing)
-    // track must not keep the frame-driven clock awake, even with words on
-    // screen. Pins this independently of the first conjunct, which
-    // test_wordByWordOffEmptiesTheModelAndStopsTheClock already owns.
     function test_pausedPlaybackStopsTheWordClock() {
         const source = createTemporaryObject(fakeSourceComponent, this,
             { currentWords: twoWords, playbackStatus: "Playing" });
@@ -1177,10 +1066,6 @@ TestCase {
         compare(view.wordClockRunning, true);
     }
 
-    // wordClockRunning's third conjunct: with the widget hidden on the
-    // desktop (not in a panel, and shouldBeVisible false) the clock must not
-    // run even though words are loaded and playback is active. Pins this
-    // independently of the other two conjuncts.
     function test_hiddenDesktopWidgetStopsTheWordClock() {
         const source = createTemporaryObject(fakeSourceComponent, this,
             { currentWords: twoWords, playbackStatus: "Playing" });
@@ -1197,22 +1082,13 @@ TestCase {
         compare(view.wordClockRunning, true);
     }
 
-    // A line that cannot be made to fit even at the minimum pixel size has no
-    // way to show its current word in "fit" or "elide": the row stays wider
-    // than the item, x pins to 0, and clip cuts the tail off -- the sung word
-    // simply vanishes, with no ellipsis and no scrolling to bring it back.
-    // The whole-line path shrinks and elides instead, so word mode has to step
-    // aside rather than lose the one word that matters.
     function test_aLineTooLongToFitFallsBackToTheWholeLine() {
         const words = [];
         let text = "";
-        // Deliberately generous rather than tuned: what is being asserted is
-        // "no pixel size can make this fit", which must not turn on which
-        // fonts the machine running the suite happens to have. A container
-        // with no CJK font -- the Debian CI job carries DejaVu and nothing
-        // else -- draws every one of these as a narrow .notdef box instead of
-        // a full-width glyph, so a count just over wordMode's threshold with a
-        // CJK font still fits there.
+        // Deliberately generous rather than tuned: without a CJK font -- the
+        // Debian CI job carries DejaVu and nothing else -- every one of these
+        // is drawn as a narrow .notdef box, so a count just over wordMode's
+        // threshold with a CJK font still fits there.
         for (let i = 0; i < 60; ++i) {
             words.push({ startMs: i * 200, endMs: (i + 1) * 200, text: "字" });
             text += "字";
@@ -1229,8 +1105,6 @@ TestCase {
             compare(textChildrenOf(line)[0].text, text);
         }
 
-        // A line that does fit once shrunk keeps word-by-word: the fallback is
-        // for the impossible case only, not for every line that needs shrinking.
         const shortWords = [{ startMs: 0, endMs: 500, text: "字" },
                             { startMs: 500, endMs: 1000, text: "字" }];
         const fits = createTemporaryObject(wordLineComponent, this, {
@@ -1239,8 +1113,6 @@ TestCase {
         });
         verify(fits.wordMode);
 
-        // marquee is the escape hatch: it scrolls, so the current word is
-        // always reachable however long the line is.
         const scrolls = createTemporaryObject(wordLineComponent, this, {
             width: 300, fontSize: 34, lineText: text, words: words,
             overflowMode: "marquee", positionMs: 3800
@@ -1254,9 +1126,6 @@ TestCase {
         const view = createTemporaryObject(lyricsViewComponent, this, { source: source });
         compare(view.effectiveWords.length, 2);
 
-        // "Searching…", the idle text and the custom empty-state messages all
-        // land in the same slot; handing them the line's word timings would
-        // highlight fragments of them.
         source.lyricState = "searching";
         compare(view.effectiveWords.length, 0);
         source.lyricState = "ok";
@@ -1269,34 +1138,26 @@ TestCase {
             { words: twoWords, positionMs: 500 });
         const loaders = findAll(line, o => o.active !== undefined && o.sourceComponent !== undefined);
         compare(loaders.length, 2);
-        // Default off: no MultiEffect anywhere, which is the "pure brightening,
-        // zero shaders" resting state.
         compare(loaders.filter(l => l.active).length, 0);
 
         line.blurGlowEnabled = true;
-        // One halo: the first word is being sung, the second has not started.
         compare(loaders.filter(l => l.active).length, 1);
-        // Two: the second word is being sung while the first is still coming
-        // down. The halo lives while the glyph moves visibly, not only while
-        // the word is sung, so it fades with the glyph instead of vanishing
-        // at endMs with the glyph still in the air (decision 73).
+        // The first word is still coming down: the halo lives while the glyph
+        // moves visibly, not only while the word is sung (decision 73).
         line.positionMs = 1200;
         compare(loaders.filter(l => l.active).length, 2);
-        // Back to one at endMs + liftReleaseMs: the halo's window closes
-        // there, before the glyph has settled, because the release has already
-        // crossed zero and the clipped glow stays imperceptible afterwards.
+        // The halo's window closes here, before the glyph has settled.
         line.positionMs = 1000 + line.liftReleaseMs;
         compare(loaders.filter(l => l.active).length, 1);
         verify(line.liftEnvelope(1000 + line.liftReleaseMs, 0, 1000) !== 0);
-        // ...and none once the last word's window has closed too. The window
-        // is time-based and closes for good; a threshold on the envelope's
-        // value would re-open it at each zero crossing of the release.
+        // The window is time-based and closes for good; a threshold on the
+        // envelope's value would re-open it at each zero crossing of the
+        // release.
         line.positionMs = 2000 + line.liftReleaseMs;
         compare(loaders.filter(l => l.active).length, 0);
 
-        // A zero-length token (trailing punctuation) never moves, so it never
-        // gets a halo either: each would otherwise hold an invisible
-        // MultiEffect for the whole window.
+        // A zero-length token (trailing punctuation) never moves, and would
+        // otherwise hold an invisible MultiEffect for the whole window.
         line.words = [{ startMs: 0, endMs: 0, text: "…" }, { startMs: 0, endMs: 1000, text: "abc" }];
         line.positionMs = 100;
         const rebuilt = findAll(line, o => o.active !== undefined && o.sourceComponent !== undefined);
@@ -1313,9 +1174,7 @@ TestCase {
         compare(texts[0].color.toString(), "#b0ffffff");
 
         line.brightnessEnabled = true;
-        // Qt.lighter() would be inert here -- these colours already sit at HSV
-        // value 1.0 -- so the brightening has to move the alpha too. By
-        // positionMs 500 the spring has settled, so the target is
+        // By positionMs 500 the spring has settled, so the target is
         // activeColor's alpha moved brightnessStrength of the way to 1. Not a
         // bare "> 0.69", because the unbrightened alpha already exceeds that.
         fuzzyCompare(texts[0].color.a, 0.876, 0.01);
@@ -1325,23 +1184,17 @@ TestCase {
         // to 1 there.
         line.positionMs = line.liftArriveMs;
         fuzzyCompare(texts[0].color.a, 0.876, 0.005);
-        // Held, not a hump: still fully bright just before the word ends.
+        // Held, not a hump.
         line.positionMs = 999;
         fuzzyCompare(texts[0].color.a, 0.876, 0.01);
-        // The release dips under the baseline at endMs + liftReleaseMs; the
-        // brightening clips the envelope to 0 there, so a word already in the
-        // sung colour is exactly the sung colour, never darker than it.
+        // The release's lowest point: the brightening clips the envelope to 0
+        // there, so a word already in the sung colour is never darker than it.
         line.positionMs = 1000 + line.liftReleaseMs;
         compare(texts[0].color.toString(), "#a0ffffff");
-        // And once settled it stays there.
         line.positionMs = 1000 + line.liftSettleMs + 1;
         compare(texts[0].color.toString(), "#a0ffffff");
     }
 
-    // The bounds below follow from the spring's constants: the first peak
-    // lands at liftArriveMs by construction, and the release reaches its
-    // lowest point -- liftOvershoot of the released height under the baseline
-    // -- liftReleaseMs after endMs.
     function test_liftEnvelopeIsATimeBasedSpringNotAProgressCurve() {
         const line = createTemporaryObject(wordLineComponent, this, { words: twoWords });
         // Decision 73's constants, pinned directly: every other assertion in
@@ -1354,15 +1207,11 @@ TestCase {
         compare(line.liftEnvelope(-1, 0, 1000), 0);
         compare(line.liftEnvelope(0, 0, 1000), 0);
         fuzzyCompare(line.liftEnvelope(line.liftArriveMs, 0, 1000), 1 + line.liftOvershoot, 0.005);
-        // Settled and held for as long as the word is sung.
         fuzzyCompare(line.liftEnvelope(500, 0, 1000), 1, 0.02);
         fuzzyCompare(line.liftEnvelope(999, 0, 1000), 1, 0.02);
-        // Time-based, not progress-based: the same instant reads the same on a
-        // five-second word.
         compare(line.liftEnvelope(150, 0, 5000), line.liftEnvelope(150, 0, 1000));
-        // Release: lowest point liftReleaseMs after endMs, exactly 0 once
-        // settled -- not merely small, because a sub-pixel y that keeps
-        // changing would re-render every sung word on every frame.
+        // Settled means exactly 0, not merely small, because a sub-pixel y
+        // that keeps changing would re-render every sung word on every frame.
         fuzzyCompare(line.liftEnvelope(1000 + line.liftReleaseMs, 0, 1000), -line.liftOvershoot, 0.01);
         verify(Math.abs(line.liftEnvelope(1000 + line.liftSettleMs - 1, 0, 1000)) < 0.012);
         compare(line.liftEnvelope(1000 + line.liftSettleMs, 0, 1000), 0);
@@ -1377,7 +1226,6 @@ TestCase {
         fuzzyCompare(short50, 0.4734, 0.01);
         fuzzyCompare(line.liftEnvelope(50 + line.liftReleaseMs, 0, 50), -short50 * line.liftOvershoot, 0.005);
 
-        // And the glyph follows it, coming to rest at exactly 0.
         line.liftEnabled = true;
         line.positionMs = line.liftArriveMs;
         const texts = wordTextsOf(line);
@@ -1390,13 +1238,10 @@ TestCase {
 
     function test_wholeLineStrokeIsUnchangedAndWordStrokeUsesTextOutline() {
         const whole = createTemporaryObject(wordLineComponent, this, { strokeEnabled: true });
-        // Eight offset copies plus the line itself.
         tryVerify(() => textChildrenOf(whole).length === 9);
 
         const word = createTemporaryObject(wordLineComponent, this,
             { words: twoWords, positionMs: 500, strokeEnabled: true });
-        // Per word it is Text's own outline instead: eight copies per word are
-        // slower to rebuild, and the spike lands exactly on the line change.
         compare(textChildrenOf(word).length, 1);
         const glyphs = wordTextsOf(word);
         compare(glyphs.length, 2);
@@ -1414,17 +1259,15 @@ TestCase {
         tryCompare(lyric, "shownText", "chorus");
         tryVerify(() => lyric.shownWords.length === 1 && lyric.shownWords[0].startMs === 0);
 
-        // A refrain repeats the same text with new timings. switchLine() bails
-        // out early when nothing changed, and text alone is not enough to tell
-        // these two apart -- without the word check the highlight would carry
-        // the previous line's progress into the new one.
+        // A refrain: switchLine() bails out early when nothing changed, and
+        // without its word check the highlight would carry the previous line's
+        // progress into the new one.
         lyric.words = second;
         tryVerify(() => lyric.shownWords.length === 1 && lyric.shownWords[0].startMs === 5000);
     }
 
-    // The panel page has no lift keys at all, so every lift control there must
-    // be off and stay off: binding wordLift to something real on this page
-    // would store into a key that does not exist. This does NOT pin the
+    // The panel page has no lift keys, so binding wordLift to something real
+    // there would store into a key that does not exist. This does NOT pin the
     // binding loop the lift rows can raise (see the comment there); reverting
     // these bindings alone does not reproduce it.
     function test_thePanelPageDeclaresNoLift() {
@@ -1481,37 +1324,27 @@ TestCase {
         compare(desktopPage.cfg_desktopSecondaryLyricColorEnabled, true);
         compare(desktopPage.cfg_desktopSecondaryLyricColor, "#80ff0000");
 
-        // The panel tab carries no lift keys at all -- decision 40's precedent
-        // for panelHideAnimationMs -- so its row stands disabled instead.
         compare(panel.liftSupported, false);
         compare(desktop.liftSupported, true);
 
         panel.wordActiveColorEdited("#cafebabe");
         panel.syntheticWordByWordEdited(true);
-        // Decision 77 gives the panel the particle keys the lift lacks.
         panel.wordParticleColorEnabledEdited(true);
         panel.wordParticleColorEdited("#0088ff");
         compare(panelPage.cfg_panelWordActiveColor, "#cafebabe");
         compare(panelPage.cfg_panelWordByWordSynthetic, true);
         compare(panelPage.cfg_panelWordParticleColorEnabled, true);
         compare(panelPage.cfg_panelWordParticleColor, "#0088ff");
-        // Same crosstalk guard the other appearance tests apply: the two tabs
-        // are separate page instances and must not reach into each other.
         compare(desktopPage.cfg_desktopWordActiveColor, "#55667788");
         compare(desktopPage.cfg_desktopWordByWordSynthetic, true);
         compare(desktopPage.cfg_desktopWordParticleColor, "#ff8800");
     }
 
-    // DESIGN.md decision 69/73: below 125% line height, the previous line's
-    // descenders can reach into the next line's ink -- the desktop form
-    // factor's stored lineHeightPercent is therefore clamped up to 125% at
-    // render time, in LyricsView rather than main.qml (a PlasmoidItem the
-    // suite cannot instantiate, per CLAUDE.md). The panel keeps the 100%
-    // floor because its height is not this widget's to grow.
+    // DESIGN.md decision 69/73. The clamp sits in LyricsView rather than in
+    // main.qml, a PlasmoidItem the suite cannot instantiate.
     function test_lineHeightPercentClampsToLineHeightMinPercent() {
         const source = createTemporaryObject(fakeSourceComponent, this);
 
-        // A stored value below the desktop floor is clamped up.
         const desktop = createTemporaryObject(lyricsViewComponent, this,
             { source: source, lineHeightPercent: 100, lineHeightMinPercent: 125 });
         verify(desktop !== null);
@@ -1519,9 +1352,7 @@ TestCase {
         verify(desktopLyric !== undefined);
         compare(desktopLyric.lineHeightFactor, 1.25);
 
-        // lineHeightMinPercent left at its default (100, main.qml's panel
-        // instance never sets it): an equally low stored value passes
-        // through unclamped.
+        // main.qml's panel instance never sets lineHeightMinPercent.
         const panel = createTemporaryObject(lyricsViewComponent, this,
             { source: source, lineHeightPercent: 100 });
         verify(panel !== null);
@@ -1529,8 +1360,6 @@ TestCase {
         verify(panelLyric !== undefined);
         compare(panelLyric.lineHeightFactor, 1.0);
 
-        // And a stored value already above the floor is not pulled down to
-        // it -- this only ever raises, never overrides.
         const desktopAbove = createTemporaryObject(lyricsViewComponent, this,
             { source: source, lineHeightPercent: 160, lineHeightMinPercent: 125 });
         const desktopAboveLyric = findAll(desktopAbove, o => o.shownText !== undefined)[0];
@@ -1538,12 +1367,6 @@ TestCase {
         compare(desktopAboveLyric.lineHeightFactor, 1.6);
     }
 
-    // The SpinBox itself carries the same 125 floor on the desktop config
-    // page, so a user cannot even ask for less than the render-time clamp
-    // already enforces. AppearanceSection is shared by both form factors
-    // (AppearanceSection.qml's lineHeightMin default is the panel's 100),
-    // so this also guards against the desktop page's override leaking into
-    // the panel page, which is a separate component instance.
     function test_lineHeightSpinBoxFloorDiffersByFormFactor() {
         const desktopPage = createTemporaryObject(configDesktopAppearanceComponent, this);
         const panelPage = createTemporaryObject(configPanelAppearanceComponent, this);
@@ -1601,8 +1424,6 @@ TestCase {
         switches[0].toggled();
         compare(page.cfg_emptyTextUseDefault, false);
 
-        // With the one switch off, every empty field renders empty. A custom
-        // nonempty value remains authoritative regardless of the switch.
         for (let i = 0; i < cases.length; ++i) {
             const current = cases[i];
             const effective = TextPolicy.effectiveText(page.cfg_emptyTextUseDefault,
@@ -1636,7 +1457,6 @@ TestCase {
                                          upgraded.notFoundText, "localized default"),
                 "legacy custom text");
 
-        // Once migrated, a later user choice must not be overwritten.
         upgraded.emptyTextUseDefault = false;
         compare(TextPolicy.migrateConfiguration(upgraded), false);
         compare(upgraded.emptyTextUseDefault, false);
@@ -1715,21 +1535,10 @@ TestCase {
         compare(mainCount, 1);
     }
 
-    // The self-drawn plate (DESIGN.md decision 40) can regress invisibly in
-    // two ways: painting somewhere it should not (or not painting where it
-    // should), and LyricsView.qml double-counting or dropping the plate's
-    // margins, which it folds into implicit/minimum size so the on-screen
-    // footprint stays put.
     function test_selfDrawnPlateOnlyOnDesktopKsvg() {
-        // Deliberately does not also assert on the KSvg.FrameSvgItem's own
-        // `.visible`, which is bound to selfDrawnPlate: Item.visible is
-        // ancestor-combined and reads false for every item here, so it cannot
-        // distinguish correct from broken.
-        //
-        // ownsPlate is the third dimension: main.qml hands the plate over only
-        // for the duration of a fade, because on a theme that ships blurred-*
-        // elements the shell's version blurs the wallpaper behind the frame
-        // and ours cannot.
+        // Not asserted on the KSvg.FrameSvgItem's own `.visible`: Item.visible
+        // is ancestor-combined and reads false for every item here, so it
+        // cannot distinguish correct from broken.
         const modes = ["none", "ksvg", "solid"];
         for (let m = 0; m < modes.length; ++m) {
             for (let p = 0; p < 2; ++p) {
@@ -1770,12 +1579,9 @@ TestCase {
                 const plate = view.children[view.children.length - 1];
                 const trackInfo = view.children[2].children[0];
 
-                // Reads the plate's own margins rather than hardcoding
-                // theme-dependent pixel values: what is under test is whether
-                // the `selfDrawnPlate ? ... : 0` gating applies them at all,
-                // not their magnitude. Folding them in unconditionally shows
-                // up on the "none"/"solid" and panel rows, where the gate must
-                // contribute zero.
+                // The margins' magnitude depends on the theme and is not under
+                // test; whether the `selfDrawnPlate ? ... : 0` gating applies
+                // them is.
                 const marginW = view.selfDrawnPlate ? plate.margins.horizontal : 0;
                 const marginH = view.selfDrawnPlate ? plate.margins.vertical : 0;
                 const baseWidth = panelMode ? Kirigami.Units.gridUnit * 14 : Kirigami.Units.gridUnit * 28;
@@ -1789,9 +1595,8 @@ TestCase {
                 compare(view.Layout.minimumWidth, baseMinWidth + marginW, label);
                 compare(view.Layout.minimumHeight, baseMinHeight + marginH, label);
 
-                // On desktop with "ksvg", the plate must actually contribute
-                // something real -- otherwise this test would pass equally
-                // well against a version that always adds zero.
+                // Otherwise this test would pass equally well against a
+                // version that always adds zero.
                 if (plateMode === "ksvg" && !panelMode && ownsPlate) {
                     verify(marginW > 0, label);
                     verify(marginH > 0, label);
@@ -1817,10 +1622,9 @@ TestCase {
         verify(desktopView !== null);
         compare(desktopView.Layout.preferredWidth, -1);
 
-        // A panelWidth below the gridUnit*8 floor must actually win the
-        // Math.min -- otherwise this would pass equally well against a
-        // version that never applied it. selfDrawnPlate is always false
-        // here (it requires !panelMode), so no plate margin to add.
+        // Below the gridUnit*8 floor, or this would pass equally well against
+        // a version that never applied panelWidth. selfDrawnPlate is always
+        // false in a panel, so there is no plate margin to add.
         const narrowView = createTemporaryObject(lyricsViewComponent, this,
             { source: source, panelMode: true, panelWidth: 100 });
         verify(narrowView !== null);
@@ -1828,19 +1632,16 @@ TestCase {
     }
 
     function test_aDescriptionCannotWidenTheConfigPage() {
-        // The bug this locks down: a QQC2.Label with wrapMode WordWrap still
-        // reports its *unwrapped* single-line width as implicitWidth, and
-        // Layout.fillWidth does not cap that -- it only lets the item grow.
-        // FormLayout then sizes itself to the widest child's preferred width,
-        // so lengthening a description sentence silently widens the whole
-        // config page.
+        // A QQC2.Label with wrapMode WordWrap still reports its *unwrapped*
+        // single-line width as implicitWidth, and Layout.fillWidth does not
+        // cap that, so without a cap lengthening a description sentence
+        // silently widens the whole config page.
         //
-        // This asserts the mechanism, the cap. Not "lengthen a description at
-        // runtime and assert the page does not move", because the page width
-        // is fixed at load time by the *declared* text, so that passes with
-        // the bug fully present. Not a pixel budget, because every absolute
-        // width here scales with the platform font. Layout.preferredWidth: 0
-        // does not substitute for the cap.
+        // This asserts the cap itself. Lengthening a description at runtime
+        // and asserting the page does not move passes with the bug fully
+        // present, because the page width is fixed at load time by the
+        // *declared* text; a pixel budget scales with the platform font.
+        // Layout.preferredWidth: 0 does not substitute for the cap.
         const win = createTemporaryObject(windowedAppearanceSectionComponent, this);
         verify(win !== null);
         const section = win.section;
@@ -1848,32 +1649,22 @@ TestCase {
         wait(150);
 
         const descriptions = findAll(section, o => o.objectName === "formDescription");
-        // Asserted as non-empty rather than as an exact count so adding a
-        // description does not fail this; only every label losing its
-        // objectName does. One label losing it just drops out of this check:
-        // test_glowAndParticleDescriptionsShowWithTheirRows fails for the glow
-        // and particle descriptions, nothing does for the others.
+        // Non-empty rather than an exact count, so adding a description does
+        // not fail this. One label losing its objectName just drops out of the
+        // check.
         verify(descriptions.length > 0);
         verify(section.width > 0);
 
         for (let i = 0; i < descriptions.length; ++i) {
             const description = descriptions[i];
-            // Uncapped, this reads Infinity; the first formDescription comment
-            // in AppearanceSection.qml says why 26.
+            // Uncapped, this reads Infinity.
             verify(description.Layout.maximumWidth <= Kirigami.Units.gridUnit * 26);
-            // And the cap has to be tight enough to matter: a description
-            // allowed the whole content width is back to being what the
-            // page sizes itself to.
+            // And tight enough to matter: a description allowed the whole
+            // content width is back to being what the page sizes itself to.
             verify(description.width < section.width);
         }
     }
 
-    // Every description -- AppearanceSection's and the theme mode row's in
-    // ThemeTabs.qml -- is secondary copy under its row, styled as the "Record
-    // debug details" description on the Lyrics Service page is, and wraps:
-    // without WordWrap a long sentence stays one line, past its box and the
-    // right edge of the form.
-    //
     // The font is compared with a Label given Kirigami.Theme.smallFont, not
     // with smallFont's own fields: this binary gets Kirigami's basic theme,
     // and what a Label makes of its smallFont depends on the Kirigami version.
@@ -1928,8 +1719,8 @@ TestCase {
         return findAll(page, o => typeof o.trackInfoFontFamilyEdited === "function")[0];
     }
 
-    // The theme mode row's description, the one formDescription of
-    // ThemeTabs.qml itself; AppearanceSection's own are inside its frame.
+    // AppearanceSection sits inside ThemeTabs.qml, so its descriptions are
+    // filtered out.
     function modeDescriptionOf(page, form) {
         const themeTabs = findAll(page, o => o.syncDialog !== undefined)[0];
         const section = sectionOf(page);
@@ -1939,18 +1730,16 @@ TestCase {
         return descriptions[0];
     }
 
-    // The mode and, for "auto" to follow, whether the Plasma style is
-    // dark -- given rather than read by the page from the plasmarc of the
-    // machine running this. Light unless a test says otherwise.
+    // styleDark is given because "auto" would otherwise follow the plasmarc of
+    // the machine running this.
     function modeProperties(form, mode, styleDark) {
         const props = { styleDark: styleDark === true };
         props["cfg_" + ThemePolicy.modeKey(form)] = mode;
         return props;
     }
 
-    // Waits until `item` stops moving, as tst_fontpicker.qml's settle()
-    // does before a click: FormLayout lays its rows out from zero-interval
-    // timers.
+    // A click needs `item` to have stopped moving: FormLayout lays its rows
+    // out from zero-interval timers.
     function settle(item) {
         let last = "";
         tryVerify(() => {
@@ -1962,7 +1751,6 @@ TestCase {
         });
     }
 
-    // Scrolls the page so that `item` is in view, for a click on it.
     function scrollIntoView(page, item) {
         const flickable = page.flickable;
         const top = item.mapToItem(flickable.contentItem, 0, 0).y;
@@ -1982,9 +1770,8 @@ TestCase {
         return page;
     }
 
-    // Every key of both sets with a value of its own, the two sets apart
-    // from each other and from the shared keys, which get values of their
-    // own too. Within the hidden SpinBoxes' default 0-99 range.
+    // Every value differs from every other, between the two sets and from the
+    // shared keys, and stays within the hidden SpinBoxes' default 0-99 range.
     function distinctConfiguration(form, mode) {
         const props = modeProperties(form, mode);
         const suffixes = ThemePolicy.themedSuffixes(form);
@@ -2028,9 +1815,8 @@ TestCase {
         return props;
     }
 
-    // What shows each themed key on AppearanceSection and the signal an edit
-    // of it emits -- or, for the two keys the section writes through a
-    // hidden control on the page, that control.
+    // `control` is for the two keys the section writes through a hidden
+    // control on the page instead of a signal.
     readonly property var themedRows: ({
         PlateMode: { property: "plateMode", signal: "plateModeEdited" },
         SolidColor: { property: "solidColor", signal: "solidColorEdited" },
@@ -2090,9 +1876,8 @@ TestCase {
                 verify(key in page, key);
                 verify(page.hasOwnProperty(key), key);
             }
-            // DESIGN.md decision 78: the retired second line keys are left
-            // to the migration, and the defaults the two switches compare
-            // against are loaded for both sets.
+            // DESIGN.md decision 78: the retired second line keys are left to
+            // the migration.
             for (const dark of [false, true]) {
                 const prefix = "cfg_" + ThemePolicy.keyPrefix(form, dark);
                 for (const suffix of ["ShowTranslation", "SecondLineSource", "SecondLineColorEnabled",
@@ -2135,9 +1920,6 @@ TestCase {
         }
     }
 
-    // The mark follows the mode the dialog holds, saved or not; the tab
-    // stays where it is, so the rows being edited do not change under the
-    // user.
     function test_changingTheModeMovesTheMarkNotTheTab() {
         for (const form of ["desktop", "panel"]) {
             const page = createTemporaryObject(pageComponent(form), this, modeProperties(form, "light"));
@@ -2198,10 +1980,8 @@ TestCase {
         }
     }
 
-    // Every themed key, edited the way its row edits it, on each tab: the
-    // edit reaches the set on screen and leaves the other set alone, and the
-    // row shows the set on screen. A themed key with no row here fails, so
-    // a key added to ThemePolicy.js has to be wired up on both pages.
+    // A themed key with no row here fails, so a key added to ThemePolicy.js
+    // has to be wired up on both pages.
     function test_editsReachOnlyTheSetOnScreen() {
         for (const form of ["desktop", "panel"]) {
             for (const dark of [false, true]) {
@@ -2226,7 +2006,6 @@ TestCase {
                         value = suffix.endsWith("Color") ? "#12345678" : "edited" + suffix;
                     }
                     if (row.control !== undefined) {
-                        // What the section's own SpinBox or combo box does.
                         section[row.control][row.controlProperty] = value;
                     } else {
                         section[row.signal](value);
@@ -2236,7 +2015,6 @@ TestCase {
                     compare(page[otherKey], other, otherKey);
                 }
 
-                // The other tab shows the other set, untouched.
                 named(page, "themeTabBar").currentIndex = dark ? 0 : 1;
                 compare(page.editingDark, !dark, tag);
                 for (const suffix of ThemePolicy.themedSuffixes(form)) {
@@ -2251,8 +2029,6 @@ TestCase {
         }
     }
 
-    // The rest of the track info is one copy for both sets: its rows sit
-    // outside the tabs and read and write the same keys on either tab.
     function test_sharedTrackInfoRowsIgnoreTheTab() {
         for (const form of ["desktop", "panel"]) {
             const page = createTemporaryObject(pageComponent(form), this,
@@ -2278,8 +2054,8 @@ TestCase {
                 compare(section.trackInfoFontSameAsLyrics, false, tag);
             }
 
-            // An edit on one tab is what the other tab shows. The weight is
-            // also written by the lyric font pick, from AppearanceSection.
+            // The weight is also written by the lyric font pick, from
+            // AppearanceSection.
             tabBar.currentIndex = 0;
             trackInfo.trackInfoOverflowEdited("fit");
             section.trackInfoFontWeightEdited(300);
@@ -2299,10 +2075,6 @@ TestCase {
         }
     }
 
-    // A font pick writes the shared track-info weight only from the set in
-    // effect (AppearanceSection's editLyricFamily has the rule); the page
-    // tells both sections whether the tab on screen is that set, following
-    // the mode the dialog holds.
     function test_onlyTheSetInEffectWritesTheSharedTrackInfoWeight() {
         for (const form of ["desktop", "panel"]) {
             const props = modeProperties(form, "light");
@@ -2320,8 +2092,6 @@ TestCase {
             tabBar.currentIndex = 1;
             verify(!section.setInEffect, form);
             verify(!trackInfo.lyricSetInEffect, form);
-            // Whatever the fonts of the machine, a pick here leaves the
-            // shared weight as stored.
             const other = FontCatalog.families().find(family => family !== section.lyricEffectiveFamily);
             if (other !== undefined) {
                 section.editLyricFamily(other);
@@ -2335,12 +2105,9 @@ TestCase {
         }
     }
 
-    // Every form on the page switches between one and two columns at the
-    // same page width, the one at which the form inside the frame does:
-    // the frame's padding makes that form the narrowest, so following it
-    // never puts two columns where they do not fit. The width is searched
-    // for rather than assumed, since it depends on the locale, the font and
-    // the style.
+    // The form inside the frame decides, because the frame's padding makes it
+    // the narrowest. The width is searched for rather than assumed, since it
+    // depends on the locale, the font and the style.
     function test_everyFormSwitchesColumnsAtTheSameWidth() {
         for (const form of ["desktop", "panel"]) {
             const page = createWindowedPage(form, distinctConfiguration(form, "light"),
@@ -2400,8 +2167,6 @@ TestCase {
                     compare(page[to + suffix], props[from + suffix], to + suffix);
                     compare(page[from + suffix], props[from + suffix], from + suffix);
                 }
-                // The shared keys and the mode are as they were: exactly the
-                // copied keys changed.
                 const changed = Object.keys(props).filter(key => page[key] !== props[key]);
                 compare(changed.length, suffixes.length, tag);
                 compare(tabBar.currentIndex, 0, tag);
@@ -2409,8 +2174,6 @@ TestCase {
         }
     }
 
-    // The button only asks; the copy happens when the user confirms, and
-    // Cancel leaves both sets as they were.
     function test_theSyncButtonCopiesOnlyOnceConfirmed() {
         for (const form of ["desktop", "panel"]) {
             for (const dark of [false, true]) {
@@ -2430,8 +2193,6 @@ TestCase {
                     : i18nc("@action:button", "Sync from dark theme"), tag);
                 settle(button);
                 scrollIntoView(page, button);
-                // On the stand-in for the overlay of the config dialog's
-                // ApplicationItem, where Kirigami parents it there.
                 compare(dialog.parent, dialogWindow.overlay, tag);
                 mouseClick(button);
                 tryVerify(() => dialog.opened);
@@ -2456,8 +2217,6 @@ TestCase {
         }
     }
 
-    // The "Track info colors" rows go with the rest of the track info: hidden,
-    // heading included, while the track info is off.
     function test_trackInfoColorsHideWithTheTrackInfo() {
         for (const form of ["desktop", "panel"]) {
             const props = distinctConfiguration(form, "light");
@@ -2476,13 +2235,7 @@ TestCase {
         }
     }
 
-    // DESIGN.md decision 77's three rows, on both pages and both tabs, from
-    // each of three stored states: everything on, the dark default (particles
-    // on, their own colour off) and the light default (both off). They go
-    // with the rest of the word-by-word group, the colour switch shows only
-    // while the particles are on, and the colour only while that switch is
-    // on as well; each check box shows its key as stored. A click on either
-    // check box writes the key of the set on screen and no other.
+    // DESIGN.md decision 77.
     function test_particleRowsShowWithWordByWordAndEachOther() {
         const seeds = [
             { tag: "both on", particles: true, colorEnabled: true },
@@ -2505,8 +2258,6 @@ TestCase {
                     const particles = named(page, "wordParticlesCheckBox");
                     const colorSwitch = named(page, "wordParticleColorCheckBox");
                     const colorField = named(page, "wordParticleColorField");
-                    // Which of the three rows show, then whether each check
-                    // box is checked.
                     const state = () => [particles.visible, colorSwitch.visible, colorField.visible,
                                          particles.checked, colorSwitch.checked];
                     const expected = (wordByWord, on, colorEnabled) =>
@@ -2516,8 +2267,6 @@ TestCase {
                     compare(colorField.Kirigami.FormData.label, i18n("Color:"), tag);
                     compare(particles.text, i18n("Turn on lyric particle animation"), tag);
                     compare(colorSwitch.text, i18n("Use a separate particle color"), tag);
-                    // Right after "Blurred glow:", the last row of the group
-                    // before them, and in this order down the form.
                     const sectionChildren = sectionOf(page).children;
                     const rows = [];
                     for (let i = 0; i < sectionChildren.length; ++i) {
@@ -2577,10 +2326,8 @@ TestCase {
         }
     }
 
-    // Decision 77's descriptions: one directly below the glow row and one
-    // directly below the particle row, in the field column, each shown with
-    // its row -- so with word-by-word on it stays while its own switch is
-    // off. The particle colour row has none: its colour field follows it.
+    // Decision 77: each description is shown with its row, so with
+    // word-by-word on it stays while its own switch is off.
     function test_glowAndParticleDescriptionsShowWithTheirRows() {
         for (const form of ["desktop", "panel"]) {
             for (const dark of [false, true]) {
@@ -2592,11 +2339,9 @@ TestCase {
                 props[key("WordParticles")] = true;
                 props[key("WordParticleColorEnabled")] = true;
                 // Wide enough for the two-column layout in any locale and
-                // font, as for test_theFormsInsideAndOutsideTheFrameLineUp.
+                // font.
                 const page = createWindowedPage(form, props, { width: Kirigami.Units.gridUnit * 80 });
                 compare(page.editingDark, dark, tag);
-                // Every row of the form in declaration order, those without a
-                // label (the descriptions) included.
                 const sectionChildren = sectionOf(page).children;
                 const items = [];
                 for (let i = 0; i < sectionChildren.length; ++i) {
@@ -2621,8 +2366,6 @@ TestCase {
                 compare(items.indexOf(colorSwitch), particlesAt + 2, tag);
                 compare(items.indexOf(colorField), particlesAt + 3, tag);
 
-                // Laid out below its row and above the next, starting where
-                // the row's check box does.
                 const rows = [[glow, glowDescription, particles],
                               [particles, particlesDescription, colorSwitch]];
                 for (const [row, description, next] of rows) {
@@ -2651,10 +2394,8 @@ TestCase {
         }
     }
 
-    // Decision 77 draws the particles opaque, so their colour field offers
-    // no alpha: not in the dialog, not in the hex field, and a pick that
-    // comes back with one is stored without it. Every other colour field
-    // keeps its alpha, the secondary lyrics' among them.
+    // Decision 77 draws the particles opaque, so their colour field offers no
+    // alpha. The secondary lyrics' field stands for the ones that keep it.
     function test_theParticleColorFieldOffersNoAlpha() {
         for (const form of ["desktop", "panel"]) {
             const props = {};
@@ -2665,7 +2406,6 @@ TestCase {
             const secondaryLyricFields = fields.filter(field => field.value === "#80123456");
             compare(secondaryLyricFields.length, 1, form);
             const secondaryLyricField = secondaryLyricFields[0];
-            // Declaration order inside the row: the swatch, then the hex field.
             const swatchOf = field => field.children[0];
             const hexFieldOf = field => field.children[1];
 
@@ -2695,8 +2435,6 @@ TestCase {
 
     // ---- secondary lyrics (DESIGN.md decision 78) ----
 
-    // The labelled rows of a page's AppearanceSection, in declaration order;
-    // the descriptions, which carry no label, left out.
     function labelledRows(page) {
         const children = sectionOf(page).children;
         const rows = [];
@@ -2708,18 +2446,15 @@ TestCase {
         return rows;
     }
 
-    // What main.xml gives the secondary lyric colour key of each set, which
-    // the config dialog hands a page as cfg_<key>Default.
+    // As in main.xml; the config dialog hands it to a page as
+    // cfg_<key>Default.
     function secondaryLyricColorDefault(form, dark) {
         return dark ? ThemePolicy.darkDefaults[form].SecondaryLyricColor : "#ad1f1b16";
     }
 
-    // "Long lyrics", "Line transition" and decision 80's two next line rows
-    // come straight after the outline rows, above the new section's heading,
-    // and the section's rows follow the heading in the order decision 78
-    // gives, up to the word-by-word heading. The next line rows are declared
-    // on both pages and shown on the desktop's alone (see
-    // test_thePanelPageShowsNoNextLineRows).
+    // The order of DESIGN.md decision 78, with decision 80's two next line
+    // rows above the heading. Those are declared on both pages and shown on
+    // the desktop's alone (see test_thePanelPageShowsNoNextLineRows).
     function test_secondaryLyricSectionFollowsTheLongLyricsRows() {
         for (const form of ["desktop", "panel"]) {
             const page = createDarkPage(pageComponent(form), form);
@@ -2750,8 +2485,6 @@ TestCase {
                 i18n("Set it separately from the main lyrics color"), form);
             compare(named(page, "secondaryLyricFontCheckBox").text,
                 i18n("Set it separately from the main lyrics"), form);
-            // The family, size and weight rows are the main lyrics' own
-            // kinds of control.
             compare(named(page, "secondaryLyricFontPicker").Layout.maximumWidth,
                 named(page, "lyricFontPicker").Layout.maximumWidth, form);
             compare(named(page, "secondaryLyricWeightComboBox").Layout.maximumWidth,
@@ -2759,10 +2492,8 @@ TestCase {
         }
     }
 
-    // Everything below the combo box goes with the secondary lyrics, hidden
-    // for "None"; the colour field shows only while its switch is on. The
-    // combo box shows the stored source, an unknown value as the
-    // translation LyricsView draws, and writes the set on screen alone.
+    // An unknown source shows as the translation, which is what LyricsView
+    // draws for it.
     function test_secondaryLyricRowsShowWithTheSource() {
         for (const form of ["desktop", "panel"]) {
             for (const dark of [false, true]) {
@@ -2783,8 +2514,6 @@ TestCase {
                 const fontRows = ["secondaryLyricFontPicker", "secondaryLyricFontSizeSpinBox",
                                   "secondaryLyricWeightComboBox", "secondaryLyricItalicCheckBox"]
                     .map(name => named(page, name));
-                // The heading and combo box, the colour switch and field, the
-                // font switch, and whether all four font rows show.
                 const state = () => [heading.visible, combo.visible, colorSwitch.visible, colorField.visible,
                                      fontSwitch.visible, fontRows.every(row => row.visible),
                                      fontRows.some(row => row.visible)];
@@ -2809,7 +2538,6 @@ TestCase {
                 page[key("SecondaryLyricSource")] = "hand edited";
                 compare(combo.currentIndex, 0, tag);
                 compare(state(), shown(true, true), tag);
-                // The check boxes show their keys as stored.
                 compare(colorSwitch.checked, true, tag);
                 compare(fontSwitch.checked, true, tag);
                 page[key("SecondaryLyricFontItalic")] = true;
@@ -2828,11 +2556,8 @@ TestCase {
         }
     }
 
-    // Turning the colour switch on over the key's default copies the text
-    // colour in at 0xad, the alpha the secondary lyrics take from it with
-    // the switch off, so the preview does not move; a colour of its own is
-    // kept, and so is the copy once made. "The key's default" is that of the
-    // set on screen: the light set's own for the light tab.
+    // 0xad is the alpha the secondary lyrics take from the text colour with
+    // the switch off, so turning it on does not move the preview.
     function test_theSecondaryLyricColorSwitchCopiesTheTextColorOverTheDefault() {
         for (const form of ["desktop", "panel"]) {
             for (const dark of [false, true]) {
@@ -2855,7 +2580,6 @@ TestCase {
                 const colorField = named(page, "secondaryLyricColorField");
                 const other = [page[otherKey("SecondaryLyricColor")], page[otherKey("SecondaryLyricColorEnabled")]];
 
-                // Through the check box, as the user turns it on.
                 scrollIntoView(page, colorSwitch);
                 mouseClick(colorSwitch);
                 compare(page[key("SecondaryLyricColorEnabled")], true, tag);
@@ -2871,7 +2595,6 @@ TestCase {
                 compare([page[otherKey("SecondaryLyricColor")], page[otherKey("SecondaryLyricColorEnabled")]],
                         other, tag);
 
-                // A colour edited before is kept.
                 const section = sectionOf(page);
                 section.secondaryLyricColorEnabledEdited(false);
                 section.secondaryLyricColorEdited("#80ff0000");
@@ -2893,9 +2616,6 @@ TestCase {
         }
     }
 
-    // A text colour that is no colour at all -- a configuration edited by
-    // hand -- has nothing to copy: the switch still turns on, the colour
-    // stays as stored, and the check box shows what the configuration holds.
     function test_theSecondaryLyricColorSwitchTurnsOnOverAnInvalidTextColor() {
         for (const form of ["desktop", "panel"]) {
             for (const dark of [false, true]) {
@@ -2923,11 +2643,6 @@ TestCase {
         }
     }
 
-    // The font switch copies the main lyrics' family as stored, their size
-    // and their weight in when it is turned on while the secondary lyrics'
-    // family, size, weight and italic are all at their keys' defaults, and
-    // otherwise keeps what is stored: the preview does not jump the first
-    // time, and off and on again restores a font set before.
     function test_theSecondaryLyricFontSwitchCopiesTheMainFontOverTheDefaults() {
         const fontSuffixes = ["SecondaryLyricFontFamily", "SecondaryLyricFontSize",
                               "SecondaryLyricFontWeight", "SecondaryLyricFontItalic"];
@@ -2940,8 +2655,8 @@ TestCase {
                 const props = modeProperties(form, dark ? "dark" : "light");
                 for (const either of [false, true]) {
                     const prefix = "cfg_" + ThemePolicy.keyPrefix(form, either);
-                    // What the config dialog hands the page: the light keys'
-                    // defaults are the dark ones' for the font.
+                    // The light keys' defaults are the dark ones' for the
+                    // font.
                     for (const suffix of fontSuffixes) {
                         props[prefix + suffix + "Default"] = defaults[suffix];
                         props[prefix + suffix] = defaults[suffix];
@@ -2997,9 +2712,6 @@ TestCase {
         }
     }
 
-    // LyricsView's side of the switch: off, the secondary lyrics take the
-    // main lyrics' family, size and weight and are never italic; on, all
-    // four are their own, the size in pixels whatever the lyric's.
     function test_secondaryLyricFontFollowsTheLyricUnlessItsOwnIsOn() {
         const source = createTemporaryObject(fakeSourceComponent, this, { currentTranslation: "second" });
         const view = createTemporaryObject(lyricsViewComponent, this, {
@@ -3023,10 +2735,7 @@ TestCase {
         compare(effective(), ["Own Family", 18, 300, false]);
     }
 
-    // The rows inside the frame share the label and field columns of the
-    // forms outside it: the frame's padding is the same on both sides, and
-    // twinFormLayouts gives every form the same column widths. Wide enough
-    // for the two-column layout in any locale and font.
+    // Wide enough for the two-column layout in any locale and font.
     function test_theFormsInsideAndOutsideTheFrameLineUp() {
         for (const form of ["desktop", "panel"]) {
             const props = distinctConfiguration(form, "auto");
@@ -3043,13 +2752,10 @@ TestCase {
         }
     }
 
-    // The mode row's description is capped at the same 26 gridUnits as
-    // AppearanceSection's (see test_aDescriptionCannotWidenTheConfigPage for
-    // why the cap is the mechanism to check), and has a positive preferred
-    // width, which is what FormLayout then sizes the column from instead of
-    // the text. Only the mechanism can be checked here: with the current
-    // wording the preferred width changes no width in this suite
-    // (ThemeTabs.qml says what it guards against).
+    // test_aDescriptionCannotWidenTheConfigPage says why the cap is the
+    // mechanism to check. The preferred width is what FormLayout sizes the
+    // column from instead of the text; with the current wording it changes no
+    // width in this suite, so only the mechanism can be checked here.
     function test_theModeDescriptionCannotWidenThePage() {
         for (const form of ["desktop", "panel"]) {
             const page = createWindowedPage(form, modeProperties(form, "auto"));
@@ -3065,11 +2771,6 @@ TestCase {
 
     // ---- the next line (DESIGN.md decision 80) ----
 
-    // The switch and the blur strength right after "Line transition:", on
-    // both tabs of the desktop page. The strength shows only while the
-    // switch is on; each row shows the key of the set on screen as stored,
-    // and a click on the check box or a step of the spin box writes that
-    // set's key and no other.
     function test_nextLineRowsShowOnTheDesktopPage() {
         for (const dark of [false, true]) {
             const tag = dark ? "dark" : "light";
@@ -3098,7 +2799,6 @@ TestCase {
             compare(rows.indexOf(toggle), transitionAt + 1, tag);
             compare(rows.indexOf(blur), transitionAt + 2, tag);
 
-            // Whether each row shows, then what it shows.
             const state = () => [toggle.visible, blur.visible, toggle.checked, blur.value];
             compare(state(), [true, true, true, 30], tag);
             page[key("ShowNextLine")] = false;
@@ -3125,16 +2825,12 @@ TestCase {
             compare(state(), [true, true, true, 35], tag);
             compare([page[otherKey("ShowNextLine")], page[otherKey("NextLineBlur")]], [false, 70], tag);
 
-            // The other tab shows the other set: the switch off, and so no
-            // strength row.
             named(page, "themeTabBar").currentIndex = dark ? 0 : 1;
             compare(page.editingDark, !dark, tag);
             compare(state(), [true, false, false, 70], tag);
         }
     }
 
-    // The panel has no next line keys, so its page declares none and shows
-    // neither row on either tab, whatever the section's own properties say.
     function test_thePanelPageShowsNoNextLineRows() {
         for (const dark of [false, true]) {
             const tag = dark ? "dark" : "light";

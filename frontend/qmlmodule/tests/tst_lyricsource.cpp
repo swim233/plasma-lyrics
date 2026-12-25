@@ -126,10 +126,8 @@ private:
         QVERIFY(file.commit());
     }
 
-    // Writes an arbitrary multi-line document, positioned so `positionMs`
-    // (relative to the anchor below) lands inside whichever line the caller
-    // wants current; writeSnapshot()/writeWordSnapshot() above are both
-    // single-line.
+    // Positioned so `positionMs` (relative to the anchor below) lands inside
+    // whichever line the caller wants current.
     static void writeDocumentSnapshot(const QString &path, int seq, const LyricLines &lines,
                                       qint64 positionMs = 1000, int offsetMs = 0,
                                       const QString &state = QStringLiteral("ok"),
@@ -398,10 +396,8 @@ private Q_SLOTS:
 
     void aNewDocumentNotifiesTheNextLineOnlyForOtherText()
     {
-        // The next line shows its text and nothing else, so a new document
-        // that keeps both its index and its text leaves it alone -- unlike
-        // the current line, whose translation and word timings are shown as
-        // well.
+        // The next line shows its text and nothing else, unlike the current
+        // line, whose translation and word timings are shown as well.
         QTemporaryDir directory;
         const QString path = directory.filePath(QStringLiteral("runtime/state.json"));
         writeDocumentSnapshot(path, 1, {plainLine(1000, 2000, QStringLiteral("one")),
@@ -501,8 +497,6 @@ private Q_SLOTS:
         QStringList log;
         recordLineSignals(source, log);
 
-        // In sequence: the new current line is the next line recorded just
-        // before, and its signal comes first (DESIGN.md decision 28).
         writeDocumentSnapshot(path, 2, leadDocument(), 1050);
         QTRY_COMPARE(source.currentLineIndex(), 1);
         QCOMPARE(log, QStringList({
@@ -549,8 +543,7 @@ private Q_SLOTS:
         recordLineSignals(source, log);
         QSignalSpy lead(&source, &LyricSource::leadInMsChanged);
 
-        // This lead puts the entry of "two" before the current position: the
-        // lines change within the call, in sequence.
+        // This lead puts the entry of "two" before the current position.
         source.setLeadInMs(2100);
         QCOMPARE(lead.size(), 1);
         QCOMPARE(log, QStringList({
@@ -562,7 +555,6 @@ private Q_SLOTS:
         QCOMPARE(lead.size(), 1);
         QVERIFY(log.isEmpty());
 
-        // A negative lead is none: back to waiting for the start.
         source.setLeadInMs(-300);
         QCOMPARE(source.leadInMs(), 0);
         QCOMPARE(lead.size(), 2);
@@ -602,8 +594,6 @@ private Q_SLOTS:
 
     void aLeadSetWhileTheServiceIsDownWaitsForItsReturn()
     {
-        // The lines stand still while the daemon is gone, as the stopped frame
-        // timer leaves them; the snapshot that brings it back applies the lead.
         QTemporaryDir directory;
         const QString path = directory.filePath(QStringLiteral("runtime/state.json"));
         writeDocumentSnapshot(path, 1, leadDocument());
@@ -656,8 +646,6 @@ private Q_SLOTS:
 
     void aLineWithoutWordDataExposesNoWords()
     {
-        // The common case, not an error: most sources carry no word timings,
-        // and the widget falls back to showing the line whole.
         QTemporaryDir directory;
         const QString path = directory.filePath(QStringLiteral("runtime/state.json"));
         writeSnapshot(path, 1, 1000000000, QStringLiteral("plain"));
@@ -674,10 +662,7 @@ private Q_SLOTS:
 
     void documentLevelGateSuppressesSynthesisWhenAnyLineHasRealWords()
     {
-        // Synthesis is a document-level decision (DESIGN.md decision 74): a
-        // document that has real words on one line must not synthesize on
-        // another line of the same document just because that line carries
-        // none itself.
+        // DESIGN.md decision 74.
         QTemporaryDir directory;
         const QString path = directory.filePath(QStringLiteral("runtime/state.json"));
         LyricWord verseWord;
@@ -736,10 +721,9 @@ private Q_SLOTS:
 
     void currentSyntheticWordsNotifiesOnCurrentLineChanged()
     {
-        // currentSyntheticWords shares currentWords' NOTIFY signal, so a track
-        // change that flips the document-level gate has to both change the
-        // value and fire that signal -- otherwise a QML binding goes on
-        // showing synthetic words for a document that just gained real ones.
+        // currentSyntheticWords shares currentWords' NOTIFY signal: without it
+        // a QML binding goes on showing synthetic words for a document that
+        // just gained real ones.
         QTemporaryDir directory;
         const QString path = directory.filePath(QStringLiteral("runtime/state.json"));
         LyricLine wordless;
@@ -771,10 +755,9 @@ private Q_SLOTS:
 
     void romanizationRoundTripsFromTheSnapshot()
     {
-        // The field is written by the QQ provider's side and read by the
-        // widget's. Deliberately a real snapshot round trip rather than a
-        // directly-constructed line, which would not show that the two halves
-        // fit.
+        // Deliberately a real snapshot round trip rather than a
+        // directly-constructed line, which would not show that the writing and
+        // the reading half fit.
         QTemporaryDir directory;
         const QString path = directory.filePath(QStringLiteral("runtime/state.json"));
         QDir().mkpath(QFileInfo(path).absolutePath());
@@ -828,16 +811,14 @@ private Q_SLOTS:
 
         QVERIFY(source.currentText().isEmpty());
         QVERIFY(source.currentWords().isEmpty());
-        // All three per-line getters are guarded by the same index check, so
-        // this is about there being no current line -- not about the data.
         QVERIFY(source.currentRomanization().isEmpty());
     }
 
     void theWordClockAppliesTheLyricOffset()
     {
-        // Word times share the timeline's own base, so the position handed to
-        // the renderer has to have the offset taken out of it -- otherwise the
-        // highlight drifts by exactly the amount the user nudged by hand.
+        // Word times share the timeline's own base, so without the offset
+        // taken out the highlight drifts by exactly the amount the user nudged
+        // by hand.
         QTemporaryDir directory;
         const QString path = directory.filePath(QStringLiteral("runtime/state.json"));
         writeSnapshot(path, 1, 1000000000, QStringLiteral("first"),
@@ -1049,7 +1030,7 @@ private Q_SLOTS:
     }
 
     // DESIGN.md decision 79: the menu changes the song's own offset in global
-    // mode too, so the same requirements hold there.
+    // mode too.
     void canAdjustOffsetRequiresASongAndARefInGlobalModeToo()
     {
         QTemporaryDir directory;

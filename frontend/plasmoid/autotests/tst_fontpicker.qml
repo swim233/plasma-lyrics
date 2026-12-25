@@ -8,10 +8,10 @@ import "../package/contents/ui/config" as LyricsConfig
 import "../package/contents/ui/FontPolicy.js" as FontPolicy
 import "../package/contents/ui/ThemePolicy.js" as ThemePolicy
 
-// The font pickers and weight rows on the appearance pages. Everything below
-// runs against a stand-in catalog, so what is asserted does not depend on the
-// fonts installed on the machine running the suite; only the page tests at
-// the end use the real FontCatalog, because the pages hard-wire it.
+// Everything below runs against a stand-in catalog, so what is asserted does
+// not depend on the fonts installed on the machine running the suite; only the
+// page tests at the end use the real FontCatalog, because the pages hard-wire
+// it.
 //
 // Every top-level declaration is a Component, for the load-time reason
 // tst_appearance.qml's header gives.
@@ -24,8 +24,7 @@ TestCase {
         QtObject {
             id: catalog
 
-            // Set by each test to Kirigami.Theme.defaultFont.family, which
-            // FontPolicy falls back to and which weights() must know.
+            // FontPolicy falls back to this family, so weights() must know it.
             property string systemFamily
             property var listed: ["Alpha Sans", "Beta Serif", "Gamma Mono", "Single Face"]
             // A name the family is stored under in another locale.
@@ -77,9 +76,8 @@ TestCase {
                 }
                 return catalog.aliases[stored] || "";
             }
-            // Every standard step, unless a test sets this to [] to stand
-            // for a Plasma font set to one of Qt's generic names, whose faces
-            // the real catalog does not know.
+            // [] stands for a Plasma font set to one of Qt's generic names,
+            // whose faces the real catalog does not know.
             property var systemFaces: {
                 const all = [];
                 for (let weight = 100; weight <= 900; weight += 100) {
@@ -129,11 +127,8 @@ TestCase {
         }
     }
 
-    // An AppearanceSection wired the way the pages wire theirs: plain
-    // properties standing in for the cfg_ values, the effective families
-    // computed from them with FontPolicy, and every edit written back and
-    // logged. In a shown window, so the popups open and the keyboard reaches
-    // their search fields.
+    // In a shown window, so the popups open and the keyboard reaches their
+    // search fields.
     Component {
         id: harnessComponent
         Window {
@@ -145,18 +140,16 @@ TestCase {
             property bool trackInfoFontSameAsLyrics: true
             property string trackInfoFontFamily: ""
             property int trackInfoFontWeight: 400
-            // Whether the sections show the set in effect (DESIGN.md
-            // decision 76); false stands for the other tab of the page.
+            // false stands for the other tab of the page (DESIGN.md decision
+            // 76).
             property bool setInEffect: true
-            // The secondary lyrics (DESIGN.md decision 78), hidden unless a
-            // test shows them: their rows would push the track-info section
-            // down the window.
+            // Hidden unless a test shows them: their rows would push the
+            // track-info section down the window.
             property string secondaryLyricSource: "none"
             property bool secondaryLyricFontEnabled: false
             property string secondaryLyricFontFamily: ""
             property int secondaryLyricFontWeight: 700
             property bool secondaryLyricFontItalic: false
-            // Every edit the section emitted, in order, as "key=value".
             property var edits: []
 
             readonly property string lyricFamily: FontPolicy.lyricFamily(harness.catalog,
@@ -180,7 +173,6 @@ TestCase {
             QtObject { id: stubFontSize; property int value: 34 }
             QtObject { id: stubTrackInfoFontSize; property int value: 18 }
 
-            // The two sections one above the other, as on the pages.
             ColumnLayout {
                 width: Kirigami.Units.gridUnit * 39
 
@@ -311,10 +303,10 @@ TestCase {
         return win;
     }
 
-    // Waits until `item` stops moving. FormLayout lays its rows out from
-    // zero-interval timers rather than synchronously, so a click right after
-    // the window is shown can land where a row was before that and miss it, as
-    // it does in the Debian 13 CI container (Qt 6.8.2).
+    // FormLayout lays its rows out from zero-interval timers rather than
+    // synchronously, so a click right after the window is shown can land where
+    // a row was before that and miss it, as it does in the Debian 13 CI
+    // container (Qt 6.8.2).
     function settle(item) {
         let last = "";
         tryVerify(() => {
@@ -333,8 +325,8 @@ TestCase {
         tryVerify(() => picker.searchField.activeFocus);
     }
 
-    // The list is positioned on the current entry after the popup opens,
-    // so a row can still move under the pointer; the same wait applies.
+    // The list is positioned on the current entry after the popup opens, so a
+    // row can still move under the pointer.
     function clickRow(picker, index) {
         const row = picker.entryList.itemAtIndex(index);
         verify(row !== null, "row " + index);
@@ -360,13 +352,11 @@ TestCase {
         return picker.entryList.entries[picker.entryList.currentIndex];
     }
 
-    // The closed box's text: currentLabel, drawn by the box's own field in
-    // the box's font, with displayText left empty so that no style paints a
-    // second copy in the UI font. The field shows currentLabel elided to its
-    // width, and how much fits depends on the fonts of the machine running
-    // this (CI's containers have few), so the shown text is only checked to
-    // be the label or a cut-down form of it. Qt ends an elided string with
-    // U+2026, or with three dots when the font has no such glyph.
+    // displayText is left empty so that no style paints a second copy in the
+    // UI font. How much of the label fits depends on the fonts of the machine
+    // running this (CI's containers have few), so the shown text is only
+    // checked to be the label or a cut-down form of it. Qt ends an elided
+    // string with U+2026, or with three dots when the font has no such glyph.
     function compareLabel(picker, label) {
         compare(picker.currentLabel, label);
         compare(picker.displayText, "");
@@ -392,7 +382,6 @@ TestCase {
         const weight = named(win.section, "lyricWeightComboBox");
         compare(lyric.leftPadding + named(lyric, "closedLabel").leftPadding,
             weight.leftPadding + weight.contentItem.leftPadding);
-        // "Same as lyrics" is drawn in what it stands for.
         compareLabel(trackInfo, "Same as lyrics");
         compare(trackInfo.font.family, "Beta Serif");
 
@@ -404,7 +393,6 @@ TestCase {
         compareLabel(trackInfo, "Gamma Mono");
         compare(trackInfo.font.family, "Gamma Mono");
 
-        // A name stored under another locale shows as this one lists it.
         win.fontFamily = "阿尔法黑体";
         compareLabel(lyric, "Alpha Sans");
         compare(lyric.font.family, "Alpha Sans");
@@ -421,7 +409,6 @@ TestCase {
         compare(families(lyric), win.catalog.families());
         typeText("a");
         compare(kinds(lyric), ["font", "font", "font", "font"]);
-        // A whitespace-only query lists everything, pinned entries included.
         keyClick(Qt.Key_Backspace);
         typeText(" ");
         compare(kinds(lyric)[0], "system");
@@ -499,7 +486,7 @@ TestCase {
         compare(win.edits, []);
 
         // With "Same as lyrics" on, the stored family is not the one in
-        // effect, so it is not offered as an entry at all.
+        // effect.
         win.trackInfoFontSameAsLyrics = true;
         openPicker(trackInfo);
         compare(kinds(trackInfo).indexOf("missing"), -1);
@@ -530,7 +517,6 @@ TestCase {
         verify(lyric.searchField.activeFocus);
         keyClick(Qt.Key_Up);
         compare(highlighted(lyric).family, "Alpha Sans");
-        // The highlight stops at either end rather than wrapping.
         keyClick(Qt.Key_Up);
         keyClick(Qt.Key_Up);
         compare(lyric.entryList.currentIndex, 0);
@@ -563,7 +549,6 @@ TestCase {
         typeText("zzz");
         compare(lyric.entryList.count, 0);
         verify(named(lyric.popup.contentItem, "noMatchMessage").visible);
-        // Enter with nothing listed picks nothing.
         keyClick(Qt.Key_Return);
         compare(win.edits, []);
         keyClick(Qt.Key_Escape);
@@ -591,11 +576,10 @@ TestCase {
         const texts = findAll(row, o => o.text !== undefined && o.font !== undefined).map(o => o.text);
         verify(texts.includes("Beta Serif"), texts);
         verify(texts.includes("Beta Antiqua, ベータ明朝"), texts);
-        // The closed box is set to the chosen family; the popup, which sits
-        // in the window's overlay, takes the window's font instead, so only
-        // the rows are drawn in their own families. Not compared with
-        // Kirigami.Theme.defaultFont: which font the window gets is up to the
-        // style, and CI falls back to Fusion.
+        // Only the rows are drawn in their own families; the popup takes the
+        // window's font. Not compared with Kirigami.Theme.defaultFont: which
+        // font the window gets is up to the style, and CI falls back to
+        // Fusion.
         compare(lyric.font.family, "Beta Serif");
         verify(lyric.searchField.font.family !== "Beta Serif");
         keyClick(Qt.Key_Escape);
@@ -662,8 +646,6 @@ TestCase {
         });
         const trackInfo = named(win.trackInfoSection, "trackInfoFontPicker");
 
-        // "Same as lyrics" leaves the stored track-info family alone, so
-        // turning it off again brings that family back.
         openPicker(trackInfo);
         clickRow(trackInfo, 0);
         tryVerify(() => !trackInfo.popup.visible);
@@ -718,7 +700,6 @@ TestCase {
         compare(lyricWeight.count, 1);
         compare(lyricWeight.currentText, "Regular");
         verify(!lyricWeight.enabled);
-        // Track info follows the lyric family here, so the same applies.
         compare(trackInfoWeight.count, 1);
         verify(!trackInfoWeight.enabled);
         compare(win.edits, []);
@@ -741,14 +722,12 @@ TestCase {
         compare(win.fontWeight, 700);
         compare(win.trackInfoFontWeight, 500);
 
-        // Opening and dismissing a picker writes nothing either.
         const lyric = named(win.section, "lyricFontPicker");
         openPicker(lyric);
         keyClick(Qt.Key_Escape);
         tryVerify(() => !lyric.popup.visible);
         compare(win.edits, []);
 
-        // Choosing a weight writes the face's own weight.
         lyricWeight.activated(1);
         compare(win.edits, ["fontWeight=316"]);
     }
@@ -834,9 +813,8 @@ TestCase {
     }
 
     // The track-info weight is one key for both sets, and the track info
-    // renders in the lyric font of the set in effect only (DESIGN.md
-    // decision 76). A lyric pick on the other set's tab therefore writes
-    // that set's lyric weight and leaves the track-info weight as stored.
+    // renders in the lyric font of the set in effect only (DESIGN.md decision
+    // 76).
     function test_aLyricPickOnTheSetNotInEffectLeavesTheTrackInfoWeight() {
         const win = makeHarness({
             fontFamily: "",
@@ -854,10 +832,9 @@ TestCase {
         compare(win.trackInfoFontWeight, 200);
     }
 
-    // The same for "Same as lyrics" in the track-info picker: on the other
-    // set's tab it moves the track info onto a lyric font it will not
-    // render in. A family of its own is what it renders in on either tab,
-    // so that pick still writes the weight.
+    // On the other set's tab "Same as lyrics" moves the track info onto a
+    // lyric font it will not render in. A family of its own is what it renders
+    // in on either tab, so that pick still writes the weight.
     function test_sameAsLyricsOnTheSetNotInEffectLeavesTheTrackInfoWeight() {
         const win = makeHarness({
             fontFamily: "Alpha Sans",
@@ -895,8 +872,8 @@ TestCase {
         compare(lyricWeight.model, ["Light", "Regular", "Medium", "Demi bold", "Bold", "Black"]);
         verify(lyricWeight.enabled);
         compare(lyricWeight.currentText, "Bold");
-        // A stored weight that is none of the six is listed in its place,
-        // so the row never reads as a weight other than the one drawn.
+        // A stored weight that is none of the six is listed too, so the row
+        // never reads as a weight other than the one drawn.
         compare(trackInfoWeight.model, ["Light", "Regular", "Medium", "Demi bold", "Bold", "Extra bold", "Black"]);
         compare(trackInfoWeight.currentText, "Extra bold");
         win.fontWeight = 450;
@@ -937,9 +914,6 @@ TestCase {
         }, properties || {}), catalogProperties);
     }
 
-    // A secondary pick writes the secondary weight, snapped onto the new
-    // family, and leaves the main lyrics' family and both other weights as
-    // they are, whatever the track info follows.
     function test_pickingASecondaryFamilySnapsOnlyItsOwnWeight() {
         const win = secondaryHarness({
             fontFamily: "Alpha Sans",
@@ -969,8 +943,6 @@ TestCase {
         compare(win.trackInfoFontWeight, 400);
     }
 
-    // In italic the weight snaps among the family's italic faces when it has
-    // any, and among its upright ones when it has none.
     function test_anItalicSecondaryPickSnapsWithinTheSlantDrawn() {
         const win = secondaryHarness({
             secondaryLyricFontFamily: "Alpha Sans",
@@ -995,9 +967,6 @@ TestCase {
         compare(win.edits, ["secondaryLyricFontFamily=Gamma Mono", "secondaryLyricFontWeight=700"]);
     }
 
-    // The weight row lists the faces of the slant drawn and shows the
-    // stored weight snapped among them; turning italic on or off writes the
-    // italic key alone, never the weight.
     function test_theSecondaryWeightRowListsTheFacesOfTheSlantDrawn() {
         const win = secondaryHarness({
             secondaryLyricFontFamily: "Beta Serif",
@@ -1018,7 +987,6 @@ TestCase {
         weight.activated(0);
         compare(win.edits, ["secondaryLyricFontItalic=true", "secondaryLyricFontWeight=400"]);
 
-        // A family without italics lists its upright faces in italic too.
         win.secondaryLyricFontFamily = "Gamma Mono";
         compare(weight.model, ["Regular", "Bold"]);
         mouseClick(italic);
@@ -1027,8 +995,6 @@ TestCase {
         compare(win.secondaryLyricFontWeight, 400);
     }
 
-    // The row keeps WeightComboBox's own rule: a single face leaves nothing
-    // to choose, italic or not.
     function test_aSingleFaceSecondaryFamilyDisablesItsWeightRow() {
         const win = secondaryHarness({
             secondaryLyricFontFamily: "Single Face",
@@ -1043,11 +1009,8 @@ TestCase {
     }
 
     function test_theFontControlsCannotWidenThePage() {
-        // The page sizes itself to its widest row (see AppearanceSection's
-        // formDescription comment). Neither picker nor weight row may be the
-        // one that sets it, whatever the names. The secondary lyrics' rows are
-        // shown, and in the long-named harness their family is the long one as
-        // well.
+        // The page sizes itself to its widest row, and neither picker nor
+        // weight row may be the one that sets it, whatever the names.
         const shortName = makeHarness({ fontFamily: "Alpha Sans", secondaryLyricSource: "translation",
                                         secondaryLyricFontEnabled: true, secondaryLyricFontFamily: "Alpha Sans" });
         wait(100);
@@ -1099,9 +1062,6 @@ TestCase {
         ];
     }
 
-    // Once for each set: the stored lyric font sits in the set the page
-    // opens on (DESIGN.md decision 76), which the mode picks; the other set
-    // is left unset.
     function test_pagesCreatedWithStoredFontKeys(data) {
         for (const form of ["desktop", "panel"]) {
             for (const dark of [false, true]) {
@@ -1111,8 +1071,6 @@ TestCase {
                 props["cfg_" + ThemePolicy.modeKey(form)] = dark ? "dark" : "light";
                 props["cfg_" + prefix + "FontFamily"] = data.family;
                 props["cfg_" + prefix + "FontWeight"] = 700;
-                // The secondary lyrics with a font of their own, in italic,
-                // in the family the track info has (DESIGN.md decision 78).
                 props["cfg_" + prefix + "SecondaryLyricSource"] = "translation";
                 props["cfg_" + prefix + "SecondaryLyricFontEnabled"] = true;
                 props["cfg_" + prefix + "SecondaryLyricFontFamily"] = data.trackInfoFamily;
@@ -1152,9 +1110,6 @@ TestCase {
         }
     }
 
-    // "Same as lyrics" and the track-info weight row follow the lyric font
-    // of the set on screen, while the track-info keys themselves are one
-    // copy for both sets.
     function test_trackInfoFollowsTheLyricFontOfTheSetOnScreen() {
         const system = FontPolicy.lyricFamily(FontCatalog, "", systemFamily());
         const other = FontCatalog.families().find(family => family !== system);
@@ -1189,8 +1144,7 @@ TestCase {
 
     function test_fontEditsReachTheirOwnConfigProperties() {
         // Pinned to dark, so the lyric font edits land on the original
-        // <form>FontFamily keys; which set an edit reaches is
-        // tst_appearance.qml's test_editsReachOnlyTheSetOnScreen.
+        // <form>FontFamily keys.
         const desktopPage = createTemporaryObject(configDesktopAppearanceComponent, this,
             { cfg_desktopThemeMode: "dark" });
         const panelPage = createTemporaryObject(configPanelAppearanceComponent, this,
@@ -1228,8 +1182,6 @@ TestCase {
         compare(desktopPage.cfg_desktopSecondaryLyricFontFamily, "Desktop Secondary Family");
         compare(panelPage.cfg_panelTrackInfoFontSameAsLyrics, false);
         compare(panelPage.cfg_panelTrackInfoFontFamily, "Panel Track Family");
-        // The two tabs are separate page instances; neither reaches into
-        // the other.
         compare(desktopPage.cfg_desktopFontFamily, "Desktop Family");
         compare(desktopPage.cfg_desktopTrackInfoFontSameAsLyrics, true);
     }

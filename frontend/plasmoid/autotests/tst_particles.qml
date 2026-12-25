@@ -3,12 +3,10 @@ import QtTest
 import io.github.swim233.lyrics
 import "../package/contents/ui" as LyricsUi
 
-// DESIGN.md decision 77, the QML half: which lines spawn particles, which
-// snapshots the layer keeps, the frame clock they extend and the colour they
-// take. The particles themselves are never seen here -- the offscreen platform
-// runs the software backend, which draws no custom geometry node -- so the
-// maths is tested in tst_wordparticles, and the drawing takes real GL
-// (xvfb-run) to check by hand.
+// DESIGN.md decision 77, the QML half. The particles themselves are never seen
+// here -- the offscreen platform runs the software backend, which draws no
+// custom geometry node -- so the maths is tested in tst_wordparticles, and the
+// drawing takes real GL (xvfb-run) to check by hand.
 //
 // Every top-level object below is a Component, for the load-time reason
 // tst_appearance.qml's header gives.
@@ -16,8 +14,6 @@ TestCase {
     name: "Particles"
     when: windowShown
 
-    // tst_appearance.qml's stand-in for LyricSource, with a fingerprint, the
-    // next line and the two indices a switch in sequence is told by.
     Component {
         id: fakeSourceComponent
         QtObject {
@@ -94,7 +90,6 @@ TestCase {
     function current(layer) {
         return layer.describeSnapshots().filter(s => s.current)[0];
     }
-    // Moves the lyric position by hand, as LyricsView's frame clock would.
     function step(view, source, ms) {
         source.positionMs = ms;
         view.syncLyricPosition();
@@ -107,8 +102,7 @@ TestCase {
         verify(view !== null);
         return { source: source, view: view, layer: layerOf(view), lyric: lyricOf(view) };
     }
-    // A switch to a line without words: an interlude, a blank line, the end
-    // of the song. AnimatedLyric switches a turn later.
+    // AnimatedLyric switches a turn later.
     function switchToPlainLine(t, text) {
         t.source.currentWords = [];
         t.source.currentText = text || "interlude";
@@ -119,11 +113,9 @@ TestCase {
         t.source.currentText = text;
         tryVerify(() => t.lyric.shownText === text);
     }
-    // The line after the current one, in sequence: the one a push up moves
-    // into place (DESIGN.md decision 28). Its index and its text are those
-    // of the next line LyricSource announced before, so that is announced
-    // first when it is not yet; then the current line changes and the next
-    // one after it, in LyricSource's order, and there is no line after it.
+    // The next line in sequence, which a push up moves into place (DESIGN.md
+    // decision 28). Its index and text have to be those LyricSource announced
+    // before, so it is announced first when it is not yet.
     function advanceTo(t, text, words) {
         if (t.source.nextText !== text) {
             t.source.nextText = text;
@@ -138,9 +130,7 @@ TestCase {
         tryVerify(() => t.lyric.shownText === text);
     }
 
-    // Where particles are born, as fractions of the CJK ascent above and below
-    // the glyph top: the panel's dots from the top down, the desktop's stars
-    // in the same band moved up.
+    // As fractions of the CJK ascent above and below the glyph top.
     function birthBand(panelMode) {
         return panelMode ? { above: 0, below: 0.35 } : { above: 0.063, below: 0.287 };
     }
@@ -157,13 +147,10 @@ TestCase {
         return out;
     }
 
-    // "" when the layer measured the current line exactly as it is drawn:
-    // each word's x and resting baseline -- the glyph's own, taken from the
-    // delegate the lift does not move -- at the scale the line is growing
-    // through, plus what the line is following right now, the ink at the
-    // glyphs' own font without trailing whitespace, and the CJK ascent at
-    // that font. Font metrics are asked of the glyphs, never assumed, so
-    // this holds on any machine.
+    // "" when the layer measured the current line exactly as it is drawn. The
+    // baseline is taken from the delegate, which the lift does not move. Font
+    // metrics are asked of the glyphs, never assumed, so this holds on any
+    // machine.
     function currentBlock(view) {
         return lyricOf(view).currentBlock;
     }
@@ -202,7 +189,6 @@ TestCase {
         }
         return "";
     }
-    // Settled: the Row has placed every word of the current block.
     function waitForLayout(view) {
         tryVerify(() => {
             const glyphs = findAll(currentBlock(view), o => o.objectName === "lyricWord");
@@ -223,9 +209,8 @@ TestCase {
         return t;
     }
 
-    // Lines with the same number of words and different widths, in every
-    // overflow mode word-by-word renders: measured anew each time, never
-    // from the last line of the same length.
+    // Same number of words, different widths: each line has to be measured
+    // anew, never from the last line of the same length.
     function test_eachLineIsMeasuredAsDrawn_data() {
         return [
             { tag: "fit-panel", props: { panelMode: true, overflowMode: "fit" } },
@@ -263,8 +248,6 @@ TestCase {
         compare(drawnMismatch(t.view, t.layer), "", "CJK of the same width");
     }
 
-    // "fit" shrinks the glyphs: the ink and ascent are measured at the size
-    // they are drawn at, not at fontSize.
     function test_aShrunkLineIsMeasuredAtItsDrawnSize() {
         // Wider than the room there is, whatever this machine's font: shrunk,
         // and still inside the floor that keeps it word-by-word.
@@ -286,8 +269,6 @@ TestCase {
         compare(drawnMismatch(t.view, t.layer), "");
     }
 
-    // The block moves after the line was captured: a translation appears and
-    // re-centres it, or the widget grows.
     function test_aMovedLineIsFollowed() {
         const t = measuredView({ panelMode: false }, "粒子从每个字上飘起来".split(""));
         compare(drawnMismatch(t.view, t.layer), "", "before");
@@ -315,8 +296,7 @@ TestCase {
     }
 
     // The next line grows as it turns into the current one (DESIGN.md decision
-    // 80), and its first words are sung meanwhile: the line is measured, and
-    // its particles born, on the glyphs at the scale they are drawn at.
+    // 80), and its first words are sung meanwhile.
     function test_aGrowingLineIsMeasuredWhereItIsDrawn() {
         const a = "粒子从每个字上飘起来".split("");
         const b = "唱到每个词时从字上飘".split("");
@@ -347,7 +327,6 @@ TestCase {
         const cjk = createTemporaryObject(textMetricsComponent, this, { font: font, text: "国" });
         const ascent = (cjk.tightBoundingRect.height > 0 ? -cjk.tightBoundingRect.y
             : createTemporaryObject(fontMetricsComponent, this, { font: font }).ascent) * next.scale;
-        // The desktop's stars.
         compare(t.layer.panelMode, false);
         const band = birthBand(false);
         const bands = glyphs.map(glyph => {
@@ -371,8 +350,6 @@ TestCase {
         }
     }
 
-    // A line re-captured while a word is lifted still takes the resting
-    // baseline: births come from the glyph, not from where the lift has it.
     function test_aLiftedWordIsMeasuredAtRest() {
         const texts = "粒子从每个字上飘起来".split("");
         // Mid-way through the fourth word: lifted and holding.
@@ -386,8 +363,6 @@ TestCase {
         compare(drawnMismatch(t.view, t.layer), "");
     }
 
-    // How many times the layer took a new line over one switch to a line of
-    // `count` CJK words, and over the frames after it.
     function capturesOf(t, count, at) {
         const texts = "唱到每个词时从字上飘起粒子一颗颗光点".repeat(20).split("").slice(0, count);
         let captures = 0;
@@ -406,9 +381,8 @@ TestCase {
         return { perSwitch: perSwitch, perFrames: captures };
     }
 
-    // The line is captured a handful of times per switch -- when its words or
-    // text change and once the Row has laid it out -- however many words it
-    // has, not once per word placed, and never per frame. Off, never at all.
+    // A handful of times -- when its words or text change and once the Row has
+    // laid it out -- however many words it has, not once per word placed.
     function test_aSwitchCapturesTheLineAFewTimesAndAFrameNever() {
         const t = measuredView({ panelMode: false, overflowMode: "marquee" }, latinWords("w", 3));
         const few = capturesOf(t, 10, 100000);
@@ -425,8 +399,6 @@ TestCase {
         compare(t.layer.line, null);
     }
 
-    // The lyric slot showing anything but lyrics drops every particle; a
-    // pause keeps them where they are.
     function test_particlesGoWhenTheSlotStopsShowingLyrics_data() {
         return [
             { tag: "stopped", property: "playbackStatus", value: "Stopped" },
@@ -471,9 +443,8 @@ TestCase {
         compare(t.lyric.particlesAliveUntilMs, t.layer.particlesAliveUntilMs);
     }
 
-    // The desktop's stars live for a time of their own: the line being sung,
-    // and once switched away from its copy, holds the frame clock until the
-    // last one goes out. Each word spawns up to four.
+    // The desktop's stars live for a time of their own, and each word spawns
+    // up to four.
     function test_theDesktopsStarsHoldTheClockForTheirOwnLife() {
         const t = createView({ panelMode: false });
         compare(t.layer.panelMode, false);
@@ -497,11 +468,8 @@ TestCase {
         compare(t.view.wordClockRunning, false);
     }
 
-    // LyricsView.panelMode reaches the layer. A change -- a safeguard, since
-    // both of main.qml's representations set it as a literal -- drops what is
-    // in the air, as turning particles off and on again does: every kept line
-    // goes, and the line being sung is captured again in the new look, with
-    // that look's life.
+    // A change is a safeguard, since both of main.qml's representations set
+    // panelMode as a literal.
     function test_thePanelModeReachesTheLayerAndAChangeClearsIt() {
         const t = createView({ panelMode: false });
         compare(t.layer.panelMode, false);
@@ -528,8 +496,8 @@ TestCase {
         verify(dots.length >= 2 && dots.length <= 6);
     }
 
-    // The layer covers the whole widget, so particles have room to rise above
-    // the line; the words' own clipper would leave them a few pixels.
+    // The words' own clipper would leave the particles only a few pixels to
+    // rise in.
     function test_theLayerCoversTheWholeView() {
         const t = createView({ panelMode: false });
         tryVerify(() => {
@@ -546,12 +514,9 @@ TestCase {
         FontMetrics {}
     }
 
-    // Every birth point lies on a word's glyphs as laid out, mapped into the
-    // layer: across the middle of that word's ink and within birthBand()'s
-    // share of the line's CJK ascent, which on the desktop reaches a little
-    // above the glyph top. Measured here with the glyphs' own font, never
-    // compared against pixel values -- the CI container has no CJK font and
-    // draws boxes of whatever size its fallback has.
+    // Measured here with the glyphs' own font, never compared against pixel
+    // values -- the CI container has no CJK font and draws boxes of whatever
+    // size its fallback has.
     function test_particlesAreBornOnTheGlyphs_data() {
         return [
             { tag: "panel", panelMode: true },
@@ -628,8 +593,7 @@ TestCase {
         TextMetrics {}
     }
 
-    // Measured without the trailing whitespace a Latin word carries: the
-    // delegate is as wide as the spaces too, the ink is not.
+    // The delegate is as wide as the trailing spaces too, the ink is not.
     function test_trailingSpaceIsNotInk() {
         const spaces = " ".repeat(30);
         const source = createTemporaryObject(fakeSourceComponent, this, {
@@ -651,8 +615,7 @@ TestCase {
         verify(current(layer).births.every(p => p.x <= right + 0.01), JSON.stringify(current(layer).births));
     }
 
-    // DESIGN.md decision 77's clock extension: switching to a line without
-    // words must not freeze the particles in mid-air.
+    // DESIGN.md decision 77's clock extension.
     function test_particlesKeepTheClockRunningUntilTheLastOneGoesOut() {
         const t = createView();
         tryCompare(t.layer, "snapshotCount", 1);
@@ -675,7 +638,6 @@ TestCase {
         compare(t.view.wordClockRunning, true);
         compare(t.layer.snapshotCount, 1);
 
-        // Paused in mid-flight: the clock stops, the particles stay.
         t.source.playbackStatus = "Paused";
         compare(t.view.wordClockRunning, false);
         compare(t.layer.snapshotCount, 1);
@@ -688,8 +650,8 @@ TestCase {
         compare(t.view.wordClockRunning, false);
     }
 
-    // A line without words before any particle ever existed does not arm the
-    // clock: -Infinity makes the particles' clause false.
+    // Before any particle ever existed, -Infinity makes the particles' clause
+    // false.
     function test_noParticlesMeansDecision38sClock() {
         const source = createTemporaryObject(fakeSourceComponent, this,
             { currentText: "plain", currentWords: [], positionMs: -5000 });
@@ -712,12 +674,10 @@ TestCase {
         tryVerify(() => t.lyric.shownText === "interlude");
         compare(t.view.wordClockRunning, false);
 
-        // Back on, and a line with words spawns again.
         t.view.wordParticles = true;
         switchTo(t, "abcd", lineA);
         tryCompare(t.layer, "snapshotCount", 1);
 
-        // Off with particles already detached and in the air: those go too.
         switchToPlainLine(t);
         compare(t.layer.snapshotCount, 1);
         t.view.wordParticles = false;
@@ -743,7 +703,6 @@ TestCase {
         compare(t.view.wordClockRunning, false);
     }
 
-    // "wrap" renders the whole line, so it has no words to rise from.
     function test_wrapSpawnsNothing() {
         const t = createView({ overflowMode: "wrap" });
         wait(50);
@@ -771,7 +730,6 @@ TestCase {
         compare(line.particleLine, null);
         line.envelopesAnimate = true;
         verify(line.particleLine !== null);
-        // Not wanted -- a previous block, or particles off -- is null too.
         line.particlesWanted = false;
         compare(line.particleLine, null);
 
@@ -786,8 +744,6 @@ TestCase {
         compare(t.layer.snapshotCount, 0);
     }
 
-    // Only the lyric's own line spawns; the secondary lyrics carry no words
-    // and are never read.
     function test_theSecondaryLyricsNeverSpawn() {
         const t = createView();
         t.source.currentTranslation = "translation";
@@ -806,8 +762,6 @@ TestCase {
         compare(t.view.effectiveWordParticleColor.a, 1);
         verify(Qt.colorEqual(t.layer.color, "#336699"));
 
-        // The separate colour applies only while its switch is on, and at
-        // full opacity too.
         t.view.wordParticleColor = "#40ff8800";
         verify(Qt.colorEqual(t.view.effectiveWordParticleColor, "#336699"));
         t.view.wordParticleColorEnabled = true;
@@ -817,7 +771,6 @@ TestCase {
         verify(Qt.colorEqual(t.layer.color, "#336699"));
     }
 
-    // A theme switch fades the particle colour like every other colour.
     function test_particleColourFadesWithTheTheme() {
         const t = createView({ animateColors: true, colorTransitionMs: 100,
                                wordParticleColorEnabled: true });
@@ -834,9 +787,6 @@ TestCase {
         return findAll(view, o => o.slideOffset !== undefined && o.lyricText === text)[0];
     }
 
-    // While a line is current its particles follow the block as it slides
-    // and fades in; once switched away from they stay where the block was at
-    // that moment instead of following it up and out.
     function test_aSwitchedLineStaysWhereItWas() {
         const t = createView({ animationMode: "slide", panelMode: false });
         tryCompare(t.layer, "snapshotCount", 1);
@@ -890,9 +840,8 @@ TestCase {
         compare(t.layer.describeSnapshots().filter(s => s.startMs === 2000)[0].offsetY, frozen.offsetY);
     }
 
-    // Particles turned on with the marquee already scrolled and nothing
-    // moving any more -- paused -- still start from the scrolled row: they
-    // follow the offset the line has, not only the next change to it.
+    // Nothing moves any more -- paused -- so the particles have to follow the
+    // offset the line has, not only the next change to it.
     function test_particlesTurnedOnMidScrollFollowTheScroll() {
         const words = [];
         let text = "";
@@ -937,8 +886,8 @@ TestCase {
         compare(line.particleLine.x, 0);
     }
 
-    // Keyed on (first word's start, text): coming back to a line replaces
-    // its older copy instead of drawing every particle twice.
+    // Keyed on (first word's start, text): a second copy would draw every
+    // particle twice.
     function test_returningToALineReplacesItsOlderCopy() {
         const t = createView();
         tryCompare(t.layer, "snapshotCount", 1);
@@ -946,7 +895,6 @@ TestCase {
         switchTo(t, "efgh", lineB);
         tryCompare(t.layer, "snapshotCount", 2);
 
-        // Seek back into line A while B's particles are not born yet.
         step(t.view, t.source, 1500);
         switchTo(t, "abcd", lineA);
         const a = t.layer.describeSnapshots().filter(s => s.startMs === 1000);
@@ -957,8 +905,8 @@ TestCase {
         compare(t.layer.snapshotCount, 1);
     }
 
-    // A switch that only changes the secondary lyrics lands on the same
-    // line; the copy detach() kept must not stay beside the line being sung.
+    // The switch lands on the same line, so the copy detach() kept must not
+    // stay beside the line being sung.
     function test_aSecondaryLyricChangeDoesNotDoubleTheParticles() {
         const t = createView();
         t.source.currentTranslation = "one";
@@ -997,9 +945,8 @@ TestCase {
         verify(current(layer));
     }
 
-    // A line from QML arrives as a JS object, built anew by every
-    // evaluation of LyricLine.particleLine: one with the same content is
-    // still no change, delegates included.
+    // QML builds a new JS object at every evaluation of
+    // LyricLine.particleLine.
     function test_aLineWithTheSameContentIsNoChange() {
         const layer = createTemporaryObject(layerComponent, this);
         let changes = 0;
@@ -1019,9 +966,7 @@ TestCase {
 
     // Lines overlap -- duets and backing vocals -- and the next one takes over
     // the moment it starts, so a line can be switched away from with a word
-    // still to come ("ef" here). That word must not rise later from where the
-    // line was, over whatever the slot shows by then, and the clock must stop
-    // within one birth window and one particle life of the switch.
+    // still to come ("ef" here).
     function test_aWordStillToComeWhenTheLineGoesNeverSpawns() {
         const overlapping = [
             { startMs: 1000, endMs: 1400, text: "ab" },
@@ -1046,10 +991,7 @@ TestCase {
     }
 
     // QQ often ends a line before its last word ends: the slot empties while
-    // that held last note is still being sung. The word has started, so all of
-    // its particles rise, the ones its birth window puts after the switch
-    // included; and the clock still stops within one birth window and one
-    // particle life of the switch.
+    // that held last note is still being sung.
     function test_aHeldLastNoteKeepsAllItsParticlesWhenTheLineEnds() {
         const held = [
             { startMs: 1000, endMs: 1400, text: "ab" },
@@ -1066,7 +1008,6 @@ TestCase {
         verify(lastWord.length > 0);
         verify(lastWord.some(ms => ms > 1450), JSON.stringify(lastWord));
 
-        // The line ends: nothing on the slot.
         source.currentWords = [];
         source.currentText = "";
         tryVerify(() => t.lyric.shownText === "");
@@ -1081,10 +1022,8 @@ TestCase {
         compare(t.layer.snapshotCount, 0);
     }
 
-    // A line switched away from at a position where it can never show again
-    // -- long after its last particle, or before its first word after a seek
-    // back -- is not kept at all: kept, it would hold snapshotCount up and
-    // ask for empty frames for as long as the position stood still.
+    // Kept, it would hold snapshotCount up and ask for empty frames for as
+    // long as the position stood still.
     function test_aLineThatCanNoLongerShowIsNotKept() {
         const t = createView();
         tryCompare(t.layer, "snapshotCount", 1);
@@ -1098,7 +1037,6 @@ TestCase {
         compare(t.layer.snapshotCount, 0);
         compare(t.layer.particlesAliveUntilMs, -Infinity);
 
-        // A seek back to before the line being sung.
         t.source.playbackStatus = "Playing";
         step(t.view, t.source, 2100);
         switchTo(t, "efgh", lineB);
@@ -1108,7 +1046,6 @@ TestCase {
         compare(t.layer.snapshotCount, 0);
     }
 
-    // A repeated line with its own timings is a line of its own.
     function test_aRepeatedLineKeepsBothCopies() {
         const t = createView();
         tryCompare(t.layer, "snapshotCount", 1);
@@ -1120,9 +1057,6 @@ TestCase {
         tryCompare(t.layer, "snapshotCount", 2);
     }
 
-    // A new track drops everything in the air -- every kept line, and every
-    // particle of the line being sung born by then -- and nothing more: the
-    // words still to come on that line spawn when they start.
     function test_aNewTrackDropsWhatIsInTheAir() {
         const t = createView();
         tryCompare(t.layer, "snapshotCount", 1);
@@ -1149,10 +1083,8 @@ TestCase {
         compare(current(t.layer).startMs, 1000);
     }
 
-    // The fingerprint changes while playback stays on the same line -- a track
-    // found in the cache publishes its lyrics at once, so the slot never shows
-    // "Searching…". The word in flight goes; the next word on the line still
-    // spawns.
+    // A track found in the cache publishes its lyrics at once, so the slot
+    // never shows "Searching…" and playback stays on the same line.
     function test_aTrackChangeMidLineStillSpawnsTheLinesLaterWords() {
         const t = createView();
         step(t.view, t.source, 1050);

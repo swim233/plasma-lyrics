@@ -15,12 +15,10 @@
 namespace {
 
 // GlobalConfig() always opens LyricStore at its default path (DESIGN.md
-// decision 41), with no per-test override. No other test binary touches that
-// path (hence no RESOURCE_LOCK, unlike the shared ini file), so it is safe to
-// substitute an empty directory for the database file for the lifetime of one
-// test, which makes LyricStore::open()'s QSqlDatabase::open() fail. The
-// destructor puts the path back to a clean slate, so later tests in this
-// binary see a fresh database again.
+// decision 41), with no per-test override. An empty directory in place of the
+// database file makes LyricStore::open()'s QSqlDatabase::open() fail. No other
+// test binary touches that path (hence no RESOURCE_LOCK, unlike the shared ini
+// file).
 class ScopedDatabasePathIsADirectory
 {
 public:
@@ -41,9 +39,6 @@ private:
     QString m_path;
 };
 
-// Mirrors daemon/tests/tst_controlservice.cpp's helper of the same shape,
-// extended to also record severity. One copy per test file is the practice
-// here.
 QList<QPair<QtMsgType, QString>> *capturedMessages = nullptr;
 
 void captureMessages(QtMsgType type, const QMessageLogContext &, const QString &message)
@@ -94,9 +89,6 @@ public:
 
     int refreshCount = 0;
     QList<ConfigChangeCall> configChanges;
-    // Records both NoteConfigChange and RefreshGlobalOffset calls in
-    // arrival order, so a test can prove the change notes go out before
-    // the daemon is told to republish the effective value.
     QStringList callOrder;
 
 public Q_SLOTS:
@@ -143,8 +135,7 @@ private Q_SLOTS:
         bus.unregisterService(QStringLiteral("io.github.swim233.PlasmaLyrics"));
     }
 
-    // DESIGN.md decision 75: save() reports the two keys the offset config
-    // page owns, only where the value actually changed.
+    // DESIGN.md decision 75.
     void savingReportsConfigChangeLinesForBothKeys()
     {
         GlobalConfig config;
@@ -187,9 +178,7 @@ private Q_SLOTS:
         }
     }
 
-    // Forwarding, and proof that both NoteConfigChange calls reach the
-    // daemon before RefreshGlobalOffset -- a listener must see "what
-    // changed" before "the effective value changed".
+    // A listener must see "what changed" before "the effective value changed".
     void forwardsConfigChangesBeforeRequestingRefresh()
     {
         auto bus = QDBusConnection::sessionBus();

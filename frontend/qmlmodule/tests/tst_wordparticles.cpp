@@ -26,7 +26,6 @@ class WordParticlesTest : public QObject
         return word;
     }
 
-    // Many different words of one long line, for the distribution checks.
     static QList<Particle> manyParticles(int words)
     {
         QList<Particle> out;
@@ -36,7 +35,6 @@ class WordParticlesTest : public QObject
         return out;
     }
 
-    // The same, as the desktop's stars.
     static QList<Particle> manyStars(int words)
     {
         QList<Particle> out;
@@ -94,8 +92,6 @@ private Q_SLOTS:
         QCOMPARE(mapped.unit(), static_cast<double>(bits >> 11) / 9007199254740992.0);
     }
 
-    // The same line and word draw the same particles every time, and each
-    // word of a line draws its own.
     void spawningIsDeterministicPerLineAndWord()
     {
         const WordSpan word = span(1000, 1300, 50, 40);
@@ -180,7 +176,6 @@ private Q_SLOTS:
         QVERIFY(latestLong > 10000 + 88);
     }
 
-    // Within the middle part of the ink, and from the glyph top down.
     void birthPointsLieOnTheGlyph()
     {
         double leftmost = 1e9;
@@ -299,8 +294,6 @@ private Q_SLOTS:
         QVERIFY(rise(p, 1025) - rise(p, 0) > rise(p, 2050) - rise(p, 1025));
     }
 
-    // At birth the particle moves straight up: the shared current is 0 by
-    // construction and the sway only ramps in after it.
     void swayAndWindAreZeroAtBirth()
     {
         QCOMPARE(swayRamp(0), 0.0);
@@ -351,8 +344,7 @@ private Q_SLOTS:
         }
     }
 
-    // Neighbours born together drift together; ψ changes with x, in logical
-    // pixels and never scaled.
+    // ψ changes with x, in logical pixels and never scaled.
     void theCurrentIsShared()
     {
         Particle left;
@@ -387,8 +379,7 @@ private Q_SLOTS:
         QCOMPARE(sprite.size, 2.0);
         QCOMPARE(sprite.brightness, brightness(p, 500));
 
-        // The panel's font size: it scales the motion and the size, the birth
-        // point aside.
+        // The panel's font size.
         const double scale = 16.0 / 34;
         Sprite small;
         QVERIFY(evaluate(p, 1500, scale, 7, -3, 0.5, &small));
@@ -418,17 +409,15 @@ private Q_SLOTS:
             QVERIFY(sizeScale(x) > last);
             last = sizeScale(x);
         }
-        // The largest particle stays under 6 px even at the largest font size,
-        // 96.
+        // 96 is the largest font size.
         QVERIFY(std::abs(4 * sizeScale(48.0 / 34) - 5.1) < 0.05);
         QVERIFY(std::abs(4 * sizeScale(64.0 / 34) - 5.7) < 0.05);
         QVERIFY(std::abs(4 * sizeScale(96.0 / 34) - 5.95) < 0.005);
         QVERIFY(4 * sizeScale(96.0 / 34) < 6);
     }
 
-    // Above 34 px the rise and the sway stay x times the 34 px ones, so the
-    // particles still clear the glyph tops, while the size follows g(x).
-    // 68 px doubles exactly; 96 / 34 is not exact in binary.
+    // The rise stays x times the 34 px one, so the particles still clear the
+    // glyph tops. 68 px doubles exactly; 96 / 34 is not exact in binary.
     void aboveThirtyFourPixelsOnlyTheSizeSlowsDown()
     {
         Particle p;
@@ -461,8 +450,6 @@ private Q_SLOTS:
         }
     }
 
-    // The Gaussian is s wide at half its height, down to a floor in device
-    // pixels.
     void theCoreIsNeverNarrowerThanOneAndAHalfDevicePixels()
     {
         QCOMPARE(coreSigma(4, 1), 4 / 2.355);
@@ -511,7 +498,6 @@ private Q_SLOTS:
         QVERIFY(profile(3.5 * 2 * 0.999, 3.5 * 2, coreSigma(2, 1)) < 1e-5);
     }
 
-    // Each word's particles rise from that word's own glyph top.
     void captureUsesEachWordsOwnTop()
     {
         LineLayout line;
@@ -557,15 +543,12 @@ private Q_SLOTS:
         QCOMPARE(field.snapshots().size(), 2);
         QCOMPARE(field.aliveUntilMs(), second.aliveUntilMs());
 
-        // Moving on to a line with no words leaves the kept ones in charge.
         field.detach(900);
         field.setLive(Snapshot());
         QCOMPARE(field.snapshots().size(), 2);
         QCOMPARE(field.aliveUntilMs(), second.aliveUntilMs());
     }
 
-    // Kept from the line's start until its last particle goes out; the current
-    // line is never pruned.
     void keptLinesLiveUntilTheirLastParticleGoesOut()
     {
         Field field;
@@ -579,17 +562,15 @@ private Q_SLOTS:
         QCOMPARE(field.snapshots().size(), 0);
         QCOMPARE(field.aliveUntilMs(), -std::numeric_limits<double>::infinity());
 
-        // A seek back to before the line started drops it too.
         field.setLive(line);
         field.detach(1400);
         field.setLive(Snapshot());
         field.prune(999);
         QCOMPARE(field.snapshots().size(), 0);
 
-        // So does a line switch that comes after either of those: a seek back
-        // to before the line, or on to past its last particle. Kept until the
-        // next position change instead, it would ask for empty frames while
-        // paused or on a line without words.
+        // Kept until the next position change instead, a line switched away
+        // from here would ask for empty frames while paused or on a line
+        // without words.
         field.setLive(line);
         field.detach(999);
         field.setLive(Snapshot());
@@ -604,15 +585,13 @@ private Q_SLOTS:
         QCOMPARE(field.snapshots().size(), 1);
         field.prune(line.aliveUntilMs());
 
-        // The line being sung stays whatever the position.
         field.setLive(line);
         field.prune(line.aliveUntilMs() + 60000);
         field.prune(0);
         QCOMPARE(field.snapshots().size(), 1);
     }
 
-    // Keyed on (startMs, text): the line being sung replaces an older copy of
-    // itself, and a repeated line with other timings is a line of its own.
+    // Keyed on (startMs, text).
     void theCurrentLineReplacesAnOlderCopy()
     {
         Field field;
@@ -627,11 +606,10 @@ private Q_SLOTS:
         QCOMPARE(field.snapshots().last()->startMs, 1000);
         QCOMPARE(field.snapshots().first()->startMs, 3000);
 
-        // A switch that lands on the same line (only the second line
-        // changed): detach() keeps a copy until the line shows up again,
-        // then the copy goes -- through setLive(), or through the next
-        // prune() when the line's layout did not change at all. Without that,
-        // every particle would be drawn twice.
+        // A switch that lands on the same line (only the second line changed):
+        // the copy detach() kept has to go through setLive(), or through the
+        // next prune() when the line's layout did not change at all, or every
+        // particle would be drawn twice.
         field.detach(3100);
         QCOMPARE(field.snapshots().size(), 3);
         field.setLive(line);
@@ -646,7 +624,6 @@ private Q_SLOTS:
         QCOMPARE(field.snapshots().size(), 2);
         QCOMPARE(field.snapshots().first()->startMs, 3000);
 
-        // Detaching the same line twice keeps one copy.
         field.setLive(Snapshot());
         field.setLive(line);
         field.detach(3100);
@@ -661,10 +638,8 @@ private Q_SLOTS:
 
     // Lines overlap (duets, backing vocals), and the next one takes over the
     // moment it starts: a line can be switched away from with a word still to
-    // come. The kept copy holds every particle of the words started by the
-    // switch -- a word that had just started keeps even the particles its
-    // birth window puts after the switch -- and nothing of the words after it,
-    // which bounds what a switch adds to the clock.
+    // come. A word that had just started keeps even the particles its birth
+    // window puts after the switch.
     void aDetachedLineKeepsTheWordsStartedByTheSwitch()
     {
         LineLayout layout;
@@ -718,7 +693,6 @@ private Q_SLOTS:
         QCOMPARE(boundary.snapshots().size(), 1);
         QCOMPARE(boundary.snapshots().first()->particles.size(), exact.particles.size());
 
-        // Switched away from before its first word: nothing is kept at all.
         Field early;
         early.setLive(line);
         early.detach(999);
@@ -726,9 +700,8 @@ private Q_SLOTS:
         QCOMPARE(early.snapshots().size(), 0);
     }
 
-    // A switch that lands on the same line again -- only the second line
-    // changed -- leaves the line being sung with every particle it had,
-    // later words included, whichever way the copy goes.
+    // The switch lands on the same line again, because only the second line
+    // changed.
     void aSecondLineSwitchKeepsTheLinesLaterWords()
     {
         LineLayout layout;
@@ -753,7 +726,6 @@ private Q_SLOTS:
         QCOMPARE(field.aliveUntilMs(), line.aliveUntilMs());
     }
 
-    // A detached line keeps what it was following at the switch.
     void aDetachedLineFreezesWhereItWas()
     {
         Field field;
@@ -773,10 +745,6 @@ private Q_SLOTS:
         QCOMPARE(live->opacity, 0.0);
     }
 
-    // A new track drops every kept line and every particle of the line being
-    // sung born at or before the drop -- what is in the air -- and nothing
-    // more: that line's words still to come spawn when they start, however
-    // often the line is captured again, and a different line spawns in full.
     void dropAllTakesWhatIsInTheAir()
     {
         Field field;
@@ -807,7 +775,6 @@ private Q_SLOTS:
         // the later word.
         field.setLive(b);
         QVERIFY(laterOnly(field.live()));
-        // Switched away from: kept as it stands.
         field.detach(1000);
         field.setLive(Snapshot());
         QCOMPARE(field.snapshots().size(), 1);
@@ -831,8 +798,7 @@ private Q_SLOTS:
 
     void blendingFollowsTheColoursLuminance()
     {
-        // Decision 77's defaults: the dark set's #fffaf5 adds, the light
-        // set's #1f1b16 blends normally.
+        // Decision 77's defaults for the dark and the light set.
         QVERIFY(isAdditive(1.0, 0xfa / 255.0, 0xf5 / 255.0));
         QVERIFY(!isAdditive(0x1f / 255.0, 0x1b / 255.0, 0x16 / 255.0));
         // The boundary itself adds: the weights sum to exactly 1.0 in double
@@ -850,7 +816,6 @@ private Q_SLOTS:
         QVERIFY(!isAdditive(1, 0.39, 0));
     }
 
-    // Premultiplied: additive writes alpha 0, normal writes alpha = amount.
     void vertexColoursArePremultiplied()
     {
         const Vertex added = colourVertex(3, 4, 1, 0.5, 0, 0.5, true);
@@ -869,9 +834,6 @@ private Q_SLOTS:
         QCOMPARE(int(full.a), 255);
     }
 
-    // A centre vertex and rings around it, each vertex p at its radius times
-    // the colour and the brightness, premultiplied; the outermost ring is
-    // nothing at all.
     void aSpriteIsTenRingsAroundItsCentre()
     {
         QCOMPARE(kVerticesPerSprite, 241);
@@ -940,9 +902,6 @@ private Q_SLOTS:
         QCOMPARE(int(normal[1 + 9 * 24].a), 0);
     }
 
-    // A small particle's core keeps its 1.5 device pixels, so every ring of
-    // a panel-sized sprite carries that wider Gaussian; the outermost ring is
-    // still nothing, although that Gaussian has not quite died out there.
     void aSmallSpriteKeepsItsCoresFloor()
     {
         Sprite sprite;
@@ -977,11 +936,9 @@ private Q_SLOTS:
         QVERIFY(std::exp(-radius * radius / (2 * sigma * sigma)) / 1.8 > 0.01);
     }
 
-    // The triangles tile the sprite exactly once: every point inside the
-    // outermost ring lies in exactly one of them. Index ranges alone would
-    // pass a centre fan that forgets to wrap round (a 15° wedge missing) or
-    // band quads split along inconsistent diagonals (holes and doubled
-    // slivers of the same total area).
+    // Index ranges alone would pass a centre fan that forgets to wrap round (a
+    // 15° wedge missing) or band quads split along inconsistent diagonals
+    // (holes and doubled slivers of the same total area).
     void theTrianglesTileTheSpriteOnce()
     {
         Sprite sprite;
@@ -1033,9 +990,8 @@ private Q_SLOTS:
         }
     }
 
-    // The desktop's star takes the dot's draws in the dot's order, only the
-    // count mapped to four and the size and height to its own ranges, and
-    // then q, τ, θ0 and ω, in that order, before the next particle's.
+    // q, τ, θ0 and ω are drawn in that order, after the dot's own draws and
+    // before the next particle's.
     void aStarDrawsTheDotsDrawsThenFourMore()
     {
         const WordSpan word = span(1000, 1300, 50, 40);
@@ -1054,8 +1010,8 @@ private Q_SLOTS:
             QCOMPARE(first.at(i).spin, second.at(i).spin);
         }
 
-        // Every draw restated from the generator itself, for a word of four
-        // stars and one of a single star, and the same word's dots.
+        // Restated from the generator itself, for a word of four stars and one
+        // of a single star.
         int fours = 0;
         for (int wordIndex = 0; wordIndex < 40; ++wordIndex) {
             const WordSpan sung = span(2000, 2400, 10, 60);
@@ -1084,7 +1040,6 @@ private Q_SLOTS:
                 QCOMPARE(p.angle, 0.35 * (2 * random.unit() - 1));
                 QCOMPARE(p.spin, 0.4 * (2 * random.unit() - 1));
             }
-            // The first star shares all of the first dot's draws.
             QCOMPARE(stars.first().birthMs, dots.first().birthMs);
             QCOMPARE(stars.first().x, dots.first().x);
             QCOMPARE(stars.first().jitter, dots.first().jitter);
@@ -1116,8 +1071,6 @@ private Q_SLOTS:
         }
     }
 
-    // Log-uniform like the dot's, and the same draw gives k by the dot's
-    // mapping -- the dot's k for that draw, not (s - 1) / 3.
     void starSizesAreLogUniformBetweenOnePointFourAndThreePointFive()
     {
         const QList<Particle> stars = manyStars(8000);
@@ -1154,8 +1107,6 @@ private Q_SLOTS:
         QCOMPARE(depth(dot), 0.5);
     }
 
-    // The dot's band, moved up by a fraction of the CJK ascent. Across the ink
-    // as the dot.
     void starsAreBornInABandRaisedByAFractionOfTheAscent()
     {
         double highest = 1e9;
@@ -1177,7 +1128,6 @@ private Q_SLOTS:
         QVERIFY(deepest > 20 + 0.287 * 40 - 0.02);
         QVERIFY(leftmost < 105.2);
         QVERIFY(rightmost > 144.8);
-        // capture() hands the line's look to every word.
         LineLayout line;
         line.look = Look::DesktopStar;
         line.ascent = 40;
@@ -1228,8 +1178,6 @@ private Q_SLOTS:
         QCOMPARE(brightness(p, 1550), 0.5 * (0.55 + 0.45 * 0.5));
     }
 
-    // H, A's factor and the life are the star's, and so is k; the rest is the
-    // dot's formula.
     void starsRiseAndSwayByTheirOwnConstants()
     {
         Particle p;
@@ -1267,14 +1215,11 @@ private Q_SLOTS:
             QVERIFY(std::abs(rise(p, t) - up) < 1e-9);
             QVERIFY(std::abs(fall(p, t) - (bob - up)) < 1e-9);
         }
-        // Still rising when it goes out, and no further after.
         QVERIFY(rise(p, 1790) > rise(p, 1700));
         QCOMPARE(rise(p, 1800), 30 * (0.6 + 0.4 * k) * (1 - 0.25 * 0.3));
         QCOMPARE(rise(p, 2500), rise(p, 1800));
     }
 
-    // Exactly the stars whose q is under kTwinkleOdds twinkle, once, peaking
-    // half-way, and never at birth. The dot never does.
     void oneStarInTenTwinklesOnceInItsFlight()
     {
         const QList<Particle> stars = manyStars(2000);
@@ -1326,8 +1271,6 @@ private Q_SLOTS:
         QCOMPARE(twinkle(dot, 630), 0.0);
     }
 
-    // 3σ only once σ's floor in device pixels holds it wider than the core's
-    // own.
     void theStarsCoreRadiusIsTheLargerOfTwoPointTwoSizesAndThreeSigmas()
     {
         QCOMPARE(starHaloRadius(3.5, 1), 2.2 * 3.5);
@@ -1383,9 +1326,7 @@ private Q_SLOTS:
         QCOMPARE(rayHalfWidth(0.5, 0, 1), 1.0);
     }
 
-    // A star in flight: the size after g(x), the brightness with the line's
-    // opacity, and its k, its twinkle and its angle, θ0 + ω t with t in
-    // seconds.
+    // The angle is θ0 + ω t with t in seconds.
     void evaluateGivesTheStarsAngleAndTwinkle()
     {
         Particle p;
@@ -1428,8 +1369,6 @@ private Q_SLOTS:
         QVERIFY(spin[0] < -0.399 && spin[1] > 0.399);
     }
 
-    // A line of stars is kept by the star's life, not the dot's, and that
-    // bounds how long it stays after a switch.
     void aLineOfStarsLivesEighteenHundredMilliseconds()
     {
         LineLayout layout;
@@ -1462,10 +1401,9 @@ private Q_SLOTS:
         QCOMPARE(field.snapshots().size(), 0);
     }
 
-    // A core and two rays: the core is the dot's rings with the star's own R
-    // and h, then the horizontal ray at the sprite's angle and the vertical
-    // one, each a row of cross-sections of an axis vertex and two edge
-    // vertices of nothing.
+    // The core is the dot's rings with the star's own R and h, then come the
+    // horizontal ray at the sprite's angle and the vertical one, each a row of
+    // cross-sections of an axis vertex and two edge vertices.
     void aStarIsACoreAndTwoRays()
     {
         QCOMPARE(kVerticesPerStar, 283);
@@ -1485,7 +1423,7 @@ private Q_SLOTS:
         star.twinkle = 0.5;
         star.angle = 0.3;
         // As the second particle in the buffer, after a dot, so the indices
-        // are offset; its neighbours on either side are left alone.
+        // are offset.
         const int first = kVerticesPerSprite;
         std::vector<Vertex> vertices(first + kVerticesPerStar + 1, Vertex{-7, -7, 9, 9, 9, 9});
         std::vector<quint32> indices(kIndicesPerStar);
@@ -1581,9 +1519,8 @@ private Q_SLOTS:
         }
     }
 
-    // A small star keeps both floors: σ's, so R is 3σ and the core's rings
-    // carry that wider Gaussian, and the rays', whose edges are at least one
-    // device pixel from the axis.
+    // Both floors: σ's, so R is 3σ, and the rays', whose edges are at least
+    // one device pixel from the axis.
     void aSmallStarKeepsItsFloors()
     {
         Sprite star;
@@ -1619,8 +1556,6 @@ private Q_SLOTS:
         QVERIFY(3 * 1.5 / 2.355 > 2.2 * star.size);
     }
 
-    // Each ray's triangles cover the ridge between its tips exactly once --
-    // no gap along the axis and no sliver drawn twice.
     void theRayTrianglesTileTheRayOnce()
     {
         Sprite star;

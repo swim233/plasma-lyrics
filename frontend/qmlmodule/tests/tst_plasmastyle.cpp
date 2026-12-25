@@ -6,9 +6,9 @@
 #include <QTemporaryDir>
 #include <QTest>
 
-// DESIGN.md decision 76: the config pages' reading of whether the Plasma style
-// is dark. The colours below are real Window backgrounds: breeze-dark's own
-// colors file, and BreezeLight's colour scheme, which "default" follows.
+// DESIGN.md decision 76. The colours below are real Window backgrounds:
+// breeze-dark's own colors file, and BreezeLight's colour scheme, which
+// "default" follows.
 class PlasmaStyleTest : public QObject
 {
     Q_OBJECT
@@ -56,7 +56,6 @@ private Q_SLOTS:
         const QString system = write(QStringLiteral("merge/xdg/plasmarc"), "[Theme]\nname=oxygen\n");
         QCOMPARE(PlasmaStyle::styleNameIn({user, kdedefaults, system}), QStringLiteral("breeze-dark"));
 
-        // A name the user set themselves wins over the defaults.
         const QString userNamed = write(QStringLiteral("merge/user-named/plasmarc"), "[Theme]\nname=air\n");
         QCOMPARE(PlasmaStyle::styleNameIn({userNamed, kdedefaults, system}), QStringLiteral("air"));
     }
@@ -70,7 +69,6 @@ private Q_SLOTS:
         QCOMPARE(PlasmaStyle::styleNameIn({user, groupLocked}), QStringLiteral("breeze-light"));
         const QString fileLocked = write(QStringLiteral("kiosk/file/plasmarc"), "[$i]\n[Theme]\nname=oxygen\n");
         QCOMPARE(PlasmaStyle::styleNameIn({user, fileLocked}), QStringLiteral("oxygen"));
-        // Unlocked, the same files give way to the user's.
         const QString open = write(QStringLiteral("kiosk/open/plasmarc"), "[Theme]\nname=breeze-dark\n");
         QCOMPARE(PlasmaStyle::styleNameIn({user, open}), QStringLiteral("air"));
     }
@@ -100,8 +98,8 @@ private Q_SLOTS:
         QCOMPARE(PlasmaStyle::isDarkBackground(QColor(191, 191, 191)), true);
     }
 
-    // The whole lookup, through the XDG directories the way plasmashell
-    // resolves them, kdedefaults first in XDG_CONFIG_DIRS as Plasma sets it.
+    // Through the XDG directories the way plasmashell resolves them,
+    // kdedefaults first in XDG_CONFIG_DIRS as Plasma sets it.
     void readsTheStylePlasmarcNames()
     {
         const QString config = m_dir.filePath(QStringLiteral("xdg-config"));

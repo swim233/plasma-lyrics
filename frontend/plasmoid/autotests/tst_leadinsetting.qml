@@ -6,10 +6,7 @@ import QtTest
 import org.kde.kirigami as Kirigami
 import "../package/contents/ui/config" as LyricsConfig
 
-// DESIGN.md decision 81 on the config pages: the desktop page's "Behavior"
-// section opens with the next line lead, and the panel page keeps its
-// "Auto-hide" section as it was. The helpers are tst_appearance.qml's,
-// trimmed to what these tests use.
+// DESIGN.md decision 81 on the config pages.
 //
 // Every top-level object below is a Component, for the load-time reason
 // tst_appearance.qml's header gives.
@@ -27,8 +24,7 @@ TestCase {
         LyricsConfig.ConfigPanelAppearance {}
     }
 
-    // A shown window for a page: Item.visible is ancestor-combined, and a
-    // click or a key needs one. `overlay` is for applicationWindow() below.
+    // `overlay` is for applicationWindow() below.
     Component {
         id: pageWindowComponent
         Window {
@@ -39,9 +35,8 @@ TestCase {
         }
     }
 
-    // What a Label given Kirigami.Theme.smallFont renders in, for the
-    // description's font; tst_appearance.qml's
-    // test_descriptionsAreStyledAsSecondaryCopy has why it takes a Label.
+    // tst_appearance.qml's test_descriptionsAreStyledAsSecondaryCopy has why
+    // the description's font is compared with a Label's.
     Component {
         id: smallFontLabelComponent
         QQC2.Label {
@@ -89,8 +84,8 @@ TestCase {
         return page;
     }
 
-    // Waits until `item` stops moving: FormLayout lays its rows out from
-    // zero-interval timers.
+    // A click needs `item` to have stopped moving: FormLayout lays its rows
+    // out from zero-interval timers.
     function settle(item) {
         let last = "";
         tryVerify(() => {
@@ -110,8 +105,8 @@ TestCase {
         settle(item);
     }
 
-    // The children of the FormLayout `item` is a row of, as an array: its
-    // rows in declaration order, after the layout items the form adds.
+    // The rows come in declaration order, after the layout items the form
+    // adds.
     function rowsBeside(item) {
         const kids = item.parent.children;
         const rows = [];
@@ -121,14 +116,10 @@ TestCase {
         return rows;
     }
 
-    // The section headings of a page, in declaration order.
     function sectionHeadings(page) {
         return findAll(page, o => o.Kirigami.FormData.isSection).map(o => o.Kirigami.FormData.label);
     }
 
-    // The heading, then the lead with its description, then the four
-    // auto-hide rows. The lead shows whether auto-hide is on or not, reads
-    // the stored value and writes what a step makes of it.
     function test_theBehaviorSectionOpensWithTheLead() {
         const page = createWindowedPage(desktopPageComponent, "desktop",
             { cfg_desktopLeadInMs: 1500, cfg_desktopAutoHide: false });
@@ -169,8 +160,7 @@ TestCase {
         compare(spinBox.displayText, i18n("%1 ms", 1600));
     }
 
-    // Secondary copy under its row, as every description on these pages is,
-    // and capped so that it cannot widen the page (see tst_appearance.qml's
+    // Capped so that it cannot widen the page (see tst_appearance.qml's
     // test_aDescriptionCannotWidenTheConfigPage).
     function test_theLeadsDescriptionIsSecondaryCopy() {
         const page = createWindowedPage(desktopPageComponent, "desktop");
@@ -190,8 +180,6 @@ TestCase {
         verify(description.width < spinBox.parent.width);
     }
 
-    // The lead is timing, shared by both sets: the other tab shows the same
-    // value, and syncing one set from the other leaves it alone.
     function test_theLeadIsTheSameOnBothTabs() {
         const page = createWindowedPage(desktopPageComponent, "desktop", { cfg_desktopLeadInMs: 3200 });
         const spinBox = named(page, "leadInSpinBox");
@@ -205,8 +193,6 @@ TestCase {
         compare(page.cfg_desktopLeadInMs, 3200);
     }
 
-    // A panel has no lead: no key, no row, and its section is still called
-    // "Auto-hide".
     function test_thePanelPageKeepsItsAutoHideSection() {
         const page = createWindowedPage(panelPageComponent, "panel");
         verify(!("cfg_panelLeadInMs" in page));
