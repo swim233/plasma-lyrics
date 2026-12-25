@@ -18,16 +18,13 @@ struct PlatformRule {
     QStringList urlPrefixes;
 };
 
-// Renaming an `id` here (or otherwise making a previously-stored id stop
-// matching) invalidates DESIGN.md decision 67's origin argument for
-// filter/platforms: that argument rests on `@Invalid()` there only ever
-// coming from a user actively unchecking both checkboxes, which stops
-// being true once a stored id can no longer round-trip -- both boxes
-// would then read unchecked with the user never having touched them, and
-// the next unrelated save would silently reproduce the same `@Invalid()`
-// leak Q24 exists to fix. Adding a *new* id (e.g. a fifth provider) is
-// safe and doesn't need this note: a new id was never in anyone's stored
-// config, so it can't spuriously vanish from one.
+// Do not rename an `id` here or otherwise make a stored id stop
+// matching: filter/platforms' migration target (DESIGN.md decision 67)
+// rests on an empty selection only ever coming from a user unchecking
+// both checkboxes. With an unmatched id both boxes read unchecked
+// without the user having touched them, and the next unrelated save
+// stores that as a deliberate choice. Adding a *new* id is safe: it was
+// never in anyone's stored config.
 const QList<PlatformRule> &platformRules()
 {
     static const QList<PlatformRule> rules{
@@ -120,8 +117,8 @@ QString MprisPolicy::musicRejectReason(const MprisState &state, const PolicyConf
     const QString platform = platformFor(state);
     if (!platform.isEmpty()) {
         // A known platform is decided entirely by whether it's checked in
-        // settings; an unlisted platform (D-2) falls through to the untouched
-        // heuristics below rather than becoming unreachable.
+        // settings; an unlisted platform falls through to the heuristics
+        // below rather than becoming unreachable.
         return config.enabledPlatforms.contains(platform) ? QString() : QStringLiteral("platform-disabled");
     }
     if (!state.url.isEmpty()) {

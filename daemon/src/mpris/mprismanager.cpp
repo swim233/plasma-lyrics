@@ -20,12 +20,11 @@ MprisManager::MprisManager(PolicyConfig config, QObject *parent)
     : QObject(parent)
     , m_config(std::move(config))
 {
-    // Match NameOwnerChanged directly rather than going through
-    // QDBusServiceWatcher. That class only signals for names handed to
-    // addWatchedService(), and it takes no wildcards, so the only names it
-    // could ever announce are the ones already on the bus when this
-    // constructor ran. The daemon starts with the session, before any player
-    // exists, which made every player invisible until it was restarted.
+    // Match NameOwnerChanged directly, not through QDBusServiceWatcher,
+    // because that class only signals for names handed to
+    // addWatchedService() and takes no wildcards. The daemon starts with the
+    // session, before any player exists, so every player would stay
+    // invisible.
     QDBusConnection::sessionBus().connect(
         QStringLiteral("org.freedesktop.DBus"), QStringLiteral("/org/freedesktop/DBus"),
         QStringLiteral("org.freedesktop.DBus"), QStringLiteral("NameOwnerChanged"), this,
@@ -101,10 +100,8 @@ void MprisManager::removeService(const QString &service)
     m_lastFilteredFingerprint.remove(service);
     const bool wasActive = service == m_activeService;
     // Captured before the clear below so selectActive() can log the real
-    // previous active service (e.g. "from=B") instead of the blanked value
-    // ("from=none") that m_activeService is about to take on. The clear
-    // itself still happens first, unchanged, because choosePlayer() reads
-    // m_activeService directly and its selection logic is not touched here.
+    // previous active service instead of "from=none". The clear still
+    // happens first because choosePlayer() reads m_activeService directly.
     const QString previous = m_activeService;
     if (wasActive) {
         m_activeService.clear();

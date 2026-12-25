@@ -8,14 +8,12 @@ namespace PlasmaLyrics {
 
 struct PolicyConfig {
     QStringList serviceBlacklist;
-    QStringList musicUrlPrefixes;   // 保留原义：用户自定义的 URL 前缀
+    QStringList musicUrlPrefixes;   // User-defined URL prefixes.
     bool useMetadataHeuristic = true;
-    // 设置里勾选的来源平台，如 {"netease", "apple"}。与 useMetadataHeuristic 交换了
-    // SPEC.md §3.1 给出的字段顺序——那份顺序把这个字段插在 musicUrlPrefixes 与
-    // useMetadataHeuristic 之间，会让 tst_mprispolicy.cpp 里现有的三段位置初始化
-    // `PolicyConfig{blacklist, prefixes, true}` 编译失败（第三个初始值 `true` 落到一个
-    // QStringList 成员上）。挪到最后并给上与 Config::policy() 相同的默认值，
-    // 现有测试不改一个字节也能编译、行为不变。
+    // Source platforms checked in settings, e.g. {"netease", "apple"};
+    // the default matches Config::policy(). Last on purpose:
+    // tst_mprispolicy.cpp initializes the first three fields by
+    // position, as `PolicyConfig{blacklist, prefixes, true}`.
     QStringList enabledPlatforms{QStringLiteral("netease"), QStringLiteral("apple")};
 };
 

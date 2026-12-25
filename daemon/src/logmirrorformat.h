@@ -34,18 +34,14 @@ QLatin1String ansiColor(QtMsgType type);
 QString plainLine(const QString &timestamp, QtMsgType type, const QString &category, const QString &message);
 
 // Renders the line mirrorMessage writes for the given sink. category is
-// already display-stripped; message is the raw Qt message text.
-// honorEnvPattern/patternedBody carry QT_MESSAGE_PATTERN's effect: when
-// honorEnvPattern is true, patternedBody -- the caller's
-// qFormatLogMessage(type, context, message) result, rendered against the
-// ORIGINAL, unstripped QMessageLogContext -- replaces the hand-rolled body
-// below verbatim, category included: Qt's own %{category} means the real
-// QLoggingCategory name, and QT_MESSAGE_PATTERN is an explicit opt-in to
-// Qt's own raw rendering, so this deliberately does not re-strip it.
+// already display-stripped; message is the raw Qt message text. When
+// honorEnvPattern is true (QT_MESSAGE_PATTERN is set), patternedBody --
+// the caller's qFormatLogMessage(type, context, message) result, rendered
+// against the ORIGINAL, unstripped QMessageLogContext -- replaces the
+// hand-rolled body verbatim: Qt's own %{category} means the real
+// QLoggingCategory name, so this deliberately does not re-strip it.
 // journald's "<N>" prefix is still layered on separately in that case,
 // since journald cannot parse pattern text, only that leading marker.
-// Passing StderrSink::Plain is also what the log-file mirror should call,
-// regardless of the stderr sink actually detected.
 QString renderMirroredLine(StderrSink sink, QtMsgType type, const QString &category,
                            const QString &message, const QString &timestamp,
                            bool honorEnvPattern, const QString &patternedBody);

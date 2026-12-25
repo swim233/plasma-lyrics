@@ -20,7 +20,7 @@ private Q_SLOTS:
         QCOMPARE(displayCategory("plasmalyrics.provider.netease"), QStringLiteral("provider.netease"));
         // A category that does not start with the prefix is passed through
         // unchanged rather than mangled -- this should never happen for our
-        // own six categories, but the function must not assume it can't.
+        // own categories, but the function must not assume it can't.
         QCOMPARE(displayCategory("not.plasmalyrics.daemon"), QStringLiteral("not.plasmalyrics.daemon"));
     }
 
@@ -33,12 +33,8 @@ private Q_SLOTS:
         QCOMPARE(typeName(QtFatalMsg), QLatin1String("fatal"));
     }
 
-    // Matches Qt's own mapping (debug=7/info=6/warning=4/critical=2/
-    // fatal=1), not an independently chosen scale: early log lines, before
-    // main() installs mirrorMessage, go through Qt's native journald sink
-    // and already use these values, so a different mapping here would put
-    // the same severity at two different priorities depending on which
-    // handler happened to log it.
+    // Qt's own mapping, not an independently chosen scale; see
+    // syslogPriority() for why the two must agree.
     void mapsSyslogPriorities()
     {
         QCOMPARE(syslogPriority(QtDebugMsg), 7);
@@ -59,20 +55,17 @@ private Q_SLOTS:
 
     void plainLineFormatIsLocked()
     {
-        // This is the format everyone saw before this feature existed, and
-        // it is still what Plain-sink stderr and the log file mirror
-        // render by default. Any change here is a user-visible regression.
+        // What Plain-sink stderr and the log file mirror render by
+        // default. Any change here is a user-visible regression.
         QCOMPARE(plainLine(kTimestamp, QtInfoMsg, QStringLiteral("daemon"), QStringLiteral("started")),
                  QStringLiteral("[2026-09-11 12:00:00.000] info daemon started"));
     }
 
-    // --- renderMirroredLine: the 6 (sink x honorEnvPattern) combinations ---
+    // --- renderMirroredLine: the (sink x honorEnvPattern) combinations -----
     //
-    // Plain is exercised here as both stderr's own Plain sink and as a
-    // stand-in for the log-file mirror: mirrorMessage() always calls
-    // renderMirroredLine(StderrSink::Plain, ...) for the file regardless of
-    // the actual stderr sink, so there is no separate "file" branch at this
-    // layer -- these Plain-sink cases are that branch.
+    // The Plain cases also cover the log-file mirror: mirrorMessage() always
+    // calls renderMirroredLine(StderrSink::Plain, ...) for the file, so there
+    // is no separate "file" branch at this layer.
 
     void rendersPlainSinkWithoutEnvPattern()
     {
@@ -151,13 +144,9 @@ private Q_SLOTS:
     }
 
     // journald splits stdout/stderr on newlines and treats each physical
-    // line as its own entry -- a prefix on only the first line would leave
-    // every continuation line at journald's default priority instead of
-    // the message's real one (this is exactly what the multi-line Qt
-    // locale warning showed under manual review: the first line carried
-    // the right PRIORITY, the next two did not). Every line must carry
-    // its own "<N>" prefix, in both the default body and the
-    // QT_MESSAGE_PATTERN-rendered body.
+    // line as its own entry, and Qt's locale warning is one real
+    // multi-line message. Every line must carry its own "<N>" prefix, in
+    // both the default body and the QT_MESSAGE_PATTERN-rendered body.
     void rendersJournaldSinkMultiLineMessage()
     {
         const QString message = QStringLiteral(

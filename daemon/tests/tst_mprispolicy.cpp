@@ -22,9 +22,9 @@ private Q_SLOTS:
         QStandardPaths::setTestModeEnabled(true);
     }
 
-    // Only the Q24 end-to-end tests below touch QSettings; every other
-    // test in this file constructs its own PolicyConfig in memory and is
-    // unaffected by this per-test reset.
+    // Only the Config::policy() tests at the end touch QSettings; every
+    // other test in this file constructs its own PolicyConfig in memory
+    // and is unaffected by this per-test reset.
     void init()
     {
         QSettings settings(QSettings::IniFormat, QSettings::UserScope,
@@ -209,9 +209,9 @@ private Q_SLOTS:
 
     void appleMusicWebPlayerIsMusicByDefault()
     {
-        // Regression test for defect 1: music.apple.com was not in
-        // musicUrlPrefixes, so the pbi non-music URL branch rejected it before
-        // the metadata heuristic ever ran and no search was attempted.
+        // music.apple.com is not in musicUrlPrefixes, so without its platform
+        // rule the pbi non-music URL branch would reject it before the
+        // metadata heuristic runs, and no search would be attempted.
         PolicyConfig config;
         MprisState state;
         state.service = QStringLiteral("org.mpris.MediaPlayer2.plasma-browser-integration");
@@ -248,8 +248,8 @@ private Q_SLOTS:
 
     void unknownSourceIgnoresPlatformToggles()
     {
-        // D-2: an unlisted platform must keep working the day this ships,
-        // regardless of which checkboxes are set.
+        // An unlisted platform must keep working regardless of which checkboxes
+        // are set.
         MprisState state;
         state.service = QStringLiteral("org.mpris.MediaPlayer2.mpv");
         state.title = QStringLiteral("Some Song");
@@ -277,8 +277,8 @@ private Q_SLOTS:
         state.lengthUs = 200000000;
         QVERIFY(MprisPolicy::platformFor(state).isEmpty());
 
-        // It's an unknown platform (D-2), so it must keep working regardless
-        // of whether "apple" is checked.
+        // It's an unknown platform, so it must keep working regardless of
+        // whether "apple" is checked.
         PolicyConfig config;
         config.enabledPlatforms = {QStringLiteral("netease")};
         QVERIFY(MprisPolicy::isMusic(state, config));
@@ -391,11 +391,11 @@ private Q_SLOTS:
         state.album = metadata.value(QStringLiteral("xesam:album")).toString();
         state.url = metadata.value(QStringLiteral("xesam:url")).toString();
 
-        // §0.2: Sidra's artist array is already clean, unlike pbi's slash-joined string.
+        // Sidra's artist array is already clean, unlike pbi's slash-joined string.
         QCOMPARE(state.artists.size(), 1);
         QCOMPARE(MprisPolicy::platformFor(state), QStringLiteral("apple"));
 
-        // §0.2: no kde:mediaSrc / kde:pid, so the fingerprint takes the meta: branch.
+        // No kde:mediaSrc / kde:pid, so the fingerprint takes the meta: branch.
         QVERIFY(state.mediaSrc.isEmpty());
         QVERIFY(MprisPolicy::fingerprint(state).startsWith(QStringLiteral("meta:")));
 
@@ -403,10 +403,10 @@ private Q_SLOTS:
         QVERIFY(MprisPolicy::isMusic(state, config));
     }
 
-    // Q24 / DESIGN.md decision 67, end to end: the exact regression chain
-    // from SPEC.md A.1 -- Config::policy() -> MprisPolicy::isBlacklisted()
-    // -- for a kdeconnect-forwarded service, across all three states plus
-    // the migration that recovers from the leaked state.
+    // DESIGN.md decision 67, end to end: Config::policy() ->
+    // MprisPolicy::isBlacklisted() for a kdeconnect-forwarded service,
+    // across all three states plus the migration that recovers from the
+    // leaked state.
 
     void leakedInvalidBlacklistLiteralIsMigratedAndKdeconnectStaysBlocked()
     {
@@ -443,13 +443,12 @@ private Q_SLOTS:
             QStringLiteral("org.mpris.MediaPlayer2.kdeconnect.mobile"), config.policy()));
     }
 
-    // qa-a-2: a bare hand-written `filter/musicUrlPrefixes=` used to reach
-    // musicRejectReason() as a one-element list containing "", and
-    // state.url.startsWith("") is true for every URL -- so a browser tab on
-    // a non-music page would have been silently accepted as music instead
-    // of correctly rejected as browser-non-music. End-to-end reproduction
-    // of the exact real scenario A.1 records (a bilibili video tab), going
-    // through Config::policy() rather than a hand-built PolicyConfig.
+    // A bare hand-written `filter/musicUrlPrefixes=` parses as a
+    // one-element list containing "", and state.url.startsWith("") is true
+    // for every URL, so keeping that element would accept every browser tab
+    // as music. End to end through Config::policy() rather than a
+    // hand-built PolicyConfig, with the bilibili video tab from the real
+    // report.
     void bareMusicUrlPrefixesDoesNotAcceptEveryUrlAsMusic()
     {
         {

@@ -46,13 +46,9 @@ endif()
 
 if(BUILD_TESTING)
     find_package(Qt6 6.6 REQUIRED COMPONENTS Test)
-    # Every test binary below links Qt and so can print Qt's one-time
-    # non-UTF8-locale warning at startup; on a journald-enabled Qt (Arch's),
-    # in a ctest run without a controlling terminal stderr is only ctest's
-    # pipe, so that warning's default Qt handler sends it to the real journal
-    # via sd_journal_send() unless QT_FORCE_STDERR_LOGGING=1 forces stderr
-    # (see core/tests/CMakeLists.txt for the full explanation).
-    # LC_ALL=C.UTF-8 removes the warning at the source.
+    # Every test below sets LC_ALL=C.UTF-8 because Qt's startup locale
+    # warning can otherwise reach the real journal through sd_journal_send();
+    # the full explanation is in core/tests/CMakeLists.txt.
     add_executable(tst_logmirrorformat
         tests/tst_logmirrorformat.cpp
         src/logmirrorformat.cpp
@@ -79,11 +75,9 @@ if(BUILD_TESTING)
     add_executable(tst_mprispolicy
         tests/tst_mprispolicy.cpp
         src/mpris/mprispolicy.cpp
-        # Q24 / DESIGN.md decision 67: the end-to-end regression from
-        # SPEC.md A.1 (a leaked players/blacklist=@Invalid() silently
-        # un-blacklisting kdeconnect) runs through Config::policy(), not
-        # just MprisPolicy in isolation, so this test needs the daemon's
-        # own Config too.
+        # The end-to-end blacklist cases (DESIGN.md decision 67) run
+        # through Config::policy(), not just MprisPolicy in isolation,
+        # so this test needs the daemon's own Config too.
         src/config.cpp
         src/logging.cpp
     )
@@ -173,12 +167,10 @@ if(BUILD_TESTING)
     # for the real plasma-lyricsd invocation -- LC_ALL set here reaches it.
     set_tests_properties(explain-provider-selection PROPERTIES ENVIRONMENT "LC_ALL=C.UTF-8")
 
-    # A.3e item 1: --explain must never write the settings file (it used to,
-    # via Config::migrateLegacySettings() unconditionally sync()-ing before
-    # the --explain branch's early return and before the single-instance
-    # lock -- see main.cpp). Own CONFIG_HOME/CACHE_HOME, isolated the same
-    # way as explain-provider-selection above, so the two tests' seeded
-    # settings files never interact.
+    # --explain must never write the settings file, which
+    # Config::migrateLegacySettings() can do; see its call site in main.cpp.
+    # Own CONFIG_HOME/CACHE_HOME, so this test's seeded settings file and
+    # explain-provider-selection's never interact.
     add_test(NAME explain-does-not-write-config
         COMMAND ${CMAKE_COMMAND}
             -DDAEMON=$<TARGET_FILE:plasma-lyricsd>

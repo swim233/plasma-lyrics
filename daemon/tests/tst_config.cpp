@@ -24,16 +24,11 @@ QString rawSettingsFileContents()
     return QString::fromUtf8(file.readAll());
 }
 
-// Writes the literal ini text directly, bypassing QSettings entirely.
-// Needed to reproduce a leaked `@Invalid()` literal faithfully: a
-// QSettings::setValue(key, QStringList{}) done *within this same test
-// process* does not round-trip through that literal the way a real daemon
-// process reading a file some earlier process already left in that state
-// does -- Qt's in-process QConfFile cache hands a fresh same-process
-// QSettings instance the pre-serialization (valid, empty) variant instead
-// of forcing a genuine reparse of the on-disk text (confirmed against the
-// real Qt6 QSettings implementation, not assumed). Writing the raw text
-// ourselves guarantees the only way to observe it is through a real parse.
+// Writes the literal ini text directly, bypassing QSettings entirely, to
+// reproduce a leaked `@Invalid()` literal faithfully. Not
+// QSettings::setValue(key, QStringList{}), because Qt's in-process
+// QConfFile cache hands a later QSettings instance in this same process
+// the valid, empty variant instead of reparsing the on-disk text.
 void writeRawSettingsFileContents(const QByteArray &content)
 {
     QFile file(settingsFilePath());
@@ -119,24 +114,19 @@ private Q_SLOTS:
                               QStringLiteral("amll"), QStringLiteral("qq")}));
     }
 
-    // qa-a-2: the test above writes `providers/enabled` empty through
-    // QSettings in this same process, which does not prove what a fresh
-    // reader of the *file* sees for `EmptyStringListPolicy::KeepPresentAsBlank`'s
-    // actual output (`enabled=`, a bare key, not `@Invalid()`). Reproduce
-    // that exact on-disk shape directly via a raw file write and confirm
-    // Config::enabledProviderOrder() still falls back to the built-in
-    // default from it, matching the behaviour above byte-for-behaviour.
+    // A bare `enabled=` is what EmptyStringListPolicy::KeepPresentAsBlank leaves
+    // on disk. Written to the file directly, because the test above goes through
+    // QSettings in this same process and so does not prove what a fresh reader of
+    // the *file* sees.
     void bareEnabledKeyFallsBackToBuiltInOrder()
     {
-        // qa-a-2 / C2 collision: the seeded custom order must differ from
-        // Config::builtInProviderOrder() -- asserted against that
-        // accessor below, not a hard-coded three-element literal, since
-        // C2 appends "qq" to it and a literal here would silently drift
-        // stale once that merges -- or this test cannot tell
-        // "present-but-drained -> built-in default" (the branch under
-        // test) apart from a mutated "treat present-blank as absent ->
-        // enabled = order" (the branch KeepPresentAsBlank exists to
-        // avoid): both would return the same list.
+        // The seeded custom order must differ from
+        // Config::builtInProviderOrder(): otherwise "present but drained
+        // -> built-in default" (the branch under test) and "present but
+        // blank treated as absent -> enabled = order" (what
+        // KeepPresentAsBlank exists to avoid) would return the same list.
+        // Compared against the accessor, not a literal, which goes stale
+        // when a provider is added.
         const QStringList customOrder{QStringLiteral("amll"), QStringLiteral("local"),
                                       QStringLiteral("netease")};
         writeRawSettingsFileContents(
@@ -145,12 +135,9 @@ private Q_SLOTS:
         QCOMPARE(config.providerOrder(), customOrder);
         const QStringList enabled = config.enabledProviderOrder();
         QCOMPARE(enabled, Config::builtInProviderOrder());
-        // Load-bearing on its own, not just belt-and-suspenders: pins that
-        // the result is the built-in default specifically, not merely
-        // "whatever the seeded custom order happened to be" -- the exact
-        // distinction qa-a-2's mutation targets. Asserting only the
-        // QCOMPARE above would go quiet again if a future reseed happened
-        // to equal the built-in order.
+        // Not redundant with the QCOMPARE above: it fails if a later
+        // reseed makes the custom order equal the built-in one, which
+        // would blind this test.
         QVERIFY(enabled != customOrder);
     }
 
@@ -173,10 +160,10 @@ private Q_SLOTS:
                  QStringList({QStringLiteral("local"), QStringLiteral("netease")}));
     }
 
-    // Q24 / DESIGN.md decision 67: players/blacklist and
+    // DESIGN.md decision 67: players/blacklist and
     // filter/musicUrlPrefixes must distinguish "unset" (-> built-in
     // default), "explicitly emptied" (-> empty, not the default) and
-    // "populated" (-> the stored value). See A.2/A.4 in SPEC.md.
+    // "populated" (-> the stored value).
 
     void blacklistUnsetUsesBuiltInDefault()
     {
@@ -214,8 +201,7 @@ private Q_SLOTS:
 
     void migrationRestoresBuiltInBlacklistDefaultAfterLeakedInvalidLiteral()
     {
-        // Reproduces the real-world leak from A.1: some earlier version of
-        // the code wrote an empty QStringList, which serializes to the
+        // An empty QStringList written through QSettings serializes to the
         // literal `@Invalid()`.
         writeRawSettingsFileContents(QByteArrayLiteral("[players]\nblacklist=@Invalid()\n"));
         Config config;
@@ -290,8 +276,8 @@ private Q_SLOTS:
     }
 
     // filter/platforms uses the same three-state marker machinery as the
-    // two Q24 keys (DESIGN.md decision 67); its migration target differs,
-    // covered separately below.
+    // two keys above (DESIGN.md decision 67); its migration target
+    // differs, covered separately below.
 
     void platformsUnsetUsesBuiltInDefault()
     {
@@ -322,11 +308,11 @@ private Q_SLOTS:
         QCOMPARE(Config().policy().enabledPlatforms, QStringList{QStringLiteral("netease")});
     }
 
-    // A.3b: unlike the two free-text keys, filter/platforms' migration
-    // target is "explicitly empty", not "unset" -- the only way this key
-    // ever holds `@Invalid()` is a user deliberately unchecking both
-    // platform checkboxes, so migration must preserve that choice rather
-    // than silently re-enabling both platforms.
+    // Unlike the two free-text keys, filter/platforms' migration target
+    // is "explicitly empty", not "unset" -- the only way this key ever
+    // holds `@Invalid()` is a user deliberately unchecking both platform
+    // checkboxes, so migration must preserve that choice rather than
+    // silently re-enabling both platforms.
     void migrationOfLeakedPlatformsInvalidLiteralPreservesExplicitEmptyNotDefault()
     {
         writeRawSettingsFileContents(QByteArrayLiteral("[filter]\nplatforms=@Invalid()\n"));
@@ -343,13 +329,11 @@ private Q_SLOTS:
         QVERIFY(again.policy().enabledPlatforms.isEmpty());
     }
 
-    // qa-1: a marker key holding anything other than a real bool literal
-    // (e.g. a hand-typo'd value) reads as explicitly-empty rather than
-    // erroring or falling back to the default, because
+    // A marker key holding anything other than a real bool literal (e.g.
+    // a hand-typo'd value) reads as explicitly empty, because
     // QVariant::toBool() treats any string other than "false"/"0" as
-    // true. Defensible (fail toward the safer "nothing blacklisted"
-    // state rather than silently resurrecting a filter the user tried to
-    // clear), but it was incidental until pinned here. One case per key.
+    // true. Defensible: fail toward "nothing blacklisted" rather than
+    // resurrecting a filter the user tried to clear. One case per key.
 
     void garbageBlacklistMarkerValueReadsAsExplicitlyEmpty()
     {

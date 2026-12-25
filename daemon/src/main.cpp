@@ -76,15 +76,9 @@ void mirrorMessage(QtMsgType type, const QMessageLogContext &context, const QStr
     const QString timestamp = QDateTime::currentDateTime().toString(QStringLiteral("yyyy-MM-dd hh:mm:ss.zzz"));
 
     // QT_MESSAGE_PATTERN is Qt's own escape hatch for the exact rendered
-    // text: Qt reads it once, and when it is set, the qSetMessagePattern()
-    // call in main() becomes a no-op -- qFormatLogMessage() below already
-    // renders with the env-supplied pattern regardless of that call. Once
-    // set, its rendering replaces every hand-rolled body
-    // renderMirroredLine() would otherwise build, verbatim -- category
-    // stripping included, since %{category} there means the real
-    // QLoggingCategory name, same as it always has. The journald "<N>"
-    // prefix is still layered on separately in that case: journald cannot
-    // parse pattern text, only that leading marker.
+    // text. When it is set, qFormatLogMessage() below renders with it, and
+    // that result replaces the body renderMirroredLine() would otherwise
+    // build; see logmirrorformat.h for what is still layered on top.
     const bool honorEnvPattern = !qEnvironmentVariableIsEmpty("QT_MESSAGE_PATTERN");
     const QString patternedBody = honorEnvPattern ? qFormatLogMessage(type, context, message) : QString();
 
@@ -277,13 +271,10 @@ int main(int argc, char **argv)
                       QStringLiteral("platform")});
     // Named, not a third positional: ARTIST is already optional, so a third
     // positional would be ambiguous about which argument was omitted.
-    // Without this, --explain always had TrackQuery::lengthMs == 0
-    // (durationComparable permanently false, unlike a real MPRIS-driven
-    // resolve), so it could not reproduce a duration-dependent decision --
-    // the gloss-variant gate under MatchPolicy::Default, or decision 45's
-    // localized fallback (which requires deltaMs <= 250) under
-    // MatchPolicy::PreserveVersions -- either of which --explain otherwise
-    // always disagrees with the daemon about.
+    // Without this option TrackQuery::lengthMs is 0 and durationComparable
+    // is false, unlike a real MPRIS-driven resolve, so --explain can
+    // disagree with the daemon about any duration-dependent decision, such
+    // as the gloss-variant gate or decision 45's localized fallback.
     parser.addOption({QStringLiteral("length-ms"),
                       QStringLiteral("Track length in milliseconds used with --explain, "
                                     "for duration-dependent scoring decisions."),
@@ -294,22 +285,15 @@ int main(int argc, char **argv)
 
     Config config;
     // Set unconditionally, and before the single-instance lock check below
-    // (DESIGN.md #49's ordering). mirrorMessage is installed unconditionally
-    // too and does its own per-sink formatting on the normal path, so this
-    // pattern no longer drives normal output. What still reads it is Qt's
-    // default handler whenever that writes to stderr: on Qt builds without a
-    // journald-aware default handler, and on this project's own Arch build
-    // (Qt links libsystemd) when the process has a controlling terminal or
-    // stderr is a tty. With neither, the Arch build's default handler calls
-    // sd_journal_send() directly (unless QT_FORCE_STDERR_LOGGING or
-    // QT_LOGGING_TO_CONSOLE forces the stderr path instead), bypassing this
-    // pattern entirely. So in the daemon's actual deployment (a systemd user
-    // service: journald, no controlling terminal, stderr not a tty, neither
-    // of those set), this call only matters for the narrow shutdown window
-    // after loggingGuard uninstalls mirrorMessage -- and even then it is
-    // inert whenever QT_MESSAGE_PATTERN is set: Qt reads that env var once
-    // and from then on treats qSetMessagePattern() as a no-op, not something
-    // the env var "overrides" after the fact.
+    // (DESIGN.md #49's ordering). mirrorMessage does its own per-sink
+    // formatting, so this pattern does not drive normal output. Only Qt's
+    // default handler reads it, and only when that handler writes to stderr:
+    // a journald-enabled Qt (Arch's) with no controlling terminal, no tty on
+    // stderr and neither QT_FORCE_STDERR_LOGGING nor QT_LOGGING_TO_CONSOLE
+    // set calls sd_journal_send() instead. In the daemon it therefore only
+    // matters in the shutdown window after loggingGuard uninstalls
+    // mirrorMessage. When QT_MESSAGE_PATTERN is set, Qt treats
+    // qSetMessagePattern() as a no-op.
     qSetMessagePattern(QStringLiteral(
         "[%{time yyyy-MM-dd hh:mm:ss.zzz}] %{type} %{category} %{message}"));
     stderrSink = detectStderrSink();
@@ -358,12 +342,11 @@ int main(int argc, char **argv)
             proxyBlocksNetworkProviders = true;
             proxySummary = QStringLiteral("invalid");
             // redactedForLog() only ever rebuilds scheme/host/port from what
-            // QUrl recognized as the authority; it never copies the input's
-            // path, query, fragment or userinfo, so nothing else in the
-            // configured string -- credentials included, wherever they
-            // ended up -- can reach this log line. An empty result means it
-            // could not find a safe-enough authority to show at all (most
-            // commonly a missing "//"), so only the length is logged then.
+            // QUrl recognized as the authority, so credentials cannot reach
+            // this log line wherever they ended up in the configured string.
+            // An empty result means it could not find a safe-enough
+            // authority to show at all (most commonly a missing "//"), so
+            // only the length is logged then.
             const QString redacted = ProxySpec::redactedForLog(config.proxyUrl());
             if (redacted.isEmpty()) {
                 qCWarning(lcDaemon).noquote() << QStringLiteral(
@@ -492,9 +475,8 @@ int main(int argc, char **argv)
     if (!lock.tryLock(100)) {
         // Another instance already holding the lock is a benign startup
         // race, not a fault -- warning, not critical, so it doesn't show up
-        // in `journalctl -p 3` alongside real problems. The exit code (2)
-        // is unrelated and unchanged: systemd's Restart=on-failure keys off
-        // that, not the log priority.
+        // in `journalctl -p 3` alongside real problems. systemd's
+        // Restart=on-failure keys off the exit code, not the log priority.
         qCWarning(lcDaemon, "plasma-lyricsd is already running");
         return 2;
     }
@@ -513,19 +495,17 @@ int main(int argc, char **argv)
         qCCritical(lcDaemon).noquote() << "cannot open lyric store:" << error;
         return 3;
     }
-    // One-time, after an upgrade: every QQ word-level lyric cached by a QRC
-    // parser that cut the body at a raw '"', or split a word at a literal
-    // "(1,2)", is dropped, so each track is fetched and parsed again
-    // (DESIGN.md decision 68 and section 4). Here rather than in
-    // LyricStore::open(): plasmashell opens the same store, possibly while
-    // the previous daemon is still running and still caching lyrics the old
-    // way, which would land after the marker and never be purged. The
-    // single-instance lock above means no other daemon can be writing now.
-    // A failure costs only stale lyrics, so it is a warning and the daemon
+    // One-time: every QQ word-level lyric cached by a QRC parser that cut the
+    // body at a raw '"', or split a word at a literal "(1,2)", is dropped, so
+    // each track is fetched and parsed again (DESIGN.md decision 68 and
+    // section 4). Not in LyricStore::open(), because plasmashell opens the
+    // same store, possibly while an older daemon is still caching lyrics the
+    // old way; those would land after the marker and never be purged. The
+    // single-instance lock above means no other daemon can be writing now. A
+    // failure costs only stale lyrics, so it is a warning and the daemon
     // carries on; the transaction rolls back and the purge is tried again on
-    // the next start.
-    // "empty" is the reason Resolver records for a fetched lyric with nothing
-    // to show; tst_resolver pins that spelling.
+    // the next start. "empty" is the reason Resolver records for a fetched
+    // lyric with nothing to show; tst_resolver pins that spelling.
     QString purgeError;
     const QString purgeMarker = QStringLiteral("migration/qq-qrc-reparse-1");
     if (const auto purged = store.purgeWordLevelLyricsOnce(
@@ -545,49 +525,18 @@ int main(int argc, char **argv)
     Resolver resolver(store, providers, config.filterCredits());
     SnapshotWriter snapshots;
     // One-time, idempotent: cleans up a leftover `@Invalid()` literal on
-    // players/blacklist, filter/musicUrlPrefixes and filter/platforms
-    // before the config.policy() call immediately below, its only consumer
-    // in this entire binary (see DESIGN.md decision 67 -- not one
-    // justification, and NOT a severity comparison across the three keys;
-    // an earlier version of this reasoning tried that and got the
-    // severity ranking backwards). players/blacklist turns back into
-    // "unset" on case-specific evidence alone (a real journal capture plus
-    // the user's own request to have kdeconnect filtering restored) --
-    // that evidence covers only this one key. filter/musicUrlPrefixes also
-    // turns back into "unset", but the choice is unobservable rather than
-    // evidence-backed: the built-in default here is byte-identical to
-    // platformRules()'s netease urlPrefixes, and
-    // MprisPolicy::musicRejectReason() decides via platformFor() before it
-    // ever reaches the musicUrlPrefixes loop, so "unset" and "explicitly
-    // empty" produce identical results for every URL the default would
-    // have matched -- it migrates the same way as players/blacklist
-    // because Q24 named the two together, not on its own argument.
-    // filter/platforms turns into "explicitly empty" instead, on origin
-    // rather than severity: `@Invalid()` here can only come from a user
-    // actively unchecking both platform checkboxes, so it is real state,
-    // not a defect artifact. Severity actually points the other way --
-    // musicRejectReason() rejects every enabled-platform track
-    // unconditionally once its platform is unchecked, more severe than
-    // musicUrlPrefixes above -- so it is not the basis for this one.
-    // Placed here, not earlier, for two independent reasons: (1) this call
-    // can write the settings file (via an unconditional sync()), and
-    // --explain -- a read-only diagnostic a user runs by hand, repeatedly,
-    // possibly while the real daemon is already running -- always returns
-    // above and never reaches config.policy() at all, so it must never run
-    // this; (2) being the sole gate in front of policy()'s only caller
-    // means the single-instance QLockFile above structurally rules out a
-    // concurrent migration race between two daemon instances: only the
-    // lock's winner ever reaches this line, so there is no second writer
-    // to race against, not merely one that would self-heal if it happened.
-    // (Placement relative to qInstallMessageHandler(mirrorMessage) above
-    // is not a third reason: nothing on this call's path --
-    // migrateLegacySettings() or either helper it calls -- logs anything
-    // at all, so there is no warning here that could reach the wrong
-    // handler.) The race guarantee above is specific to daemon-vs-daemon:
-    // BackendConfig::load() (frontend/qmlmodule/backendconfig.cpp) runs the
-    // same migration under no lock at all, so a daemon-vs-settings-dialog
-    // or dialog-vs-dialog race is still just known-untested-but-idempotent,
-    // not eliminated -- see DESIGN.md decision 67.
+    // players/blacklist, filter/musicUrlPrefixes and filter/platforms. The
+    // per-key targets are at Config::migrateLegacySettings(), the grounds
+    // in DESIGN.md decision 67.
+    //
+    // Placed here, directly above config.policy()'s only call in this
+    // binary, for two independent reasons: (1) it can write the settings
+    // file, which --explain, a read-only diagnostic that has already
+    // returned above, must never do; (2) only the winner of the
+    // single-instance QLockFile gets here, so two daemons cannot race on
+    // it. BackendConfig::load() (frontend/qmlmodule/backendconfig.cpp) runs
+    // the same migration under no lock, so a race with or between settings
+    // dialogs is still possible: untested, but the migration is idempotent.
     config.migrateLegacySettings();
     MprisManager manager(config.policy());
     ResolvedLyric resolved{.state = QStringLiteral("filtered"),

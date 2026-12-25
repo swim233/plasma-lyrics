@@ -145,12 +145,11 @@ bool logged(const QStringList &messages, const QString &needle)
                        [&needle](const QString &message) { return message.contains(needle); });
 }
 
-// qa-1: every fixture above echoes the query back as a single exact-match
-// candidate, so isAcceptableMatch(ranked.first()) always wins on the primary
-// path -- none of them can tell whether Resolver::resolve's
-// state.platform == "apple" wiring into chooseMatch's fallback is even
-// reachable, let alone reversed (e.g. "==" typo'd as "!="). This provider
-// returns a fixed pool (the measured data from
+// Every fixture above echoes the query back as a single exact-match
+// candidate, so the primary path always wins -- none of them can tell
+// whether Resolver::resolve's state.platform == "apple" wiring into
+// chooseMatch's fallback is even reachable, let alone reversed. This
+// provider returns a fixed pool of real data (from
 // core/tests/tst_matcher.cpp's romanizedTitleRescuedByLocalizedFallback)
 // whose titles don't match a "Gunjou" query well enough for the primary
 // path, so only the platform-gated fallback can resolve it.
@@ -1547,7 +1546,7 @@ private Q_SLOTS:
     // (fallback content already sourced from a non-preferred provider, the
     // preferred provider is retried and fails), asserting the log shape
     // instead of the emitted ResolvedLyric: a "retained:" head line and no
-    // "cache miss" (§3.2 -- retained and cache miss are mutually exclusive).
+    // "cache miss", which are mutually exclusive.
     void retainedRequestsLogRetainedLineAndSuppressCacheMiss()
     {
         QTemporaryDir directory;
@@ -1601,8 +1600,7 @@ private Q_SLOTS:
     }
 
     // A non-music source (browser tab playing video, say) must not put its
-    // title into the journal at info level by default (§5: MPRIS debug lines
-    // carry titles, info lines from a non-music source must not).
+    // title into the journal at info level by default.
     void resolveHeaderOmitsTitleAndArtistWhenNotMusic()
     {
         QTemporaryDir directory;
@@ -1884,9 +1882,9 @@ private Q_SLOTS:
         MprisState danglingState = missing;
         danglingState.fingerprint = QStringLiteral("mediaSrc:dangling");
 
-        // Both lines moved to debug (§3.3): enable it locally so this
-        // pre-existing distinction ("no mapping at all" vs. "mapping exists
-        // but its lyric body is gone") stays covered.
+        // Both lines are debug level; enable it locally so the distinction
+        // between "no mapping at all" and "mapping exists but its lyric
+        // body is gone" stays covered.
         DebugLoggingScope debugScope;
         MessageCapture capture;
         QCOMPARE(resolveSynchronously(resolver, missing).state, QStringLiteral("not-found"));

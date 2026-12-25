@@ -27,12 +27,10 @@ QLatin1String typeName(QtMsgType type)
 }
 
 // Matches Qt's own QtMsgType -> syslog priority mapping (see qlogging.cpp's
-// journald backend), not an independent choice: early log lines -- before
-// main() installs mirrorMessage -- go through Qt's native journald sink
-// and already use these values. A different mapping here would put the
-// same severity at two different priorities within one journal depending
-// on which handler happened to log it, which breaks `journalctl -p crit`
-// (or any other priority filter) across that boundary.
+// journald backend), not an independent choice: lines logged before main()
+// installs mirrorMessage go through Qt's native journald sink. A different
+// mapping here would give one severity two priorities within one journal,
+// which breaks `journalctl -p crit` (or any other priority filter).
 int syslogPriority(QtMsgType type)
 {
     switch (type) {
@@ -69,20 +67,16 @@ QString renderMirroredLine(StderrSink sink, QtMsgType type, const QString &categ
     switch (sink) {
     case StderrSink::Journald: {
         // No timestamp, no level word: journald already stores both per
-        // entry, and repeating them here is exactly the duplication this
-        // mode exists to remove. Milliseconds are deliberately not added
-        // either -- journald keeps microsecond precision on its own,
-        // available via `journalctl -o short-precise` when it is needed.
+        // entry (`journalctl -o short-precise` shows the microseconds).
         const QString body = honorEnvPattern
             ? patternedBody
             : QStringLiteral("%1 %2").arg(category, message);
         // journald splits stdout/stderr on newlines and treats each
         // physical line as its own entry, so a prefix on only the first
         // line leaves every continuation line at journald's default
-        // priority instead of this message's real one. This project's own
-        // log lines never contain embedded newlines (quoted(), used for
-        // every free-form field, escapes them -- see core/log/logformat.h
-        // and DESIGN.md decision 61), but Qt's own multi-line warnings do.
+        // priority. This project's own log lines never contain embedded
+        // newlines (quoted() escapes them -- see core/log/logformat.h and
+        // DESIGN.md decision 61), but Qt's own multi-line warnings do.
         const QString prefix = QStringLiteral("<%1>").arg(syslogPriority(type));
         const QStringList lines = body.split(QLatin1Char('\n'));
         QStringList prefixedLines;

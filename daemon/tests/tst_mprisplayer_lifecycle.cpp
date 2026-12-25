@@ -204,19 +204,18 @@ private Q_SLOTS:
         QVERIFY(player.state().mediaSrc.isEmpty());
     }
 
-    // The reported crash: a player leaving the bus deletes MprisPlayer while
-    // PropertiesChanged for that same player is still on the stack, and apply()
-    // went on to touch this afterwards. The signal travels over the real bus
-    // because the reported backtrace crashed underneath QtDBus's own dispatch
-    // frames, which a direct invokeMethod() would leave out.
+    // A player leaving the bus deletes MprisPlayer while PropertiesChanged for
+    // that same player is still on the stack, so apply() must not touch `this`
+    // afterwards. The signal travels over the real bus because the crash
+    // happens underneath QtDBus's own dispatch frames, which a direct
+    // invokeMethod() would leave out.
     //
-    // Carrying PlaybackStatus rather than the Metadata of the original report
-    // is what gives this test teeth. Both reach the same post-emit branch, but
-    // a metadata change short-circuits `metadataChanged || oldStatus !=
-    // m_state.playbackStatus` before that member read, which leaves the only
-    // dangling dereference inside libQt6Core -- code no sanitizer here
-    // instruments, so the test would pass against the broken daemon. A status
-    // change forces the read to happen in daemon code, where ASan sees it.
+    // Carries PlaybackStatus rather than Metadata: both reach the same
+    // post-emit branch, but a metadata change short-circuits `metadataChanged
+    // || oldStatus != m_state.playbackStatus` before that member read, which
+    // leaves the only dangling dereference inside libQt6Core, where no
+    // sanitizer here instruments it. A status change forces the read to happen
+    // in daemon code, where ASan sees it.
     void propertiesChangedHandlerMayDeletePlayer()
     {
         FakePlayer fake;
@@ -403,8 +402,8 @@ private Q_SLOTS:
         MprisPlayer player(QString::fromLatin1(fakeService), [&now] { return now; });
         QSignalSpy rounds(&player, &MprisPlayer::playbackRoundStarted);
 
-        // Only 100 ms elapsed while five seconds remained: this is the P2
-        // regression's manual seek shape, despite crossing both old windows.
+        // Only 100 ms elapsed while five seconds remained, so this end-to-start
+        // move is a manual seek, not a round.
         now = 1100000000;
         fake.setPosition(1000000);
         player.pollPosition();

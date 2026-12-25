@@ -26,18 +26,13 @@ private Q_SLOTS:
     void onNameOwnerChanged(const QString &service, const QString &oldOwner, const QString &newOwner);
     void addService(const QString &service);
     void removeService(const QString &service);
-    // previousActiveService is the service that was active before this call
-    // (captured by the caller before any of its own bookkeeping mutates
-    // m_activeService), used only for the "active player changed" log's
-    // from= field and its own logging decision. The choosePlayer() call
-    // inside still reads m_activeService itself, unchanged, so the actual
-    // selection logic is untouched by this parameter.
-    // By value, not by reference: every non-removeService() caller passes
-    // m_activeService itself, and this function goes on to write that same
-    // member -- a reference parameter would silently become an alias for
-    // it, correct only as long as every read inside happens before that
-    // write. By-value copies it once at the call boundary and removes the
-    // trap entirely.
+    // previousActiveService is the service that was active before this
+    // call, captured by the caller before any of its own bookkeeping
+    // mutates m_activeService. It only feeds the "active player changed"
+    // log line; the selection itself reads m_activeService. By value, not
+    // by reference: callers pass m_activeService itself, and this function
+    // goes on to write that same member, so a reference would silently
+    // alias it.
     void selectActive(bool hintedTrackChange, const QString previousActiveService);
 
 private:
