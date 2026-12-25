@@ -475,14 +475,15 @@ std::optional<WordLevelPurgeResult> LyricStore::purgeWordLevelLyricsOnce(const W
     // mappings themselves stay -- the resolver searches again when a mapped
     // lyric row is missing -- and so does every offset, which is keyed by
     // track id and applies again if the new search finds the same track.
+    const QString wordFilter = purge.onlyWordLevel ? QStringLiteral(" AND l.has_words=1") : QString();
     QSqlQuery misses(m_database);
     misses.prepare(QStringLiteral(
         "DELETE FROM provider_miss WHERE provider=? AND (reason=? OR fingerprint IN ("
         "SELECT m.fingerprint FROM provider_fingerprint m JOIN lyric l USING (provider, track_id) "
-        "WHERE m.provider=? AND l.has_words=1 "
+        "WHERE m.provider=?%1 "
         "UNION "
         "SELECT m.fingerprint FROM fingerprint m JOIN lyric l USING (provider, track_id) "
-        "WHERE m.provider=? AND l.has_words=1))"));
+        "WHERE m.provider=?%1))").arg(wordFilter));
     misses.addBindValue(purge.provider);
     misses.addBindValue(purge.emptyMissReason);
     misses.addBindValue(purge.provider);
@@ -493,7 +494,9 @@ std::optional<WordLevelPurgeResult> LyricStore::purgeWordLevelLyricsOnce(const W
     // DELETE of three rows reads back as 1 once a later INSERT has run.
     const int missCount = misses.numRowsAffected();
     QSqlQuery lyrics(m_database);
-    lyrics.prepare(QStringLiteral("DELETE FROM lyric WHERE provider=? AND has_words=1"));
+    lyrics.prepare(purge.onlyWordLevel
+                       ? QStringLiteral("DELETE FROM lyric WHERE provider=? AND has_words=1")
+                       : QStringLiteral("DELETE FROM lyric WHERE provider=?"));
     lyrics.addBindValue(purge.provider);
     if (!lyrics.exec()) return fail(lyrics);
     const int lyricCount = lyrics.numRowsAffected();

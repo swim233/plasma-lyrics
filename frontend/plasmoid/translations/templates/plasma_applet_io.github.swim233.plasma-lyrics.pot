@@ -7,7 +7,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-14 22:38+0800\n"
+"POT-Creation-Date: 2026-12-26 01:18+0800\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -59,15 +59,9 @@ msgid ""
 "systemctl --user enable --now plasma-lyricsd"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/TrackInfo.qml:39
-#: frontend/plasmoid/package/contents/ui/config/TrackOffsetEditor.qml:66
-msgctxt "@info track info: %1 is the song title, %2 is the artist name(s)"
-msgid "%1 — %2"
-msgstr ""
-
 #: frontend/plasmoid/package/contents/ui/main.qml:118
 #: frontend/plasmoid/package/contents/ui/main.qml:472
-#: frontend/qmlmodule/lyricsource.cpp:607
+#: frontend/qmlmodule/lyricsource.cpp:612
 msgid "Desktop Lyrics"
 msgstr ""
 
@@ -126,19 +120,45 @@ msgid "Prefer QQ Music for this song"
 msgstr ""
 
 #: frontend/plasmoid/package/contents/ui/main.qml:535
-msgid "Search for lyrics again"
+msgid "Prefer Kugou Music for this song"
 msgstr ""
 
 #: frontend/plasmoid/package/contents/ui/main.qml:544
+msgid "Prefer Soda Music for this song"
+msgstr ""
+
+#: frontend/plasmoid/package/contents/ui/main.qml:553
+msgid "Prefer Kuwo Music for this song"
+msgstr ""
+
+#: frontend/plasmoid/package/contents/ui/main.qml:562
+msgid "Prefer PetitLyrics for this song"
+msgstr ""
+
+#: frontend/plasmoid/package/contents/ui/main.qml:571
+msgid "Prefer Deezer for this song"
+msgstr ""
+
+#: frontend/plasmoid/package/contents/ui/main.qml:580
+msgid "Search for lyrics again"
+msgstr ""
+
+#: frontend/plasmoid/package/contents/ui/main.qml:589
 msgid "Lyrics 0.5 s earlier"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/main.qml:550
+#: frontend/plasmoid/package/contents/ui/main.qml:595
 msgid "Lyrics 0.5 s later"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/main.qml:556
+#: frontend/plasmoid/package/contents/ui/main.qml:601
 msgid "Reset this song's offset (%1 ms)"
+msgstr ""
+
+#: frontend/plasmoid/package/contents/ui/TrackInfo.qml:39
+#: frontend/plasmoid/package/contents/ui/config/TrackOffsetEditor.qml:66
+msgctxt "@info track info: %1 is the song title, %2 is the artist name(s)"
+msgid "%1 — %2"
 msgstr ""
 
 #: frontend/plasmoid/package/contents/ui/config/AppearanceSection.qml:267
@@ -442,52 +462,77 @@ msgstr ""
 msgid "QQ Music"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:40
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:27
+#: frontend/qmlmodule/lyricsource.cpp:163
+msgid "Kugou Music"
+msgstr ""
+
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:28
+#: frontend/qmlmodule/lyricsource.cpp:164
+msgid "Soda Music"
+msgstr ""
+
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:29
+#: frontend/qmlmodule/lyricsource.cpp:165
+msgid "Kuwo Music"
+msgstr ""
+
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:30
+#: frontend/qmlmodule/lyricsource.cpp:166
+msgid "PetitLyrics"
+msgstr ""
+
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:31
+#: frontend/qmlmodule/lyricsource.cpp:167
+msgid "Deezer"
+msgstr ""
+
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:45
 msgid ""
 "These service settings affect every Desktop Lyrics widget. Restart plasma-"
 "lyricsd after saving."
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:47
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:52
 msgid ""
 "The lyrics service is not running. Showing the built-in source list; "
 "unavailable sources will be preserved when saving."
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:54
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:59
 msgid "Could not save the lyrics service settings."
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:68
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:73
 msgid "Lyrics source priority:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:102
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:107
 msgid "Drag to reorder"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:120
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:125
 msgid "Move source up"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:127
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:132
 msgid "Move source down"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:157
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:162
 msgid "Local lyrics directory:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:162
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:167
 msgid "NetEase API URL:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:167
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:172
 msgid "Initial network timeout:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:172
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:191
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:177
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:196
 #: frontend/plasmoid/package/contents/ui/config/ConfigDesktopAppearance.qml:377
 #: frontend/plasmoid/package/contents/ui/config/ConfigDesktopAppearance.qml:414
 #: frontend/plasmoid/package/contents/ui/config/ConfigGlobal.qml:120
@@ -496,125 +541,134 @@ msgstr ""
 msgid "%1 ms"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:176
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:181
 msgid "AMLL index URL:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:181
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:186
 msgid "AMLL content base URL:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:186
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:191
 msgid "AMLL network timeout:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:195
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:200
 msgid "AMLL index refresh interval:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:199
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:204
 msgid "%1 hour"
 msgid_plural "%1 hours"
 msgstr[0] ""
 msgstr[1] ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:203
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:208
 msgid "Network proxy:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:204
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:209
 msgid "Direct connection"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:204
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:209
 msgid "System proxy"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:204
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:209
 msgid "Custom address"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:218
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:223
 msgid ""
 "Formats: socks5://host:port or http://host:port. Credentials may be given as "
 "user:password@host:port and are stored in plain text in plasma-lyricsd.ini."
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:230
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:235
 msgid "Music detection:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:231
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:236
 msgid "Use metadata heuristic"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:236
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:241
 msgid "Lyrics cleanup:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:237
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:242
 msgid "Hide leading production credits"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:242
-msgid "Enable lyrics for these platforms:"
-msgstr ""
-
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:243
-msgid "NetEase Cloud Music (music.163.com)"
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:247
+msgid "Word-by-word priority:"
 msgstr ""
 
 #: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:248
-msgid "Apple Music (music.apple.com, Cider, Sidra)"
+msgid ""
+"Keep searching later sources when the matched lyrics only have line timings"
 msgstr ""
 
 #: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:253
-msgid "Custom URL prefixes:"
+msgid "Enable lyrics for these platforms:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:255
-msgid "One prefix per line"
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:254
+msgid "NetEase Cloud Music (music.163.com)"
 msgstr ""
 
 #: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:259
-msgid "Player blacklist:"
+msgid "Apple Music (music.apple.com, Cider, Sidra)"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:261
-msgid "One D-Bus service wildcard per line"
-msgstr ""
-
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:265
-msgid "Diagnostics:"
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:264
+msgid "Custom URL prefixes:"
 msgstr ""
 
 #: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:266
+msgid "One prefix per line"
+msgstr ""
+
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:270
+msgid "Player blacklist:"
+msgstr ""
+
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:272
+msgid "One D-Bus service wildcard per line"
+msgstr ""
+
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:276
+msgid "Diagnostics:"
+msgstr ""
+
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:277
 msgid "Also write a log file"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:271
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:282
 msgid "Record debug details"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:278
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:289
 msgid ""
 "Adds request URLs, match scoring and player events to the log. Takes effect "
 "after the service restarts."
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:284
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:295
 msgid "Log file:"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:294
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:305
 msgid "Reload"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:302
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:313
 msgid "Save service settings"
 msgstr ""
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:309
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:320
 msgid "Save and restart service"
 msgstr ""
 
@@ -1027,34 +1081,34 @@ msgstr ""
 msgid "Lyrics source command failed: %1"
 msgstr ""
 
-#: frontend/qmlmodule/lyricsource.cpp:163
+#: frontend/qmlmodule/lyricsource.cpp:168
 msgid "Waylyrics import"
 msgstr ""
 
-#: frontend/qmlmodule/lyricsource.cpp:164
+#: frontend/qmlmodule/lyricsource.cpp:169
 msgid "No lyrics source"
 msgstr ""
 
-#: frontend/qmlmodule/lyricsource.cpp:165
+#: frontend/qmlmodule/lyricsource.cpp:170
 msgid "Other lyrics source (%1)"
 msgstr ""
 
-#: frontend/qmlmodule/backendconfig.cpp:255
+#: frontend/qmlmodule/backendconfig.cpp:258
 msgid "Could not parse the address."
 msgstr ""
 
-#: frontend/qmlmodule/backendconfig.cpp:257
+#: frontend/qmlmodule/backendconfig.cpp:260
 msgid "Unsupported protocol. Only socks5 and http are supported."
 msgstr ""
 
-#: frontend/qmlmodule/backendconfig.cpp:259
+#: frontend/qmlmodule/backendconfig.cpp:262
 msgid "The address is missing a host."
 msgstr ""
 
-#: frontend/qmlmodule/backendconfig.cpp:261
+#: frontend/qmlmodule/backendconfig.cpp:264
 msgid "The address is missing a port."
 msgstr ""
 
-#: frontend/qmlmodule/backendconfig.cpp:263
+#: frontend/qmlmodule/backendconfig.cpp:266
 msgid "The address must not include a path or query."
 msgstr ""

@@ -27,10 +27,14 @@ struct Resolver::Request {
     bool networkFailed = false;
     bool sawEmptyLyric = false;
     bool keepExisting = false;
+    bool preferWordByWord = false;
+    bool hasWordTimedRetained = false;
+    bool hasPublishedLineFallback = false;
     std::optional<ResolvedLyric> existing;
     bool force = false;
     QString manualPreference;
     QString effectivePreference;
+    QStringList priorityOrder;
     QSet<QString> attemptedProviderVersions;
     QString trigger;
     QElapsedTimer timer;
@@ -48,6 +52,14 @@ struct Resolver::Request {
     // only publish).
     std::optional<TrackRef> retainedRef;
     int retainedLines = 0;
+
+    bool isHigherPriorityThanRetained(const QString &providerId) const
+    {
+        if (!retainedRef) return true;
+        const qsizetype candidateIndex = priorityOrder.indexOf(providerId);
+        const qsizetype retainedIndex = priorityOrder.indexOf(retainedRef->provider);
+        return candidateIndex >= 0 && (retainedIndex < 0 || candidateIndex < retainedIndex);
+    }
 };
 
 namespace {
@@ -75,12 +87,13 @@ QString joinOrDash(const QStringList &values)
 } // namespace
 
 Resolver::Resolver(LyricStore &store, QList<Provider *> providers, bool filterCredits,
-                   QObject *parent, QString overrideDirectory)
+                   QObject *parent, QString overrideDirectory, bool preferWordByWord)
     : QObject(parent)
     , m_store(store)
     , m_overrides(std::move(overrideDirectory))
     , m_providers(std::move(providers))
     , m_filterCredits(filterCredits)
+    , m_preferWordByWord(preferWordByWord)
 {
 }
 
@@ -286,9 +299,18 @@ void Resolver::resolve(const MprisState &state, ResolveOptions options)
         && options.existing->state == QStringLiteral("ok")
         && options.existing->ref.has_value()
         && !options.existing->document.lines.isEmpty();
-    if (request->keepExisting) request->existing = std::move(options.existing);
+    if (request->keepExisting) {
+        request->hasWordTimedRetained = options.existing->document.hasWords;
+        request->retainedRef = options.existing->ref;
+        request->retainedLines = options.existing->document.lines.size();
+        request->existing = std::move(options.existing);
+    }
     request->manualPreference = m_store.preferredProvider(state.fingerprint).value_or(QString());
+    request->preferWordByWord = m_preferWordByWord && request->manualPreference.isEmpty();
     request->providers = searchChain(request->manualPreference);
+    for (const auto *provider : request->providers) {
+        if (provider) request->priorityOrder.append(provider->id());
+    }
     if (!request->providers.isEmpty()) {
         request->effectivePreference = request->providers.first()->id();
     }
@@ -338,11 +360,20 @@ void Resolver::resolve(const MprisState &state, ResolveOptions options)
                     .arg(request->generation).arg(preferredMapped->provider, preferredMapped->trackId)
                     .arg(display.lines.size());
                 if (!display.lines.isEmpty()) {
-                    mapFingerprint(request->generation, state.fingerprint, *preferredMapped);
-                    finishTerminal(request, resolvedLyric(request, QStringLiteral("ok"),
-                                                          *preferredMapped, std::move(display)),
-                                  QStringLiteral("cache"));
-                    return;
+                    if (!request->preferWordByWord || display.hasWords) {
+                        mapFingerprint(request->generation, state.fingerprint, *preferredMapped);
+                        finishTerminal(request, resolvedLyric(request, QStringLiteral("ok"),
+                                                              *preferredMapped, std::move(display)),
+                                      QStringLiteral("cache"));
+                        return;
+                    }
+                    // Under preferWordByWord, a line-level cache entry on the
+                    // chain head must not overwrite or flash ahead of a
+                    // word-timed lyric already mapped for this track. Let
+                    // refForFingerprint() check the primary mapping first; if
+                    // no word-timed mapping exists, either refForFingerprint()
+                    // or continueWithProvider() will publish this cached
+                    // line-level fallback before searching later providers.
                 }
             }
         }
@@ -380,13 +411,22 @@ void Resolver::resolve(const MprisState &state, ResolveOptions options)
                         .arg(request->generation).arg(mapped->provider, mapped->trackId)
                         .arg(display.lines.size());
                     if (!display.lines.isEmpty()) {
-                        if (mapped->provider == request->effectivePreference) {
+                        const bool keepSearchingForWords = request->preferWordByWord && !display.hasWords;
+                        if (mapped->provider == request->effectivePreference && !keepSearchingForWords) {
                             finishTerminal(request, resolvedLyric(request, resultState, *mapped, display),
                                           QStringLiteral("cache"));
                             return;
                         }
                         request->keepExisting = true;
-                        request->providers = searchChain(request->effectivePreference).mid(0, 1);
+                        request->hasWordTimedRetained = display.hasWords;
+                        request->hasPublishedLineFallback = !display.hasWords;
+                        if (keepSearchingForWords) {
+                            request->providers.removeIf([&](const Provider *p) {
+                                return p && p->id() == mapped->provider;
+                            });
+                        } else {
+                            request->providers = searchChain(request->effectivePreference).mid(0, 1);
+                        }
                         request->retainedRef = *mapped;
                         request->retainedLines = display.lines.size();
                         logRetainedStart(request, *mapped, request->retainedLines);
@@ -493,6 +533,14 @@ void Resolver::mapFingerprint(quint64 generation, const QString &fingerprint, co
     }
 }
 
+void Resolver::mapProviderFingerprint(quint64 generation, const QString &fingerprint, const TrackRef &ref)
+{
+    if (!m_store.mapProviderFingerprint(fingerprint, ref)) {
+        qCWarning(lcResolver).noquote() << QStringLiteral("#%1 provider cache map failed: fingerprint=%2 ref=%3/%4")
+                                    .arg(generation).arg(quoted(fingerprint), ref.provider, ref.trackId);
+    }
+}
+
 void Resolver::clearProviderMiss(quint64 generation, const QString &fingerprint, const QString &provider)
 {
     if (!m_store.clearProviderMiss(fingerprint, provider)) {
@@ -580,12 +628,25 @@ void Resolver::continueWithProvider(const std::shared_ptr<Request> &request)
             if (const auto cached = m_store.lyric(*mapped)) {
                 auto display = forDisplay(*cached, *mapped);
                 if (!display.lines.isEmpty()) {
-                    mapFingerprint(request->generation, request->state.fingerprint, *mapped);
                     qCDebug(lcResolver).noquote() << QStringLiteral("#%1 cache hit: %2/%3 lines=%4")
                         .arg(request->generation).arg(mapped->provider, mapped->trackId)
                         .arg(display.lines.size());
-                    finishTerminal(request, resolvedLyric(request, QStringLiteral("ok"), *mapped,
-                                                          std::move(display)), QStringLiteral("cache"));
+                    if (!request->preferWordByWord || display.hasWords) {
+                        mapFingerprint(request->generation, request->state.fingerprint, *mapped);
+                        finishTerminal(request, resolvedLyric(request, QStringLiteral("ok"), *mapped,
+                                                              std::move(display)), QStringLiteral("cache"));
+                        return;
+                    }
+                    if (!request->keepExisting) {
+                        mapFingerprint(request->generation, request->state.fingerprint, *mapped);
+                        request->keepExisting = true;
+                        request->hasPublishedLineFallback = true;
+                        request->retainedRef = *mapped;
+                        request->retainedLines = display.lines.size();
+                        finish(request, resolvedLyric(request, QStringLiteral("ok"), *mapped,
+                                                      std::move(display)));
+                    }
+                    continueWithProvider(request);
                     return;
                 }
             }
@@ -722,6 +783,36 @@ void Resolver::continueWithProvider(const std::shared_ptr<Request> &request)
                 }
                 if (self->retryProviderIfIndexChanged(request, provider,
                                                       resultCacheVersion)) return;
+                self->continueWithProvider(request);
+                return;
+            }
+            const bool deferLineLevel = request->preferWordByWord && !finalDocument.hasWords;
+            if (deferLineLevel) {
+                if (!self->m_store.putLyric(ref, *result.document)) {
+                    qCWarning(lcResolver).noquote() << QStringLiteral("#%1 cache put failed: %2/%3")
+                                                .arg(request->generation).arg(ref.provider, ref.trackId);
+                }
+                self->clearProviderMiss(request->generation, request->state.fingerprint, ref.provider);
+                const bool shouldPublishFallback = !request->hasWordTimedRetained
+                    && (!request->keepExisting
+                        || (request->force && !request->hasPublishedLineFallback)
+                        || request->isHigherPriorityThanRetained(ref.provider));
+                if (shouldPublishFallback) {
+                    self->mapFingerprint(request->generation, request->state.fingerprint, ref);
+                    request->keepExisting = true;
+                    request->hasPublishedLineFallback = true;
+                    request->existing.reset();
+                    request->retainedRef = ref;
+                    request->retainedLines = finalDocument.lines.size();
+                    qCInfo(lcResolver).noquote()
+                        << QStringLiteral("#%1 line-level fallback: source=%2/%3 lines=%4 continuing for word-by-word")
+                               .arg(request->generation).arg(ref.provider, ref.trackId)
+                               .arg(finalDocument.lines.size());
+                    self->finish(request, self->resolvedLyric(request, QStringLiteral("ok"), ref,
+                                                              std::move(finalDocument)));
+                } else {
+                    self->mapProviderFingerprint(request->generation, request->state.fingerprint, ref);
+                }
                 self->continueWithProvider(request);
                 return;
             }

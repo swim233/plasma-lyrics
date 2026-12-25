@@ -136,6 +136,7 @@ class NeteaseProviderTest : public QObject
 private Q_SLOTS:
     void parsesSearchCandidates();
     void parsesTransNamesIntoAlternateTitles();
+    void parsesYrcWordByWordAndRomanization();
     void handlesDirtyLyricAndEmptyWordData();
     void creditsFromThePreV1EndpointStillFilter();
     void timeoutStaircase();
@@ -185,6 +186,24 @@ void NeteaseProviderTest::parsesTransNamesIntoAlternateTitles()
     });
     QVERIFY(gunjou != candidates.cend());
     QVERIFY(gunjou->alternateTitles.isEmpty());
+}
+
+void NeteaseProviderTest::parsesYrcWordByWordAndRomanization()
+{
+    const QByteArray payload = QByteArrayLiteral(
+        R"({"code":200,"lrc":{"lyric":"[00:01.00]Hello world\n"},"tlyric":{"lyric":"[00:01.00]你好世界\n"},)"
+        R"("yrc":{"lyric":"{\"t\":0,\"c\":[{\"tx\":\"作词: \"},{\"tx\":\"A\"}]}\n[1000,2000](1000,900,0)Hello (1900,1100,0)world\n"},)"
+        R"("ytlrc":{"lyric":"[00:01.00]你好世界\n"},"yromalrc":{"lyric":"[00:01.00]he lo wo rld\n"}})");
+    const auto document = NeteaseProvider::parseLyricResponse(payload);
+    QVERIFY(document.has_value());
+    QVERIFY(document->hasWords);
+    QCOMPARE(document->lines.size(), 2);
+    QVERIFY(document->lines[0].credit);
+    QCOMPARE(document->lines[1].text, QStringLiteral("Hello world"));
+    QCOMPARE(document->lines[1].translation, std::optional<QString>(QStringLiteral("你好世界")));
+    QCOMPARE(document->lines[1].romanization, std::optional<QString>(QStringLiteral("he lo wo rld")));
+    QVERIFY(document->lines[1].words.has_value());
+    QCOMPARE(document->lines[1].words->size(), 2);
 }
 
 void NeteaseProviderTest::handlesDirtyLyricAndEmptyWordData()

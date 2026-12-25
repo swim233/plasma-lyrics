@@ -37,7 +37,8 @@ public:
     };
 
     Resolver(LyricStore &store, QList<Provider *> providers, bool filterCredits = true,
-             QObject *parent = nullptr, QString overrideDirectory = {});
+             QObject *parent = nullptr, QString overrideDirectory = {},
+             bool preferWordByWord = false);
     // Convenience overload for callers that do not need force/existing.
     void resolve(const MprisState &state, QString trigger);
     void resolve(const MprisState &state, ResolveOptions options);
@@ -64,6 +65,7 @@ private:
                                      const QString &attemptedCacheVersion,
                                      const std::optional<QString> &observedCacheVersion = std::nullopt);
     void mapFingerprint(quint64 generation, const QString &fingerprint, const TrackRef &ref);
+    void mapProviderFingerprint(quint64 generation, const QString &fingerprint, const TrackRef &ref);
     void clearProviderMiss(quint64 generation, const QString &fingerprint, const QString &provider);
     void continueWithProvider(const std::shared_ptr<Request> &request);
     void finish(const std::shared_ptr<Request> &request, ResolvedLyric lyric);
@@ -91,6 +93,7 @@ private:
     LyricOverrideStore m_overrides;
     QList<Provider *> m_providers;
     bool m_filterCredits;
+    bool m_preferWordByWord;
     quint64 m_generation = 0;
 };
 

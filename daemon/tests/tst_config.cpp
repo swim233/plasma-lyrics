@@ -68,9 +68,7 @@ private Q_SLOTS:
                            QStringLiteral("plasma-lyrics"), QStringLiteral("plasma-lyricsd"));
         settings.setValue(QStringLiteral("providers/order"), QStringList{});
         settings.sync();
-        QCOMPARE(Config().providerOrder(),
-                 QStringList({QStringLiteral("local"), QStringLiteral("netease"),
-                              QStringLiteral("amll"), QStringLiteral("qq")}));
+        QCOMPARE(Config().providerOrder(), Config::builtInProviderOrder());
     }
 
     void oldOrderIsUpgradedWithLocalFirst()
@@ -114,9 +112,7 @@ private Q_SLOTS:
         QCOMPARE(config.providerOrder(),
                  QStringList({QStringLiteral("local"), QStringLiteral("netease"),
                               QStringLiteral("amll")}));
-        QCOMPARE(config.enabledProviderOrder(),
-                 QStringList({QStringLiteral("local"), QStringLiteral("netease"),
-                              QStringLiteral("amll"), QStringLiteral("qq")}));
+        QCOMPARE(config.enabledProviderOrder(), Config::builtInProviderOrder());
     }
 
     // qa-a-2: the test above writes `providers/enabled` empty through
@@ -427,6 +423,16 @@ private Q_SLOTS:
         settings.setValue(QStringLiteral("network/proxyUrl"), QStringLiteral("socks5://127.0.0.1:1080"));
         settings.sync();
         QCOMPARE(Config().proxyUrl(), QStringLiteral("socks5://127.0.0.1:1080"));
+    }
+
+    void preferWordByWordDefaultsToTrueAndReadsBackFalse()
+    {
+        QCOMPARE(Config().preferWordByWord(), true);
+        QSettings settings(QSettings::IniFormat, QSettings::UserScope,
+                           QStringLiteral("plasma-lyrics"), QStringLiteral("plasma-lyricsd"));
+        settings.setValue(QStringLiteral("lyrics/preferWordByWord"), false);
+        settings.sync();
+        QCOMPARE(Config().preferWordByWord(), false);
     }
 };
 

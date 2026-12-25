@@ -24,6 +24,11 @@ Kirigami.ScrollablePage {
         if (provider === "netease") return i18n("NetEase");
         if (provider === "amll") return i18n("AMLL");
         if (provider === "qq") return i18n("QQ Music");
+        if (provider === "kugou") return i18n("Kugou Music");
+        if (provider === "qishui") return i18n("Soda Music");
+        if (provider === "kuwo") return i18n("Kuwo Music");
+        if (provider === "petitlyrics") return i18n("PetitLyrics");
+        if (provider === "deezer") return i18n("Deezer");
         return provider;
     }
 
@@ -237,6 +242,12 @@ Kirigami.ScrollablePage {
                 text: i18n("Hide leading production credits")
                 checked: backend.filterCredits
                 onToggled: backend.filterCredits = checked
+            }
+            QQC2.CheckBox {
+                Kirigami.FormData.label: i18n("Word-by-word priority:")
+                text: i18n("Keep searching later sources when the matched lyrics only have line timings")
+                checked: backend.preferWordByWord
+                onToggled: backend.preferWordByWord = checked
             }
             QQC2.CheckBox {
                 Kirigami.FormData.label: i18n("Enable lyrics for these platforms:")

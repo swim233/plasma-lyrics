@@ -532,6 +532,51 @@ PlasmoidItem {
             onTriggered: lyricSource.setPreferredProvider("qq")
         },
         PlasmaCore.Action {
+            text: i18n("Prefer Kugou Music for this song")
+            icon.name: "cloud"
+            checkable: true
+            checked: lyricSource.preferredProvider === "kugou"
+            visible: lyricSource.availableProviders.indexOf("kugou") >= 0
+            enabled: lyricSource.canControlProvider
+            onTriggered: lyricSource.setPreferredProvider("kugou")
+        },
+        PlasmaCore.Action {
+            text: i18n("Prefer Soda Music for this song")
+            icon.name: "cloud"
+            checkable: true
+            checked: lyricSource.preferredProvider === "qishui"
+            visible: lyricSource.availableProviders.indexOf("qishui") >= 0
+            enabled: lyricSource.canControlProvider
+            onTriggered: lyricSource.setPreferredProvider("qishui")
+        },
+        PlasmaCore.Action {
+            text: i18n("Prefer Kuwo Music for this song")
+            icon.name: "cloud"
+            checkable: true
+            checked: lyricSource.preferredProvider === "kuwo"
+            visible: lyricSource.availableProviders.indexOf("kuwo") >= 0
+            enabled: lyricSource.canControlProvider
+            onTriggered: lyricSource.setPreferredProvider("kuwo")
+        },
+        PlasmaCore.Action {
+            text: i18n("Prefer PetitLyrics for this song")
+            icon.name: "cloud"
+            checkable: true
+            checked: lyricSource.preferredProvider === "petitlyrics"
+            visible: lyricSource.availableProviders.indexOf("petitlyrics") >= 0
+            enabled: lyricSource.canControlProvider
+            onTriggered: lyricSource.setPreferredProvider("petitlyrics")
+        },
+        PlasmaCore.Action {
+            text: i18n("Prefer Deezer for this song")
+            icon.name: "cloud"
+            checkable: true
+            checked: lyricSource.preferredProvider === "deezer"
+            visible: lyricSource.availableProviders.indexOf("deezer") >= 0
+            enabled: lyricSource.canControlProvider
+            onTriggered: lyricSource.setPreferredProvider("deezer")
+        },
+        PlasmaCore.Action {
             text: i18n("Search for lyrics again")
             icon.name: "view-refresh"
             enabled: lyricSource.canControlProvider

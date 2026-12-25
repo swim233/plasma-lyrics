@@ -13,6 +13,11 @@
 #include "providers/amll/amllprovider.h"
 #include "providers/netease/neteaseprovider.h"
 #include "providers/qq/qqprovider.h"
+#include "providers/kugou/kugouprovider.h"
+#include "providers/qishui/qishuiprovider.h"
+#include "providers/kuwo/kuwoprovider.h"
+#include "providers/petitlyrics/petitlyricsprovider.h"
+#include "providers/deezer/deezerprovider.h"
 
 #include <QCommandLineParser>
 #include <QCoreApplication>
@@ -334,8 +339,8 @@ int main(int argc, char **argv)
     const auto loggingGuard = qScopeGuard(stopMirroredLogging);
 
     // Proxy is applied before any provider is constructed and before the
-    // --explain branch, so every network request the three network sources
-    // (netease, amll, qq) make -- command line included -- goes through it.
+    // --explain branch, so every network request the network providers make
+    // -- command line included -- goes through it.
     // There is deliberately no loopback exemption (DESIGN.md decision 63).
     const QString proxyMode = config.proxyMode();
     QString proxySummary;
@@ -384,32 +389,50 @@ int main(int argc, char **argv)
     AmllProvider amll(config.amllIndexUrl(), config.amllContentBaseUrl(),
                       config.amllTimeoutMs(), {}, config.amllIndexMaxAgeSeconds());
     QqProvider qq(config.qqSearchBaseUrl(), config.qqLyricBaseUrl(), config.qqTimeoutMs());
+    KugouProvider kugou(QUrl(QStringLiteral("https://lyrics.kugou.com")), config.networkTimeoutMs());
+    QishuiProvider qishui(QUrl(QStringLiteral("https://api-vehicle.volcengine.com")),
+                          QUrl(QStringLiteral("https://beta-luna.douyin.com")),
+                          config.networkTimeoutMs());
+    KuwoProvider kuwo(QUrl(QStringLiteral("https://search.kuwo.cn")),
+                      QUrl(QStringLiteral("https://mlyric.kuwo.cn")),
+                      config.networkTimeoutMs());
+    PetitLyricsProvider petitlyrics(
+        QUrl(QStringLiteral("https://p1.petitlyrics.com/api/GetPetitLyricsData.php")),
+        config.networkTimeoutMs());
+    DeezerProvider deezer(
+        QUrl(QStringLiteral("https://auth.deezer.com/login/anonymous?jo=p&rto=c&i=c")),
+        QUrl(QStringLiteral("https://pipe.deezer.com/api")),
+        config.networkTimeoutMs());
     LocalProvider local(config.localLyricsDirectory());
-    QStringList supportedProviders{local.id()};
-    supportedProviders.append(netease.id());
-    supportedProviders.append(amll.id());
-    supportedProviders.append(qq.id());
+    const QList<Provider *> allProviders{&local, &netease, &amll, &qq,
+                                         &kugou, &qishui, &kuwo, &petitlyrics, &deezer};
+    QStringList supportedProviders;
+    for (const auto *provider : allProviders) {
+        supportedProviders.append(provider->id());
+    }
     QList<Provider *> providers;
     QStringList enabledProviderOrder = config.enabledProviderOrder();
     if (proxyBlocksNetworkProviders) {
-        // Equivalent to the user having left netease/amll/qq unchecked in
+        // Equivalent to leaving all network providers unchecked in
         // providers/enabled: the local provider is never affected.
-        enabledProviderOrder.removeAll(QStringLiteral("netease"));
-        enabledProviderOrder.removeAll(QStringLiteral("amll"));
-        enabledProviderOrder.removeAll(QStringLiteral("qq"));
+        for (const QString &networkId : {QStringLiteral("netease"), QStringLiteral("amll"),
+                                         QStringLiteral("qq"), QStringLiteral("kugou"),
+                                         QStringLiteral("qishui"), QStringLiteral("kuwo"),
+                                         QStringLiteral("petitlyrics"), QStringLiteral("deezer")}) {
+            enabledProviderOrder.removeAll(networkId);
+        }
     }
+    const auto findConfiguredProvider = [&](const QString &providerId) -> Provider * {
+        for (auto *provider : allProviders) {
+            if (provider->id() == providerId && provider->isConfigured()) {
+                return provider;
+            }
+        }
+        return nullptr;
+    };
     for (const auto &providerId : enabledProviderOrder) {
-        if (providerId == QStringLiteral("local") && local.isConfigured()) {
-            providers.append(&local);
-        }
-        if (providerId == QStringLiteral("netease") && netease.isConfigured()) {
-            providers.append(&netease);
-        }
-        if (providerId == QStringLiteral("amll") && amll.isConfigured()) {
-            providers.append(&amll);
-        }
-        if (providerId == QStringLiteral("qq") && qq.isConfigured()) {
-            providers.append(&qq);
+        if (auto *provider = findConfiguredProvider(providerId)) {
+            providers.append(provider);
         }
     }
     if (providers.isEmpty()) {
@@ -435,16 +458,7 @@ int main(int argc, char **argv)
             if (providers.isEmpty()) {
                 QStringList available;
                 for (const auto &providerId : enabledProviderOrder) {
-                    if (providerId == QStringLiteral("local") && local.isConfigured()) {
-                        available.append(providerId);
-                    }
-                    if (providerId == QStringLiteral("netease") && netease.isConfigured()) {
-                        available.append(providerId);
-                    }
-                    if (providerId == QStringLiteral("amll") && amll.isConfigured()) {
-                        available.append(providerId);
-                    }
-                    if (providerId == QStringLiteral("qq") && qq.isConfigured()) {
+                    if (findConfiguredProvider(providerId)) {
                         available.append(providerId);
                     }
                 }
@@ -542,7 +556,27 @@ int main(int argc, char **argv)
             << QStringLiteral("cache purge failed: provider=qq marker=%1 error=%2")
                    .arg(purgeMarker, quoted(purgeError));
     }
-    Resolver resolver(store, providers, config.filterCredits());
+    // One-time after upgrading NeteaseProvider to anonymous EAPI YRC: drop old
+    // line-level NetEase cache rows so tracks refetch word-by-word lyrics and
+    // romanization while preserving offsets and track preferences.
+    QString neteasePurgeError;
+    const QString neteasePurgeMarker = QStringLiteral("migration/netease-yrc-upgrade-1");
+    if (const auto purged = store.purgeWordLevelLyricsOnce(
+            {.marker = neteasePurgeMarker, .provider = QStringLiteral("netease"),
+             .emptyMissReason = QStringLiteral("empty"), .onlyWordLevel = false},
+            &neteasePurgeError)) {
+        if (!purged->alreadyDone) {
+            qCInfo(lcDaemon).noquote()
+                << QStringLiteral("cache purged: provider=netease marker=%1 lyrics=%2 misses=%3")
+                       .arg(neteasePurgeMarker).arg(purged->lyrics).arg(purged->misses);
+        }
+    } else {
+        qCWarning(lcDaemon).noquote()
+            << QStringLiteral("cache purge failed: provider=netease marker=%1 error=%2")
+                   .arg(neteasePurgeMarker, quoted(neteasePurgeError));
+    }
+    Resolver resolver(store, providers, config.filterCredits(), nullptr, {},
+                      config.preferWordByWord());
     SnapshotWriter snapshots;
     // One-time, idempotent: cleans up a leftover `@Invalid()` literal on
     // players/blacklist, filter/musicUrlPrefixes and filter/platforms

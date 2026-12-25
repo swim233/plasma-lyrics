@@ -11,7 +11,7 @@ if(result EQUAL 0)
 endif()
 
 set(combined "${output}${error}")
-if(NOT combined MATCHES "available providers: local -> netease -> amll -> qq\n")
+if(NOT combined MATCHES "available providers: local -> netease -> amll -> qq -> kugou -> qishui -> kuwo -> petitlyrics -> deezer\n")
     message(FATAL_ERROR
         "provider diagnostics did not list all built-in providers:\n${combined}")
 endif()

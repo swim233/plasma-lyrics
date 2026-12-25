@@ -33,6 +33,9 @@ struct WordLevelPurge {
     /// The reason the resolver records for a fetched lyric with nothing to
     /// show. The store does not own that vocabulary, so it is handed in.
     QString emptyMissReason;
+    /// When false, purges every cached lyric row of this provider (including
+    /// line-level rows) so an upgraded provider can refetch word-timed lyrics.
+    bool onlyWordLevel = true;
 };
 
 struct WordLevelPurgeResult {

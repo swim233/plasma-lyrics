@@ -121,9 +121,29 @@ msgstr "此歌曲首选网易云"
 msgid "Prefer AMLL for this song"
 msgstr "此歌曲首选 AMLL"
 
-#: frontend/plasmoid/package/contents/ui/main.qml:522
+#: frontend/plasmoid/package/contents/ui/main.qml:535
 msgid "Prefer QQ Music for this song"
 msgstr "此歌曲首选 QQ音乐"
+
+#: frontend/plasmoid/package/contents/ui/main.qml:544
+msgid "Prefer Kugou Music for this song"
+msgstr "此歌曲首选酷狗音乐"
+
+#: frontend/plasmoid/package/contents/ui/main.qml:553
+msgid "Prefer Soda Music for this song"
+msgstr "此歌曲首选汽水音乐"
+
+#: frontend/plasmoid/package/contents/ui/main.qml:562
+msgid "Prefer Kuwo Music for this song"
+msgstr "此歌曲首选酷我音乐"
+
+#: frontend/plasmoid/package/contents/ui/main.qml:571
+msgid "Prefer PetitLyrics for this song"
+msgstr "此歌曲首选 PetitLyrics"
+
+#: frontend/plasmoid/package/contents/ui/main.qml:580
+msgid "Prefer Deezer for this song"
+msgstr "此歌曲首选 Deezer"
 
 #: frontend/plasmoid/package/contents/ui/main.qml:531
 msgid "Search for lyrics again"
@@ -437,10 +457,35 @@ msgstr "网易云"
 msgid "AMLL"
 msgstr "AMLL"
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:26
-#: frontend/qmlmodule/lyricsource.cpp:162
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:27
+#: frontend/qmlmodule/lyricsource.cpp:163
 msgid "QQ Music"
 msgstr "QQ音乐"
+
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:28
+#: frontend/qmlmodule/lyricsource.cpp:164
+msgid "Kugou Music"
+msgstr "酷狗音乐"
+
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:29
+#: frontend/qmlmodule/lyricsource.cpp:165
+msgid "Soda Music"
+msgstr "汽水音乐"
+
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:30
+#: frontend/qmlmodule/lyricsource.cpp:166
+msgid "Kuwo Music"
+msgstr "酷我音乐"
+
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:31
+#: frontend/qmlmodule/lyricsource.cpp:167
+msgid "PetitLyrics"
+msgstr "PetitLyrics"
+
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:32
+#: frontend/qmlmodule/lyricsource.cpp:168
+msgid "Deezer"
+msgstr "Deezer"
 
 #: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:40
 msgid ""
@@ -553,9 +598,17 @@ msgstr "使用元数据启发式规则"
 msgid "Lyrics cleanup:"
 msgstr "歌词清理："
 
-#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:237
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:243
 msgid "Hide leading production credits"
 msgstr "隐藏开头的制作人员信息"
+
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:248
+msgid "Word-by-word priority:"
+msgstr "逐字歌词优先："
+
+#: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:249
+msgid "Keep searching later sources when the matched lyrics only have line timings"
+msgstr "当前源只有逐行歌词时继续向后查找逐字歌词"
 
 #: frontend/plasmoid/package/contents/ui/config/ConfigBackend.qml:242
 msgid "Enable lyrics for these platforms:"
