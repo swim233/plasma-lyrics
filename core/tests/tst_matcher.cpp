@@ -570,8 +570,9 @@ private Q_SLOTS:
 
     void poolGateRejectsTooFewCandidates()
     {
-        // Only two candidates in the pool -- "unique" would be free even
-        // though both otherwise clear the survivor bar (decision 45's pool >= 3 gate).
+        // The first candidate clears the survivor bar and the second, 42 s
+        // off, does not, so only decision 45's pool >= 3 gate rejects the first:
+        // with two candidates "unique" is free.
         const TrackQuery query{QStringLiteral("Gunjou"), {QStringLiteral("YOASOBI")}, QString(), 248444};
         const QList<Candidate> candidates{
             {QStringLiteral("1472480890"), QStringLiteral("群青"), {QStringLiteral("YOASOBI")}, QString(), 248444},
@@ -683,7 +684,7 @@ private Q_SLOTS:
         QCOMPARE(ranked.first().score.title, 0.5);
         QCOMPARE(ranked.first().score.total, 0.75);
         QVERIFY(!isAcceptableMatch(ranked.first()));
-        // Neither gate disqualifies "top"; only the plain threshold does.
+        // No gate disqualifies "top"; only the plain threshold does.
         QVERIFY(!ranked.first().score.titleViaAlternate);
         QVERIFY(!ranked.first().score.titleViaGlossVariant);
         QVERIFY(isAcceptableMatch(ranked.last()));

@@ -14,7 +14,7 @@ import "../package/contents/ui/FontPolicy.js" as FontPolicy
 // main.qml's own wiring (the config keys it reads, and FontCatalog handed to
 // FontPolicy.js) is not covered here: it is a PlasmoidItem, which this suite
 // cannot instantiate. qmllint's [missing-property] covers the properties it
-// sets on LyricsView; nothing covers the key names.
+// sets on LyricsView, and tst_configschema the key names.
 TestCase {
     name: "FontRender"
     when: windowShown

@@ -131,9 +131,8 @@ TestCase {
 
     // QQuickLayouts skips invisible items, so outside a shown window the
     // FormLayout never lays its children out at all, Layout.maximumWidth is
-    // inert, and the width test below would pass vacuously. The config pages
-    // above cannot stand in either: this suite never gives them a realistic
-    // width, so the form there lays out differently from the real dialog's.
+    // inert, and the width test below would pass vacuously. Hence a window
+    // here: createDarkPage() above makes its pages outside one.
     QtObject { id: stubFontSize; property int value: 34 }
     Component {
         id: windowedAppearanceSectionComponent
@@ -653,8 +652,9 @@ TestCase {
         return findAll(line, o => o.objectName === "lyricWord");
     }
 
-    // The companion to the assertion above: without this, `!marqueeWanted` in
-    // word mode would be satisfied by a property that is simply always false.
+    // The companion to test_wordMarqueeKeepsTheCurrentWordVisible below:
+    // without this, `!marqueeWanted` in word mode would be satisfied by a
+    // property that is simply always false.
     function test_wholeLineMarqueeStillWantsToRun() {
         const wordTimings = [];
         let text = "";

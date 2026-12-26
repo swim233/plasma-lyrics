@@ -147,13 +147,13 @@ TestCase {
         return out;
     }
 
+    function currentBlock(view) {
+        return lyricOf(view).currentBlock;
+    }
     // "" when the layer measured the current line exactly as it is drawn. The
     // baseline is taken from the delegate, which the lift does not move. Font
     // metrics are asked of the glyphs, never assumed, so this holds on any
     // machine.
-    function currentBlock(view) {
-        return lyricOf(view).currentBlock;
-    }
     function drawnMismatch(view, layer) {
         const line = layer.describeLine();
         const block = currentBlock(view);
