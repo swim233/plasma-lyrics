@@ -644,6 +644,6 @@ Resolver 读过 `cacheVersion()` 查负缓存之后调用的是 `searchPrepared(
 | 读 waylyrics 的运行时缓存 | 耦合他人私有格式且要求 waylyrics 常驻；只做一次性导入 |
 | 设置里的"最近匹配记录"面板 | 实现要两天、半年用两次。`--explain` 子命令覆盖同一需求且离线可重复 |
 | 日志文件的轮转 | 有意不做。日志文件以 append 打开，**没有大小上限、不会自动轮转**——它是为"排查一次问题"准备的开关。日常诊断走 journal，那边由 systemd 负责限额与轮转 |
-| `LyricLine.qml` 的 `marqueeWanted` 里 `Kirigami.Units.longDuration > 0` 从句无测试覆盖 | 不修。`Kirigami.Units` 在 QML 测试套件里是不可变更的全局，恒为非零，这条从句永远不是任何断言通过或失败的原因；要补它需要让整个测试套件在 animation-factor 为 0 的 `XDG_CONFIG_HOME` 下再跑一遍，为一个从句不值得 |
+| 系统设置关闭动画后，跑马灯仍然滚动 | 暂不修。`LyricLine.qml` 的 `marqueeWanted` 用 `Kirigami.Units.longDuration > 0` 判断动画是否开启，而关闭动画后这个值是 1，不是 0，条件仍然成立。这条从句也没有测试覆盖：`Kirigami.Units` 在 QML 测试套件里是不可变更的全局 |
 | 逐字字形可读性无自动化证据 | 测试只能证明字符串到达与布局几何（宽度、位置、颜色属性值），证明不了"看起来对"。**截图不入库**：本仓库没有图像比对 CI，入库的截图会随渲染栈（字体、Qt 版本、GPU 驱动）变化静默过时 |
 | `splitTrailingGloss` 收紧 | 可辩护的子集只有 `Reprise` 与 `翻自`，不含 `feat.`/`ft.`，因为剥它们通常是对的；整批收紧大概率净退步。**主要阻碍**：该谓词同时驱动 `searchKeywords` 构造发给 provider 的查询串，收紧会改变**召回本身**，而这对差分回放在构造上不可见——回放只能对着已录制的固定候选池重放，看不到新查询串会召回什么。**解除条件**：差分回放能覆盖召回变化（详见决策 70 的记录） |

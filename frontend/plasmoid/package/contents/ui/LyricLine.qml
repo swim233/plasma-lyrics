@@ -215,12 +215,10 @@ Item {
     // Word mode scrolls by following the current word instead (see
     // wordScrollOffset).
     //
-    // NOT COVERED BY ANY TEST: the longDuration clause below, which guards the
-    // reduced-animation setting in System Settings. Kirigami.Units is a global
-    // the suite cannot vary -- it reads 200 throughout, so the clause is never
-    // the reason for anything. Closing it needs a second ctest entry that runs
-    // this whole suite again under an animation-factor-zero XDG_CONFIG_HOME;
-    // judged not worth an ongoing double test run for one clause.
+    // The longDuration clause does not stop the sweep when animations are
+    // turned off in System Settings: longDuration is 1 then, not 0 (DESIGN.md
+    // section 8). NOT COVERED BY ANY TEST: Kirigami.Units is a global the suite
+    // cannot vary.
     readonly property bool marqueeWanted: marqueeApplies
         && !root.wordMode
         && Kirigami.Units.longDuration > 0

@@ -250,8 +250,8 @@ Item {
         onTriggered: root.syncLyricPosition()
     }
     // TrackInfo collapses to zero height on an empty title. It stays up through
-    // searching/not-found/filtered/no-lyric/network-error on purpose: those are
-    // exactly the states where the lyric area is otherwise blank.
+    // searching/not-found/filtered/no-lyric/network-error on purpose: the lyric
+    // slot shows no lyrics then, only a message or nothing at all.
     readonly property string trackInfoTitle: root.showTrackInfo ? root.source.trackTitle : ""
 
     // DESIGN.md decision 40; the comment on Plasmoid.backgroundHints in
